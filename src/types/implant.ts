@@ -1,6 +1,6 @@
 export type Lang = 'ar' | 'en';
 
-export type TabId = 'roadmap' | 'atlas' | 'simulator' | 'checklists';
+export type TabId = 'roadmap' | 'anatomy' | 'atlas' | 'simulator' | 'checklists';
 
 export type AnatomySystem = 'bones' | 'muscles' | 'neurovascular';
 
@@ -200,6 +200,7 @@ export interface EmergencyScenario {
 export interface SupabaseConnectionStatus {
   checked: boolean;
   connected: boolean;
+  localMode?: boolean;
   levelCount: number;
   anatomyCount: number;
   error?: string;

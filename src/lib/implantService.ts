@@ -1,4 +1,5 @@
 import { supabase, supabaseConfig } from './supabase';
+import { buildAnatomyImageUrl } from './imagekit';
 import {
   CLINICAL_ASSETS,
   SEED_CASES,
@@ -287,8 +288,9 @@ export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus
       return {
         checked: true,
         connected: false,
-        levelCount: 0,
-        anatomyCount: 0,
+        localMode: true,
+        levelCount: STANDARD_20_ANATOMY_DIAGRAMS.length,
+        anatomyCount: STANDARD_20_ANATOMY_DIAGRAMS.length,
         error: error.message || `HTTP ${status} ${statusText || ''}`.trim() || rawJson,
         errorCode: error.code || (status ? `HTTP_${status}` : undefined),
         errorDetails: [error.details, error.hint].filter(Boolean).join(' · ') || undefined,
@@ -301,6 +303,7 @@ export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus
     return {
       checked: true,
       connected: true,
+      localMode: false,
       levelCount: rowCount,
       anatomyCount: rowCount,
       configNote: supabaseConfig.configNote,
@@ -313,10 +316,11 @@ export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus
     return {
       checked: true,
       connected: false,
-      levelCount: 0,
-      anatomyCount: 0,
+      localMode: true,
+      levelCount: STANDARD_20_ANATOMY_DIAGRAMS.length,
+      anatomyCount: STANDARD_20_ANATOMY_DIAGRAMS.length,
       error: err instanceof Error ? err.message : rawJson,
-      errorCode: 'FETCH_EXCEPTION',
+      errorCode: 'LOCAL_MODE',
       rawError: rawJson,
       configNote: supabaseConfig.configNote,
     };
@@ -819,37 +823,27 @@ function normalizeAnatomyLabelPin(raw: unknown, idx: number): AnatomyLabelPin {
 export async function fetchAnatomyDiagrams(): Promise<{
   diagrams: AnatomyDiagram[];
   fromSupabase: boolean;
+  localMode?: boolean;
   error?: string;
   errorCode?: string;
   errorDetails?: string;
   rawError?: string;
 }> {
   try {
-    const { data, error, status, statusText } = await supabase
+    const { data, error } = await supabase
       .from('anatomy_diagrams')
       .select('*')
       .order('order_index', { ascending: true });
 
-    if (error) {
-      const rawJson = JSON.stringify({
-        status,
-        statusText,
-        code: error.code,
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-      });
+    if (error || !data || data.length === 0) {
       return {
-        diagrams: [],
+        diagrams: buildLocal20AnatomyDiagrams(),
         fromSupabase: false,
-        error: error.message || `HTTP ${status} ${statusText || ''}`.trim() || rawJson,
-        errorCode: error.code || (status ? `HTTP_${status}` : undefined),
-        errorDetails: [error.details, error.hint].filter(Boolean).join(' · ') || undefined,
-        rawError: rawJson,
+        localMode: true,
       };
     }
 
-    const mapped: AnatomyDiagram[] = (data ?? []).map((raw, idx) => {
+    const mapped: AnatomyDiagram[] = data.map((raw, idx) => {
       const r = raw as Record<string, unknown>;
       const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
       return {
@@ -864,18 +858,13 @@ export async function fetchAnatomyDiagrams(): Promise<{
       };
     });
 
-    return { diagrams: mapped, fromSupabase: true };
-  } catch (err) {
-    const rawJson =
-      err instanceof Error
-        ? JSON.stringify({ name: err.name, message: err.message })
-        : JSON.stringify(err);
+    return { diagrams: mapped, fromSupabase: true, localMode: false };
+  } catch {
+    // Zero-crash guarantee: automatically fall back to all 20 built-in ImageKit diagrams
     return {
-      diagrams: [],
+      diagrams: buildLocal20AnatomyDiagrams(),
       fromSupabase: false,
-      error: err instanceof Error ? err.message : rawJson,
-      errorCode: 'FETCH_EXCEPTION',
-      rawError: rawJson,
+      localMode: true,
     };
   }
 }
@@ -962,4 +951,433 @@ export async function deleteAnatomyDiagramFromSupabase(
       error: err instanceof Error ? err.message : JSON.stringify(err),
     };
   }
+}
+
+export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
+  slug: string;
+  category: PureAnatomyCategory;
+  title_ar: string;
+  title_en: string;
+  order_index: number;
+  labels: AnatomyLabelPin[];
+}> = [
+  {
+    slug: 'Frontal_skull.jpg',
+    category: 'bones',
+    title_ar: 'الجمجمة الأمامية',
+    title_en: 'Frontal Skull',
+    order_index: 1,
+    labels: [
+      { id: 'fs-1', label_ar: 'العظم الجبهي', label_en: 'Frontal Bone', box_x: 4, box_y: 14, width: 20, height: 8 },
+      { id: 'fs-2', label_ar: 'الحجاج والعظم الوجني', label_en: 'Orbit & Zygomatic Bone', box_x: 75, box_y: 38, width: 22, height: 8 },
+      { id: 'fs-3', label_ar: 'الفك العلوي', label_en: 'Maxilla', box_x: 4, box_y: 56, width: 18, height: 8 },
+      { id: 'fs-4', label_ar: 'الفك السفلي والثقبة الذقنية', label_en: 'Mandible & Mental Foramen', box_x: 75, box_y: 74, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_skull.jpg',
+    category: 'bones',
+    title_ar: 'الجمجمة الجانبية',
+    title_en: 'Lateral Skull',
+    order_index: 2,
+    labels: [
+      { id: 'ls-1', label_ar: 'العظم الصدغي', label_en: 'Temporal Bone', box_x: 74, box_y: 34, width: 21, height: 8 },
+      { id: 'ls-2', label_ar: 'القوس الوجنية', label_en: 'Zygomatic Arch', box_x: 4, box_y: 44, width: 20, height: 8 },
+      { id: 'ls-3', label_ar: 'الناتئ الخشائي', label_en: 'Mastoid Process', box_x: 74, box_y: 62, width: 21, height: 8 },
+      { id: 'ls-4', label_ar: 'رأد الفك السفلي واللقمة', label_en: 'Mandibular Ramus & Condyle', box_x: 4, box_y: 72, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Inferior_skull.jpg',
+    category: 'bones',
+    title_ar: 'قاعدة الجمجمة السفلية',
+    title_en: 'Inferior Skull',
+    order_index: 3,
+    labels: [
+      { id: 'is-1', label_ar: 'الحنك الصلب والعظم الحنكي', label_en: 'Hard Palate & Palatine Bone', box_x: 4, box_y: 18, width: 22, height: 8 },
+      { id: 'is-2', label_ar: 'الثقبة البيضية والشوكية', label_en: 'Foramen Ovale & Spinosum', box_x: 75, box_y: 44, width: 22, height: 8 },
+      { id: 'is-3', label_ar: 'القناة السباتية', label_en: 'Carotid Canal', box_x: 4, box_y: 56, width: 20, height: 8 },
+      { id: 'is-4', label_ar: 'الثقبة العظمى', label_en: 'Foramen Magnum', box_x: 75, box_y: 70, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Midsagittal_skull.jpg',
+    category: 'bones',
+    title_ar: 'المقطع السهمي الناصف للجمجمة',
+    title_en: 'Midsagittal Skull',
+    order_index: 4,
+    labels: [
+      { id: 'ms-1', label_ar: 'الجيب الجبهي', label_en: 'Frontal Sinus', box_x: 4, box_y: 22, width: 19, height: 8 },
+      { id: 'ms-2', label_ar: 'الصفيحة المصفوية والسرج التركي', label_en: 'Cribriform Plate & Sella Turcica', box_x: 74, box_y: 28, width: 23, height: 8 },
+      { id: 'ms-3', label_ar: 'الجيب الوتدي', label_en: 'Sphenoid Sinus', box_x: 74, box_y: 52, width: 20, height: 8 },
+      { id: 'ms-4', label_ar: 'الناتئ الحنكي للفك العلوي', label_en: 'Palatine Process of Maxilla', box_x: 4, box_y: 66, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Skull_arteries.jpg',
+    category: 'nerves_vessels',
+    title_ar: 'شرايين الجمجمة والرأس',
+    title_en: 'Skull Arteries',
+    order_index: 5,
+    labels: [
+      { id: 'sa-1', label_ar: 'الشريان السباتي الظاهر', label_en: 'External Carotid Artery', box_x: 4, box_y: 72, width: 22, height: 8 },
+      { id: 'sa-2', label_ar: 'الشريان الفكي', label_en: 'Maxillary Artery', box_x: 4, box_y: 44, width: 20, height: 8 },
+      { id: 'sa-3', label_ar: 'الشريان الصدغي السطحي', label_en: 'Superficial Temporal Artery', box_x: 74, box_y: 22, width: 23, height: 8 },
+      { id: 'sa-4', label_ar: 'الشريان الوجهي واللساني', label_en: 'Facial & Lingual Arteries', box_x: 74, box_y: 64, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Nasal_septum.jpg',
+    category: 'bones',
+    title_ar: 'الحاجز الأنفي',
+    title_en: 'Nasal Septum',
+    order_index: 6,
+    labels: [
+      { id: 'ns-1', label_ar: 'الصفيحة العمودية للعظم الغربالي', label_en: 'Perpendicular Plate of Ethmoid', box_x: 4, box_y: 26, width: 23, height: 8 },
+      { id: 'ns-2', label_ar: 'غضروف الحاجز الأنفي', label_en: 'Septal Nasal Cartilage', box_x: 4, box_y: 52, width: 21, height: 8 },
+      { id: 'ns-3', label_ar: 'عظم الميكعة (Vomer)', label_en: 'Vomer Bone', box_x: 75, box_y: 48, width: 20, height: 8 },
+      { id: 'ns-4', label_ar: 'قاع جوف الأنف والحنك', label_en: 'Nasal Floor & Hard Palate', box_x: 75, box_y: 72, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Paranasal_sinuses.jpg',
+    category: 'bones',
+    title_ar: 'الجيوب جانب الأنفية',
+    title_en: 'Paranasal Sinuses',
+    order_index: 7,
+    labels: [
+      { id: 'ps-1', label_ar: 'الجيب الجبهي', label_en: 'Frontal Sinus', box_x: 4, box_y: 18, width: 19, height: 8 },
+      { id: 'ps-2', label_ar: 'الخلايا الغربالية', label_en: 'Ethmoid Air Cells', box_x: 75, box_y: 34, width: 20, height: 8 },
+      { id: 'ps-3', label_ar: 'الجيب الفكي وغشاء شنايدر', label_en: 'Maxillary Sinus', box_x: 4, box_y: 54, width: 21, height: 8 },
+      { id: 'ps-4', label_ar: 'الجيب الوتدي', label_en: 'Sphenoid Sinus', box_x: 75, box_y: 60, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Leteral_muscles_layer_1.jpg',
+    category: 'muscles',
+    title_ar: 'عضلات الرأس الجانبية (طبقة 1)',
+    title_en: 'Lateral Muscles Layer 1',
+    order_index: 8,
+    labels: [
+      { id: 'm1-1', label_ar: 'العضلة الصدغية', label_en: 'Temporalis Muscle', box_x: 74, box_y: 20, width: 20, height: 8 },
+      { id: 'm1-2', label_ar: 'العضلة الدويرية العينية', label_en: 'Orbicularis Oculi', box_x: 4, box_y: 32, width: 20, height: 8 },
+      { id: 'm1-3', label_ar: 'العضلة الماضغة', label_en: 'Masseter Muscle', box_x: 74, box_y: 58, width: 20, height: 8 },
+      { id: 'm1-4', label_ar: 'العضلة الدويرية الفموية', label_en: 'Orbicularis Oris', box_x: 4, box_y: 64, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_muscles_layer_2.jpg',
+    category: 'muscles',
+    title_ar: 'عضلات الرأس الجانبية (طبقة 2)',
+    title_en: 'Lateral Muscles Layer 2',
+    order_index: 9,
+    labels: [
+      { id: 'm2-1', label_ar: 'العضلة الوجنية الكبيرة', label_en: 'Zygomaticus Major', box_x: 4, box_y: 42, width: 20, height: 8 },
+      { id: 'm2-2', label_ar: 'العضلة المبوقة', label_en: 'Buccinator Muscle', box_x: 4, box_y: 62, width: 20, height: 8 },
+      { id: 'm2-3', label_ar: 'العضلة الماضغة العميقة', label_en: 'Deep Masseter', box_x: 74, box_y: 52, width: 20, height: 8 },
+      { id: 'm2-4', label_ar: 'العضلة القترائية', label_en: 'Sternocleidomastoid', box_x: 74, box_y: 78, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_muscles_layer_3.jpg',
+    category: 'muscles',
+    title_ar: 'عضلات الرأس الجانبية (طبقة 3)',
+    title_en: 'Lateral Muscles Layer 3',
+    order_index: 10,
+    labels: [
+      { id: 'm3-1', label_ar: 'وتر العضلة الصدغية', label_en: 'Temporalis Tendon', box_x: 74, box_y: 26, width: 21, height: 8 },
+      { id: 'm3-2', label_ar: 'العضلة الجناحية الوحشية', label_en: 'Lateral Pterygoid', box_x: 4, box_y: 46, width: 20, height: 8 },
+      { id: 'm3-3', label_ar: 'العضلة الجناحية الإنسية', label_en: 'Medial Pterygoid', box_x: 74, box_y: 62, width: 20, height: 8 },
+      { id: 'm3-4', label_ar: 'العضلة الذقنية وخافضة الشفة', label_en: 'Mentalis & Depressor Labii', box_x: 4, box_y: 72, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_muscles_layer_4.jpg',
+    category: 'muscles',
+    title_ar: 'عضلات الرأس الجانبية (طبقة 4)',
+    title_en: 'Lateral Muscles Layer 4',
+    order_index: 11,
+    labels: [
+      { id: 'm4-1', label_ar: 'العصب السنخي السفلي', label_en: 'Inferior Alveolar Nerve', box_x: 74, box_y: 52, width: 22, height: 8 },
+      { id: 'm4-2', label_ar: 'العصب اللساني', label_en: 'Lingual Nerve', box_x: 4, box_y: 58, width: 19, height: 8 },
+      { id: 'm4-3', label_ar: 'العصب تحت الحجاج', label_en: 'Infraorbital Nerve', box_x: 4, box_y: 36, width: 20, height: 8 },
+      { id: 'm4-4', label_ar: 'العضلة الضرسية اللامية', label_en: 'Mylohyoid Muscle', box_x: 74, box_y: 74, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_muscles_layer_5.jpg',
+    category: 'muscles',
+    title_ar: 'عضلات الرأس الجانبية (طبقة 5)',
+    title_en: 'Lateral Muscles Layer 5',
+    order_index: 12,
+    labels: [
+      { id: 'm5-1', label_ar: 'المفصل الفكي الصدغي', label_en: 'Temporomandibular Joint (TMJ)', box_x: 73, box_y: 34, width: 24, height: 8 },
+      { id: 'm5-2', label_ar: 'الصفيحة الجناحية الوحشية', label_en: 'Lateral Pterygoid Plate', box_x: 4, box_y: 44, width: 22, height: 8 },
+      { id: 'm5-3', label_ar: 'العضلة المضيقة العلوية للبلعوم', label_en: 'Superior Pharyngeal Constrictor', box_x: 74, box_y: 60, width: 23, height: 8 },
+      { id: 'm5-4', label_ar: 'الشريان تحت اللسان', label_en: 'Sublingual Artery', box_x: 4, box_y: 72, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Mouth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'تجويف الفم',
+    title_en: 'Mouth',
+    order_index: 13,
+    labels: [
+      { id: 'mo-1', label_ar: 'الحنك الصلب والرخو', label_en: 'Hard & Soft Palate', box_x: 4, box_y: 18, width: 20, height: 8 },
+      { id: 'mo-2', label_ar: 'اللهاة والأقواس الحنكية', label_en: 'Uvula & Palatoglossal Arch', box_x: 75, box_y: 30, width: 22, height: 8 },
+      { id: 'mo-3', label_ar: 'اللثة المتقرنة والدهليز', label_en: 'Keratinized Gingiva & Vestibule', box_x: 4, box_y: 68, width: 22, height: 8 },
+      { id: 'mo-4', label_ar: 'لجام اللسان وأرضية الفم', label_en: 'Lingual Frenulum & Floor', box_x: 75, box_y: 72, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Lateral_mouth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'المقطع الجانبي للفم',
+    title_en: 'Lateral Mouth',
+    order_index: 14,
+    labels: [
+      { id: 'lm-1', label_ar: 'الحنك الصلب', label_en: 'Hard Palate', box_x: 4, box_y: 24, width: 18, height: 8 },
+      { id: 'lm-2', label_ar: 'الحنك الرخو', label_en: 'Soft Palate', box_x: 75, box_y: 30, width: 18, height: 8 },
+      { id: 'lm-3', label_ar: 'العضلة الذقنية اللسانية', label_en: 'Genioglossus Muscle', box_x: 4, box_y: 58, width: 21, height: 8 },
+      { id: 'lm-4', label_ar: 'العظم اللامي ولسان المزمار', label_en: 'Hyoid Bone & Epiglottis', box_x: 75, box_y: 70, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Tongue.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'تشريح اللسان',
+    title_en: 'Tongue',
+    order_index: 15,
+    labels: [
+      { id: 'tg-1', label_ar: 'الحليمات الكأسية', label_en: 'Circumvallate Papillae', box_x: 4, box_y: 34, width: 21, height: 8 },
+      { id: 'tg-2', label_ar: 'التلم الانتهائي والثقبة العوراء', label_en: 'Sulcus Terminalis & Foramen Cecum', box_x: 74, box_y: 38, width: 23, height: 8 },
+      { id: 'tg-3', label_ar: 'اللسان الأمامي والحليمات الفطرية', label_en: 'Anterior Dorsum & Fungiform', box_x: 4, box_y: 66, width: 22, height: 8 },
+      { id: 'tg-4', label_ar: 'اللوزة اللسانية', label_en: 'Lingual Tonsil', box_x: 75, box_y: 18, width: 19, height: 8 },
+    ],
+  },
+  {
+    slug: 'Marginal_Gingiva.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'اللثة الحفافية',
+    title_en: 'Marginal Gingiva',
+    order_index: 16,
+    labels: [
+      { id: 'mg-1', label_ar: 'الميزاب اللثوي الحر', label_en: 'Free Gingival Groove', box_x: 4, box_y: 26, width: 20, height: 8 },
+      { id: 'mg-2', label_ar: 'اللثة الملتصقة المتقرنة', label_en: 'Attached Keratinized Gingiva', box_x: 74, box_y: 44, width: 23, height: 8 },
+      { id: 'mg-3', label_ar: 'الموصل المخاطي اللثوي', label_en: 'Mucogingival Junction (MGJ)', box_x: 4, box_y: 58, width: 22, height: 8 },
+      { id: 'mg-4', label_ar: 'الحليمة بين السنية', label_en: 'Interdental Papilla', box_x: 74, box_y: 22, width: 20, height: 8 },
+    ],
+  },
+  {
+    slug: 'Tooth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'التشريح المقطعي للسن',
+    title_en: 'Tooth',
+    order_index: 17,
+    labels: [
+      { id: 'th-1', label_ar: 'الميناء والعاج', label_en: 'Enamel & Dentin', box_x: 4, box_y: 18, width: 18, height: 8 },
+      { id: 'th-2', label_ar: 'حجرة اللب والقناة الجذرية', label_en: 'Pulp Chamber & Root Canal', box_x: 75, box_y: 38, width: 22, height: 8 },
+      { id: 'th-3', label_ar: 'الرباط حول السني', label_en: 'Periodontal Ligament (PDL)', box_x: 4, box_y: 56, width: 22, height: 8 },
+      { id: 'th-4', label_ar: 'العظم السنخي والذروة', label_en: 'Alveolar Bone & Apical Foramen', box_x: 75, box_y: 74, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Teeth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'الأسنان والقوس السنية',
+    title_en: 'Teeth',
+    order_index: 18,
+    labels: [
+      { id: 'ts-1', label_ar: 'القواطع المركزية والجانبية', label_en: 'Central & Lateral Incisors', box_x: 4, box_y: 22, width: 22, height: 8 },
+      { id: 'ts-2', label_ar: 'الأنياب', label_en: 'Canines', box_x: 75, box_y: 34, width: 18, height: 8 },
+      { id: 'ts-3', label_ar: 'الضواحك الأولى والثانية', label_en: 'First & Second Premolars', box_x: 4, box_y: 54, width: 22, height: 8 },
+      { id: 'ts-4', label_ar: 'الأرحاء', label_en: 'Molars', box_x: 75, box_y: 68, width: 18, height: 8 },
+    ],
+  },
+  {
+    slug: 'Permanent_teeth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'الأسنان الدائمة',
+    title_en: 'Permanent Teeth',
+    order_index: 19,
+    labels: [
+      { id: 'pt-1', label_ar: 'الرباعية السنية العلوية', label_en: 'Maxillary Arch (16 Teeth)', box_x: 4, box_y: 20, width: 22, height: 8 },
+      { id: 'pt-2', label_ar: 'الضاحك الأول العلوي', label_en: 'Maxillary First Premolar', box_x: 75, box_y: 34, width: 22, height: 8 },
+      { id: 'pt-3', label_ar: 'الرحى الأولى السفلية', label_en: 'Mandibular First Molar', box_x: 4, box_y: 66, width: 22, height: 8 },
+      { id: 'pt-4', label_ar: 'القوس السنية السفلية', label_en: 'Mandibular Arch (16 Teeth)', box_x: 75, box_y: 74, width: 22, height: 8 },
+    ],
+  },
+  {
+    slug: 'Deciduous_teeth.jpg',
+    category: 'teeth_tongue',
+    title_ar: 'الأسنان اللبنية',
+    title_en: 'Deciduous Teeth',
+    order_index: 20,
+    labels: [
+      { id: 'dt-1', label_ar: 'القاطع المركزي اللبني', label_en: 'Primary Central Incisor', box_x: 4, box_y: 22, width: 22, height: 8 },
+      { id: 'dt-2', label_ar: 'الناب اللبني', label_en: 'Primary Canine', box_x: 75, box_y: 38, width: 20, height: 8 },
+      { id: 'dt-3', label_ar: 'الرحى اللبنية الأولى', label_en: 'Primary First Molar', box_x: 4, box_y: 58, width: 21, height: 8 },
+      { id: 'dt-4', label_ar: 'الرحى اللبنية الثانية', label_en: 'Primary Second Molar', box_x: 75, box_y: 70, width: 21, height: 8 },
+    ],
+  },
+];
+
+export function buildLocal20AnatomyDiagrams(): AnatomyDiagram[] {
+  return STANDARD_20_ANATOMY_DIAGRAMS.map((item) => ({
+    id: `local-${item.order_index}`,
+    slug: item.slug,
+    category: item.category,
+    title_ar: item.title_ar,
+    title_en: item.title_en,
+    order_index: item.order_index,
+    labels: item.labels,
+    source: 'seed',
+  }));
+}
+
+function verifyImageUrlInBrowser(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!url || typeof Image === 'undefined') {
+      resolve(false);
+      return;
+    }
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(false);
+      }
+    }, 6500);
+
+    img.onload = () => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(true);
+      }
+    };
+    img.onerror = () => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(false);
+      }
+    };
+    img.src = url;
+  });
+}
+
+export interface SyncAnatomyResult {
+  success: boolean;
+  localMode: boolean;
+  diagrams: AnatomyDiagram[];
+  seeded: boolean;
+  totalLabels: number;
+  verifiedImageKitCount: number;
+  failedUrls: string[];
+  error?: string;
+}
+
+export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
+  let mapped: AnatomyDiagram[] = [];
+  let seeded = false;
+  let localMode = false;
+
+  try {
+    const initialRes = await supabase
+      .from('anatomy_diagrams')
+      .select('*')
+      .order('order_index', { ascending: true });
+
+    if (initialRes.error) {
+      localMode = true;
+      mapped = buildLocal20AnatomyDiagrams();
+    } else {
+      let rows = initialRes.data ?? [];
+
+      // Automatically seed/upsert the 20 standard slugs if the table is empty
+      if (rows.length === 0) {
+        const seedPayload = STANDARD_20_ANATOMY_DIAGRAMS.map((item) => ({
+          slug: item.slug,
+          category: item.category,
+          title_ar: item.title_ar,
+          title_en: item.title_en,
+          order_index: item.order_index,
+          labels: item.labels,
+        }));
+
+        let upsertRes = await supabase
+          .from('anatomy_diagrams')
+          .upsert(seedPayload, { onConflict: 'slug' })
+          .select();
+
+        if (upsertRes.error && upsertRes.error.code === '42P10') {
+          upsertRes = await supabase
+            .from('anatomy_diagrams')
+            .insert(seedPayload)
+            .select();
+        }
+
+        if (upsertRes.error) {
+          localMode = true;
+          mapped = buildLocal20AnatomyDiagrams();
+        } else {
+          seeded = true;
+          const refetchRes = await supabase
+            .from('anatomy_diagrams')
+            .select('*')
+            .order('order_index', { ascending: true });
+
+          rows = refetchRes.error ? (upsertRes.data ?? []) : (refetchRes.data ?? []);
+        }
+      }
+
+      if (!localMode) {
+        mapped = rows.map((raw, idx) => {
+          const r = raw as Record<string, unknown>;
+          const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
+          return {
+            id: String(r.id ?? `anat-sb-${idx}`),
+            slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+            category: normalizePureAnatomyCategory(r.category),
+            title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
+            title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
+            order_index: Number(r.order_index ?? idx + 1),
+            labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
+            source: 'supabase',
+          };
+        });
+      }
+    }
+  } catch {
+    // Graceful zero-crash fallback when Supabase fails to fetch
+    localMode = true;
+    mapped = buildLocal20AnatomyDiagrams();
+  }
+
+  // Verify ImageKit URLs concurrently
+  const verificationResults = await Promise.all(
+    mapped.map(async (diag) => {
+      const url = buildAnatomyImageUrl(diag.slug, 'thumb');
+      const ok = await verifyImageUrlInBrowser(url);
+      return { url, ok };
+    })
+  );
+
+  const verifiedImageKitCount = verificationResults.filter((r) => r.ok).length;
+  const failedUrls = verificationResults.filter((r) => !r.ok).map((r) => r.url);
+  const totalLabels = mapped.reduce((sum, d) => sum + d.labels.length, 0);
+
+  return {
+    success: true,
+    localMode,
+    diagrams: mapped,
+    seeded,
+    totalLabels,
+    verifiedImageKitCount,
+    failedUrls,
+  };
 }

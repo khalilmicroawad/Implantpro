@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  BookOpen,
   Gamepad2,
   Move,
   RotateCcw,
@@ -18,8 +17,6 @@ interface PureAnatomyDualViewerModalProps {
   onClose: () => void;
   lang: Lang;
 }
-
-type ViewerMode = 'study' | 'game';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3.5;
@@ -44,15 +41,12 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   onClose,
   lang,
 }) => {
-  const [mode, setMode] = useState<ViewerMode>('study');
+  const [isPlaying, setIsPlaying] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [draggingCanvas, setDraggingCanvas] = useState(false);
 
-  // Study Mode optional highlight pin (null by default so original diagram stays untouched)
-  const [activeStudyPinId, setActiveStudyPinId] = useState<string | null>(null);
-
-  // Pin & Drag Game Mode state
+  // Drag & Drop / Tap-Chip-then-Tap-Box Game State
   const [shuffledTray, setShuffledTray] = useState<AnatomyLabelPin[]>([]);
   const [matchedIds, setMatchedIds] = useState<Record<string, boolean>>({});
   const [selectedPillId, setSelectedPillId] = useState<string | null>(null);
@@ -82,10 +76,9 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
   useEffect(() => {
     if (!diagram) return;
-    setMode('study');
+    setIsPlaying(false);
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setActiveStudyPinId(null);
     initGame(diagram.labels);
   }, [diagram]);
 
@@ -105,8 +98,17 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const gameCompleted = totalLabels > 0 && matchedCount === totalLabels;
 
   const remainingTrayPills = shuffledTray.filter((p) => !matchedIds[p.id]);
-  const activeStudyPin = labels.find((l) => l.id === activeStudyPinId) ?? null;
   const inspectedMatchedPin = labels.find((l) => l.id === inspectedMatchedId) ?? null;
+
+  const handleStartPlay = () => {
+    initGame(labels);
+    setIsPlaying(true);
+  };
+
+  const handleExitPlay = () => {
+    setIsPlaying(false);
+    initGame(labels);
+  };
 
   const attemptMatch = (pillId: string, boxId: string) => {
     if (matchedIds[boxId]) return;
@@ -229,15 +231,6 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     }
   };
 
-  const switchMode = (nextMode: ViewerMode) => {
-    setMode(nextMode);
-    if (nextMode === 'game') {
-      initGame(labels);
-    } else {
-      setActiveStudyPinId(null);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 bg-[#0F172A] flex flex-col"
@@ -245,7 +238,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
       aria-modal="true"
       aria-label={lang === 'ar' ? diagram.title_ar : diagram.title_en}
     >
-      {/* Top Dual-Mode Header */}
+      {/* Top Full-Screen Viewer Header */}
       <header className="shrink-0 bg-[#1E293B] border-b border-[#334155] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
           <h2 className="text-sm sm:text-base font-bold text-white truncate">
@@ -256,45 +249,10 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
           </div>
         </div>
 
-        {/* Mode Toggle Switch + Game Score */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex items-center p-1 bg-[#0F172A] border border-[#334155] rounded-xl"
-            role="tablist"
-            aria-label={lang === 'ar' ? 'وضع العرض' : 'Viewer Mode'}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'study'}
-              onClick={() => switchMode('study')}
-              className={`btn-press min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                mode === 'study'
-                  ? 'bg-[#38BDF8] text-[#0F172A]'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'وضع الدراسة 📖' : 'Study Mode 📖'}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'game'}
-              onClick={() => switchMode('game')}
-              className={`btn-press min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                mode === 'game'
-                  ? 'bg-[#10B981] text-[#0F172A]'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'Pin & Drag 🎮' : 'Pin & Drag Mode 🎮'}</span>
-            </button>
-          </div>
-
-          {mode === 'game' && (
-            <div className="flex items-center gap-1.5">
+        {/* Play Controls when Active + Zoom + Close */}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {isPlaying && (
+            <>
               <div
                 className={`min-h-[36px] px-3 rounded-lg border font-mono-num text-xs font-bold inline-flex items-center gap-1.5 ${
                   gameCompleted
@@ -307,21 +265,27 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                   {matchedCount} / {totalLabels}
                 </span>
               </div>
+
               <button
                 type="button"
                 onClick={() => initGame(labels)}
-                title={lang === 'ar' ? 'إعادة اللعبة' : 'Restart Game'}
                 className="btn-press min-h-[36px] px-2.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-semibold text-slate-200 hover:border-[#38BDF8] inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{lang === 'ar' ? 'إعادة' : 'Reset'}</span>
+                <span>{lang === 'ar' ? 'إعادة اللعب' : 'Replay'}</span>
               </button>
-            </div>
-          )}
-        </div>
 
-        {/* Zoom + Close Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleExitPlay}
+                className="btn-press min-h-[36px] px-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/60 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444] hover:text-white inline-flex items-center gap-1"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>{lang === 'ar' ? 'خروج (Exit Play)' : 'Exit Play'}</span>
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => applyZoom(zoom - 0.5)}
@@ -332,7 +296,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             <ZoomOut className="w-4 h-4" />
           </button>
 
-          <span className="font-mono-num text-xs font-bold text-[#38BDF8] px-1 min-w-[44px] text-center">
+          <span className="font-mono-num text-xs font-bold text-[#38BDF8] px-1 min-w-[42px] text-center">
             {zoom.toFixed(1).replace(/\.0$/, '')}x
           </span>
 
@@ -385,17 +349,21 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         <div className="absolute top-3 start-3 z-20 px-2.5 py-1 rounded-md bg-[#1E293B] border border-[#334155] text-[11px] text-slate-300 inline-flex items-center gap-1.5 pointer-events-none">
           <Move className="w-3.5 h-3.5 text-[#38BDF8]" />
           <span>
-            {mode === 'study'
-              ? lang === 'ar'
-                ? 'الصورة الأصلية النظيفة · انقر أي معلم أو بطاقة للتمييز'
-                : 'Clean original diagram · Tap any region or chip to highlight'
+            {!isPlaying
+              ? zoom > 1
+                ? lang === 'ar'
+                  ? 'اسحب للتحريك · اضغط Play 🎮 بالأسفل لبدء الاختبار'
+                  : 'Drag to pan · Press Play 🎮 below to start labeling game'
+                : lang === 'ar'
+                  ? 'تكبير باللمس أو الأزرار · اضغط Play 🎮 بالأسفل للاختبار'
+                  : 'Pinch or zoom to inspect · Press Play 🎮 below to start'
               : lang === 'ar'
                 ? 'اسحب التسمية إلى الصندوق الداكن أو انقر التسمية ثم الصندوق'
-                : 'Drag a label chip onto a dashed mask box, or tap chip then tap box'}
+                : 'Drag a label chip onto a dark mask box, or tap chip then tap box'}
           </span>
         </div>
 
-        {/* Transformed Image + Smart Text-Mask Drop Zones (percentage coordinates 0-100 relative to image) */}
+        {/* Transformed Image + Smart Text-Mask Drop Zones (when Play is pressed) */}
         <div
           className="relative inline-block max-w-full max-h-full transition-transform duration-150 ease-out"
           style={{
@@ -407,42 +375,11 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             slug={diagram.slug}
             mode="highres"
             alt={lang === 'ar' ? diagram.title_ar : diagram.title_en}
-            className="max-h-[56dvh] sm:max-h-[66dvh] w-auto max-w-full object-contain block rounded-lg border border-[#334155]/60 select-none"
+            className="max-h-[58dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-lg border border-[#334155]/60 select-none"
           />
 
-          {/* STUDY MODE: Clean untouched diagram with optional interactive highlight regions on tap */}
-          {mode === 'study' &&
-            labels.map((pin) => {
-              const boxW = pin.width ?? 18;
-              const boxH = pin.height ?? 7;
-              const isHighlighted = activeStudyPinId === pin.id;
-
-              return (
-                <button
-                  key={`study-region-${pin.id}`}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveStudyPinId((prev) => (prev === pin.id ? null : pin.id));
-                  }}
-                  aria-label={`${pin.label_en} (${pin.label_ar})`}
-                  style={{
-                    left: `${pin.box_x}%`,
-                    top: `${pin.box_y}%`,
-                    width: `${boxW}%`,
-                    height: `${boxH}%`,
-                  }}
-                  className={`absolute z-20 rounded-md transition-colors focus:outline-none ${
-                    isHighlighted
-                      ? 'border-2 border-[#38BDF8] bg-[#38BDF8]/15 ring-2 ring-[#38BDF8]/40'
-                      : 'border border-transparent hover:border-[#38BDF8]/50 bg-transparent'
-                  }`}
-                />
-              );
-            })}
-
-          {/* PIN & DRAG GAME MODE: Solid dark-slate mask boxes covering printed labels */}
-          {mode === 'game' &&
+          {/* WHEN PLAY IS PRESSED: Dark-slate dashed drop-zone mask boxes over printed labels */}
+          {isPlaying &&
             labels.map((pin, idx) => {
               const boxW = pin.width ?? 18;
               const boxH = pin.height ?? 7;
@@ -526,81 +463,34 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         </div>
       </div>
 
-      {/* Bottom Bar: Study Reference Chips OR Pin & Drag Tray */}
+      {/* Bottom Bar: Prominent Play 🎮 Button OR Shuffled Chips Tray */}
       <footer className="shrink-0 bg-[#1E293B] border-t border-[#334155] px-4 sm:px-6 py-3">
-        {mode === 'study' ? (
-          <div className="max-w-6xl mx-auto space-y-2">
-            {activeStudyPin ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#334155]">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-[#38BDF8]">
-                    {lang === 'ar' ? 'المعلم المحدد:' : 'Highlighted:'}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-white">
-                    {activeStudyPin.label_ar}
-                  </span>
-                  <span aria-hidden="true" className="text-slate-500">·</span>
-                  <span className="text-xs font-medium text-slate-300">
-                    {activeStudyPin.label_en}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveStudyPinId(null)}
-                  className="text-[11px] text-slate-400 hover:text-white"
-                >
-                  {lang === 'ar' ? 'إلغاء التمييز' : 'Clear highlight'}
-                </button>
+        {!isPlaying ? (
+          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-center sm:text-start">
+              <div className="text-xs font-bold text-white">
+                {lang === 'ar'
+                  ? 'وضع الدراسة النظيف (الصورة الأصلية)'
+                  : 'Clean Study View (Original Diagram)'}
               </div>
-            ) : (
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>
-                  {labels.length > 0
-                    ? lang === 'ar'
-                      ? 'انقر على أي تسمية أدناه لتمييز موقعها على اللوحة النظيفة:'
-                      : 'Tap any label chip below to highlight its location on the untouched diagram:'
-                    : lang === 'ar'
-                      ? 'لا توجد تسميات مضافة لهذه اللوحة بعد.'
-                      : 'No labels defined for this diagram yet.'}
-                </span>
-                <span className="font-mono-num text-[#38BDF8]">
-                  {labels.length} {lang === 'ar' ? 'معالم' : 'labels'}
-                </span>
+              <div className="text-[11px] text-slate-400 font-mono-num mt-0.5">
+                {totalLabels > 0
+                  ? `${totalLabels} ${lang === 'ar' ? 'تسمية تفاعلية جاهزة للاختبار' : 'interactive labels ready'}`
+                  : lang === 'ar'
+                    ? 'لا توجد إحداثيات تسميات محفوظة في labels لهذه اللوحة بعد'
+                    : 'No label coordinates stored in labels JSONB for this diagram yet'}
               </div>
-            )}
+            </div>
 
-            {labels.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pb-0.5">
-                {labels.map((pin) => {
-                  const isHighlighted = activeStudyPinId === pin.id;
-                  return (
-                    <button
-                      key={`study-chip-${pin.id}`}
-                      type="button"
-                      onClick={() =>
-                        setActiveStudyPinId((prev) => (prev === pin.id ? null : pin.id))
-                      }
-                      className={`btn-press px-2.5 py-1 rounded-lg border text-start transition-colors ${
-                        isHighlighted
-                          ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
-                          : 'bg-[#0F172A] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
-                      }`}
-                    >
-                      <span className="text-[11px] font-bold block leading-tight">
-                        {pin.label_ar}
-                      </span>
-                      <span
-                        className={`text-[10px] block leading-tight ${
-                          isHighlighted ? 'text-[#0F172A]/80 font-semibold' : 'text-slate-400'
-                        }`}
-                      >
-                        {pin.label_en}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={handleStartPlay}
+              disabled={totalLabels === 0}
+              className="btn-press w-full sm:w-auto min-h-[48px] px-7 py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-400 text-[#0F172A] font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Gamepad2 className="w-5 h-5" />
+              <span>Play 🎮</span>
+            </button>
           </div>
         ) : gameCompleted ? (
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#064E3B]/50 border border-[#10B981] rounded-xl px-4 py-3">
@@ -617,24 +507,27 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                 <div className="text-xs text-emerald-200">
                   {lang === 'ar'
                     ? 'تم تثبيت جميع المعالم التشريحية بدقة 100%.'
-                    : 'All anatomical text-mask zones matched accurately.'}
+                    : 'All anatomical labels matched accurately.'}
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => initGame(labels)}
-              className="btn-press min-h-[40px] px-4 py-2 rounded-xl bg-[#10B981] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>{lang === 'ar' ? 'العب مجدداً' : 'Play Again'}</span>
-            </button>
-          </div>
-        ) : totalLabels === 0 ? (
-          <div className="text-xs text-slate-400 text-center">
-            {lang === 'ar'
-              ? 'أضف تسميات تشريحية لهذه الصورة من لوحة الإدارة لتفعيل وضع Pin & Drag.'
-              : 'Add Smart Text-Mask label boxes in Admin → Anatomy Builder to play.'}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => initGame(labels)}
+                className="btn-press min-h-[40px] px-4 py-2 rounded-xl bg-[#10B981] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{lang === 'ar' ? 'إعادة اللعب' : 'Replay'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExitPlay}
+                className="btn-press min-h-[40px] px-4 py-2 rounded-xl bg-[#0F172A] border border-[#334155] text-white text-xs font-bold"
+              >
+                {lang === 'ar' ? 'خروج (Exit Play)' : 'Exit Play'}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="max-w-6xl mx-auto space-y-2">
@@ -655,15 +548,25 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                 ) : lang === 'ar' ? (
                   'اسحب البطاقة إلى الصندوق الداكن، أو انقر البطاقة ثم الصندوق:'
                 ) : (
-                  'Drag a chip onto a mask box, or tap chip then tap mask box:'
+                  'Drag a chip onto a dark mask box, or tap chip then tap box:'
                 )}
               </span>
-              <span className="font-mono-num text-[#38BDF8] font-bold">
-                {remainingTrayPills.length} {lang === 'ar' ? 'متبقية' : 'left'}
-              </span>
+
+              <div className="flex items-center gap-3">
+                <span className="font-mono-num text-[#38BDF8] font-bold">
+                  {remainingTrayPills.length} {lang === 'ar' ? 'متبقية' : 'left'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExitPlay}
+                  className="text-[11px] font-semibold text-red-300 hover:text-white underline"
+                >
+                  {lang === 'ar' ? 'إعادة / خروج' : 'Exit Play'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 max-h-[116px] overflow-y-auto pb-1">
+            <div className="flex flex-wrap gap-2 max-h-[120px] overflow-y-auto pb-1">
               {remainingTrayPills.map((pill) => {
                 const isSelected = selectedPillId === pill.id;
                 return (

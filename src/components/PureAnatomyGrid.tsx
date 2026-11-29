@@ -8,6 +8,7 @@ interface PureAnatomyGridProps {
   diagrams: AnatomyDiagram[];
   lang: Lang;
   loading?: boolean;
+  localMode?: boolean;
   error?: AnatomyLoadError | null;
   onRetry?: () => void;
   focusedDiagramId?: string | null;
@@ -18,6 +19,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
   diagrams,
   lang,
   loading = false,
+  localMode = false,
   error = null,
   onRetry,
   focusedDiagramId,
@@ -59,7 +61,12 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {localMode && (
+            <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-[11px] font-semibold text-amber-300">
+              وضع الأوفلاين (Local Mode)
+            </span>
+          )}
           <div className="text-xs font-mono-num text-slate-400">
             {sortedDiagrams.length} {lang === 'ar' ? 'لوحات تشريحية' : 'diagrams'}
           </div>
@@ -131,12 +138,12 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
           </p>
           <p className="text-xs text-slate-400">
             {lang === 'ar'
-              ? 'أضف صفوفاً في Supabase أو عبر لوحة الإدارة (رمز القفل) ← تبويب Anatomy Builder.'
-              : 'Insert rows in Supabase or via the Admin Panel (Lock icon) → Anatomy Builder tab.'}
+              ? 'افتح لوحة الإدارة (رمز القفل بالأعلى · PIN: 1234) واضغط زر مزامنة الـ 20 صورة دفعة واحدة.'
+              : 'Open Admin Panel (Lock icon · PIN: 1234) and click Sync All 20 Anatomy Diagrams.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {sortedDiagrams.map((diagram) => (
             <button
               key={diagram.id}
@@ -154,7 +161,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                 />
                 <div className="absolute bottom-2.5 end-2.5 px-2 py-0.5 rounded-md bg-[#0F172A]/90 border border-[#334155] text-[11px] font-mono-num text-[#38BDF8] inline-flex items-center gap-1">
                   <Maximize2 className="w-3 h-3" />
-                  <span>{lang === 'ar' ? 'فتح العارض' : 'Open'}</span>
+                  <span>{lang === 'ar' ? 'فتح' : 'Open'}</span>
                 </div>
               </div>
 
@@ -173,10 +180,10 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                   <span className="inline-flex items-center gap-1 font-mono-num">
                     <Tag className="w-3 h-3 text-[#38BDF8]" />
                     {diagram.labels.length}{' '}
-                    {lang === 'ar' ? 'تسميات تشريحية' : 'labels'}
+                    {lang === 'ar' ? 'تسميات' : 'labels'}
                   </span>
                   <span className="text-[#10B981] font-semibold">
-                    {lang === 'ar' ? 'دراسة 📖 · لعبة 🎮' : 'Study · Game'}
+                    Play 🎮
                   </span>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Unlock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Scan, Unlock } from 'lucide-react';
 import type { ImplantLesson, ImplantLevel, Lang } from '../types/implant';
 import { pickText } from '../types/implant';
 
@@ -9,6 +9,7 @@ interface RoadmapViewProps {
   unlockAllMode: boolean;
   onToggleUnlockAll: () => void;
   onSelectLesson: (lesson: ImplantLesson) => void;
+  onOpenAnatomy?: () => void;
   lang: Lang;
 }
 
@@ -18,6 +19,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   unlockAllMode,
   onToggleUnlockAll,
   onSelectLesson,
+  onOpenAnatomy,
   lang,
 }) => {
   const totalLessons = levels.reduce((acc, lvl) => acc + lvl.lessons.length, 0);
@@ -85,6 +87,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {onOpenAnatomy && (
+              <button
+                type="button"
+                onClick={onOpenAnatomy}
+                className="btn-press min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#38BDF8] text-[#0F172A] text-xs font-extrabold hover:bg-[#7DD3FC] whitespace-nowrap shrink-0"
+              >
+                <Scan className="w-4 h-4" />
+                <span>Anatomy</span>
+              </button>
+            )}
 
             <button
               type="button"

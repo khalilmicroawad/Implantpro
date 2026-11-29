@@ -5,6 +5,7 @@ import {
   Compass,
   Layers,
   Lock,
+  Scan,
 } from 'lucide-react';
 import {
   SEED_CASES,
@@ -36,6 +37,7 @@ import { ChecklistsView } from './components/ChecklistsView';
 import { GlobalSearchBar } from './components/GlobalSearchBar';
 import { LessonViewer } from './components/LessonViewer';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
+import { PureAnatomyGrid } from './components/PureAnatomyGrid';
 import { RoadmapView } from './components/RoadmapView';
 import { VisualAtlasView } from './components/VisualAtlasView';
 
@@ -64,11 +66,12 @@ export default function App() {
   } | null>(null);
   const [showAdminModal, setShowAdminModal] = useState(false);
 
-  // Domain Data State (Hydrated from Supabase; anatomyDiagrams has zero mock fallback)
+  // Domain Data State (Hydrated from Supabase with graceful Local Mode fallback)
   const [levels, setLevels] = useState<ImplantLevel[]>(SEED_LEVELS);
   const [flashcards, setFlashcards] = useState<ImplantFlashcard[]>(SEED_FLASHCARDS);
   const [anatomyDiagrams, setAnatomyDiagrams] = useState<AnatomyDiagram[]>([]);
   const [anatomyLoading, setAnatomyLoading] = useState<boolean>(true);
+  const [anatomyLocalMode, setAnatomyLocalMode] = useState<boolean>(false);
   const [anatomyError, setAnatomyError] = useState<AnatomyLoadError | null>(null);
   const [cases, setCases] = useState<ClinicalCase[]>(SEED_CASES);
   const [checklists, setChecklists] = useState<SurgicalChecklist[]>(SEED_CHECKLISTS);
@@ -125,6 +128,7 @@ export default function App() {
     setLevels(roadmapRes.levels);
     setFlashcards(atlasRes.flashcards);
     setAnatomyDiagrams(diagramsRes.diagrams);
+    setAnatomyLocalMode(Boolean(diagramsRes.localMode));
     setAnatomyError(
       diagramsRes.error
         ? {
@@ -209,6 +213,7 @@ export default function App() {
     Icon: typeof Compass;
   }> = [
     { id: 'roadmap', ar: 'المنهج', en: 'Roadmap', Icon: Compass },
+    { id: 'anatomy', ar: 'Anatomy', en: 'Anatomy', Icon: Scan },
     { id: 'atlas', ar: 'الأطلس', en: 'Atlas', Icon: Layers },
     { id: 'simulator', ar: 'الحالات', en: 'Simulator', Icon: Activity },
     { id: 'checklists', ar: 'القوائم', en: 'Checklists', Icon: CheckSquare },
@@ -255,7 +260,7 @@ export default function App() {
                 setSelectedLesson(null);
                 setFocusedFlashcardId(null);
                 setFocusedDiagramId(diagramId);
-                setActiveTab('atlas');
+                setActiveTab('anatomy');
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}
               onSelectChecklistItem={(phase, itemId) => {
@@ -307,11 +312,23 @@ export default function App() {
             completedLessonIds={completedLessonIds}
             unlockAllMode={unlockAllMode}
             onToggleUnlockAll={handleToggleUnlockAll}
+            onOpenAnatomy={() => handleTabSwitch('anatomy')}
             onSelectLesson={(lesson) => {
               setSelectedLesson(lesson);
               window.scrollTo({ top: 0, behavior: 'auto' });
             }}
             lang={lang}
+          />
+        ) : activeTab === 'anatomy' ? (
+          <PureAnatomyGrid
+            diagrams={anatomyDiagrams}
+            loading={anatomyLoading}
+            localMode={anatomyLocalMode}
+            error={anatomyError}
+            onRetry={loadAllSupabaseData}
+            lang={lang}
+            focusedDiagramId={focusedDiagramId}
+            onClearFocusedDiagram={() => setFocusedDiagramId(null)}
           />
         ) : activeTab === 'atlas' ? (
           <VisualAtlasView
@@ -347,12 +364,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Fixed Bottom Navigation Bar (Solid #0F172A, zero backdrop-blur, 4 tabs, compact <= 64px) */}
+      {/* Fixed Bottom Navigation Bar (Solid #0F172A, zero backdrop-blur, 5 tabs, compact <= 64px) */}
       <nav
         aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
         className="fixed bottom-0 left-0 right-0 z-30 h-16 bg-[#0F172A] border-t border-[#334155]"
       >
-        <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center px-2">
+        <div className="max-w-3xl mx-auto h-full grid grid-cols-5 items-center px-2">
           {navItems.map(({ id, ar, en, Icon }) => {
             const isActive = activeTab === id && !selectedLesson;
             return (
@@ -379,10 +396,13 @@ export default function App() {
       <AdminBuilderModal
         open={showAdminModal}
         onClose={() => setShowAdminModal(false)}
-        levels={levels}
         anatomyDiagrams={anatomyDiagrams}
+        onDiagramsSynced={(synced) => {
+          setAnatomyDiagrams(synced);
+          setAnatomyError(null);
+          setAnatomyLoading(false);
+        }}
         onRefreshData={loadAllSupabaseData}
-        onImportJsonLevels={(imported) => setLevels(imported)}
         lang={lang}
       />
     </div>
