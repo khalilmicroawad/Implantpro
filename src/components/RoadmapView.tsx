@@ -1,71 +1,153 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Scan, Unlock } from 'lucide-react';
-import type { ImplantLesson, ImplantLevel, ImplantModule, Lang } from '../types/implant';
-import { pickText } from '../types/implant';
-import { ClinicalModulesSection } from './ClinicalModulesSection';
+import React, { useMemo } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Layers,
+  Scan,
+} from 'lucide-react';
+import { CLINICAL_ROADMAP_STAGES } from '../lib/clinicalTextParser';
+import type {
+  AnatomyDiagram,
+  AnatomyLoadError,
+  ClinicalStageNumber,
+  ImplantModule,
+  Lang,
+  StageNumber,
+} from '../types/implant';
+import { PureAnatomyGrid } from './PureAnatomyGrid';
+import { StageLessonsView } from './StageLessonsView';
 
 interface RoadmapViewProps {
-  levels: ImplantLevel[];
+  selectedStage: StageNumber | null;
+  onSelectStage: (stage: StageNumber | null) => void;
+  anatomyDiagrams: AnatomyDiagram[];
+  anatomyLoading: boolean;
+  anatomyLocalMode: boolean;
+  anatomyError: AnatomyLoadError | null;
+  onRetryAnatomy: () => void;
   implantModules: ImplantModule[];
-  completedLessonIds: string[];
-  unlockAllMode: boolean;
-  onToggleUnlockAll: () => void;
-  onSelectLesson: (lesson: ImplantLesson) => void;
-  onOpenAnatomy?: () => void;
+  completedDiagramIds: string[];
+  completedModuleIds: string[];
+  onToggleDiagramComplete: (diagramId: string) => void;
+  onMarkDiagramComplete: (diagramId: string) => void;
+  onToggleModuleComplete: (moduleId: string) => void;
+  onMarkModuleComplete: (moduleId: string) => void;
   lang: Lang;
 }
 
 export const RoadmapView: React.FC<RoadmapViewProps> = ({
-  levels,
+  selectedStage,
+  onSelectStage,
+  anatomyDiagrams,
+  anatomyLoading,
+  anatomyLocalMode,
+  anatomyError,
+  onRetryAnatomy,
   implantModules,
-  completedLessonIds,
-  unlockAllMode,
-  onToggleUnlockAll,
-  onSelectLesson,
-  onOpenAnatomy,
+  completedDiagramIds,
+  completedModuleIds,
+  onToggleDiagramComplete,
+  onMarkDiagramComplete,
+  onToggleModuleComplete,
+  onMarkModuleComplete,
   lang,
 }) => {
-  const totalLessons = levels.reduce((acc, lvl) => acc + lvl.lessons.length, 0);
-  const completedCount = levels.reduce(
-    (acc, lvl) => acc + lvl.lessons.filter((l) => completedLessonIds.includes(l.id)).length,
-    0
-  );
-  const overallPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  const completedDiagSet = useMemo(() => new Set(completedDiagramIds), [completedDiagramIds]);
+  const completedModSet = useMemo(() => new Set(completedModuleIds), [completedModuleIds]);
 
-  const isLevelUnlocked = (idx: number): boolean => {
-    if (unlockAllMode || idx === 0) return true;
-    const prevLevel = levels[idx - 1];
-    if (!prevLevel || prevLevel.lessons.length === 0) return true;
-    return prevLevel.lessons.every((l) => completedLessonIds.includes(l.id));
-  };
+  // Compute progress per stage
+  const stageStats = useMemo(() => {
+    return CLINICAL_ROADMAP_STAGES.map((stage) => {
+      if (stage.stage_number === 1) {
+        const total = anatomyDiagrams.length || 20;
+        const completed = anatomyDiagrams.filter((d) => completedDiagSet.has(d.id)).length;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        return { stageNumber: stage.stage_number, completed, total, pct };
+      }
+
+      const stageMods = implantModules.filter(
+        (m) => m.stage_number === stage.stage_number
+      );
+      const total = stageMods.length;
+      const completed = stageMods.filter((m) => completedModSet.has(m.id)).length;
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      return { stageNumber: stage.stage_number, completed, total, pct };
+    });
+  }, [anatomyDiagrams, implantModules, completedDiagSet, completedModSet]);
+
+  const totalItems = stageStats.reduce((sum, s) => sum + s.total, 0);
+  const totalCompleted = stageStats.reduce((sum, s) => sum + s.completed, 0);
+  const overallPercent = totalItems > 0 ? Math.round((totalCompleted / totalItems) * 100) : 0;
 
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
+  // Stage 1 Active View (Surgical Anatomy — 20 Interactive Plates)
+  if (selectedStage === 1) {
+    return (
+      <PureAnatomyGrid
+        diagrams={anatomyDiagrams}
+        loading={anatomyLoading}
+        localMode={anatomyLocalMode}
+        error={anatomyError}
+        onRetry={onRetryAnatomy}
+        lang={lang}
+        completedDiagramIds={completedDiagramIds}
+        onToggleDiagramComplete={onToggleDiagramComplete}
+        onMarkDiagramComplete={onMarkDiagramComplete}
+        onBackToRoadmap={() => onSelectStage(null)}
+        onGoToNextStage={() => onSelectStage(2)}
+      />
+    );
+  }
+
+  // Stages 2–6 Active View (Step-by-Step Clinical Lessons)
+  if (selectedStage !== null && selectedStage >= 2) {
+    return (
+      <StageLessonsView
+        stageNumber={selectedStage as ClinicalStageNumber}
+        modules={implantModules}
+        completedModuleIds={completedModuleIds}
+        onMarkModuleComplete={onMarkModuleComplete}
+        onToggleModuleComplete={onToggleModuleComplete}
+        onSelectStage={(next) => onSelectStage(next)}
+        onBackToRoadmap={() => onSelectStage(null)}
+        lang={lang}
+      />
+    );
+  }
+
+  // Home Screen: 6-Stage Vertical Clinical Learning Roadmap
   return (
     <div className="space-y-6">
-      {/* Curriculum Overview Banner */}
+      {/* Compact Clinical Curriculum Banner + Overall Progress Ring */}
       <section className="bg-[#1E293B] border border-[#334155] rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="text-xs font-medium text-[#38BDF8]">
-              {lang === 'ar'
-                ? 'المنهج الجراحي المتدرج · مستند إلى مراجع Carl E. Misch'
-                : 'Progressive Clinical Curriculum · Evidence-Based (Carl E. Misch)'}
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8]">
+              <Compass className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'ar'
+                  ? 'المسار السريري المتدرج لزراعة الأسنان · 6 مراحل'
+                  : 'Progressive 6-Stage Clinical Dental Implantology Roadmap'}
+              </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug" style={{ textWrap: 'balance' }}>
+
+            <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug">
               {lang === 'ar'
-                ? 'خارطة طريق زراعة الأسنان السريرية (6 مستويات)'
-                : 'Clinical Dental Implantology Roadmap (6 Levels)'}
+                ? 'خارطة طريق زراعة الأسنان السريرية'
+                : 'Clinical Dental Implantology Roadmap'}
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
+
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {lang === 'ar'
-                ? 'مسار تدريبي متكامل للأطباء من التشريح الجراحي وقراءة CBCT حتى البروتوكولات المتقدمة والتركيبات.'
-                : 'Structured surgical pathway from head & jaw anatomy and CBCT diagnostics to advanced grafting and prosthetics.'}
+                ? 'مسار تعليمي عملي خطوة بخطوة للأطباء: يبدأ بالتشريح الجراحي الأساسي ثم التخطيط ثلاثي الأبعاد والأدوات والحفر والتثبيت والتركيبات.'
+                : 'Step-by-step surgical learning pathway from foundation head anatomy to 3D CBCT planning, drilling protocols, insertion, and prosthetics.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
-            {/* Overall Progress Ring */}
+          <div className="flex flex-wrap items-center gap-3.5 shrink-0">
             <div className="flex items-center gap-3 bg-[#0F172A] border border-[#334155] rounded-xl px-4 py-3">
               <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
                 <circle cx="24" cy="24" r="20" stroke="#334155" strokeWidth="4" fill="none" />
@@ -86,173 +168,180 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                   {overallPercent}%
                 </div>
                 <div className="text-xs text-slate-400 tabular-nums">
-                  {completedCount}/{totalLessons} {lang === 'ar' ? 'دروس مكتملة' : 'Lessons'}
+                  {totalCompleted}/{totalItems}{' '}
+                  {lang === 'ar' ? 'مكتمل' : 'Completed'}
                 </div>
               </div>
             </div>
 
-            {onOpenAnatomy && (
-              <button
-                type="button"
-                onClick={onOpenAnatomy}
-                className="btn-press min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#38BDF8] text-[#0F172A] text-xs font-extrabold hover:bg-[#7DD3FC] whitespace-nowrap shrink-0"
-              >
-                <Scan className="w-4 h-4" />
-                <span>{lang === 'ar' ? 'التشريح' : 'Anatomy'}</span>
-              </button>
-            )}
-
             <button
               type="button"
-              onClick={onToggleUnlockAll}
-              className={`btn-press min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 ${
-                unlockAllMode
-                  ? 'bg-[#10B981]/15 border-[#10B981] text-[#10B981]'
-                  : 'bg-[#0F172A] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
-              }`}
+              onClick={() => onSelectStage(1)}
+              className="btn-press min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0F172A] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0"
             >
-              {unlockAllMode ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              <span>
-                {unlockAllMode
-                  ? lang === 'ar'
-                    ? 'جميع المستويات مفتوحة (وضع المرجع)'
-                    : 'All Levels Unlocked (Reference)'
-                  : lang === 'ar'
-                    ? 'فتح جميع المستويات للمراجعة'
-                    : 'Unlock All for Reference'}
-              </span>
+              <Scan className="w-4 h-4" />
+              <span>{lang === 'ar' ? 'ابدأ من المرحلة 1: التشريح' : 'Start Stage 1: Anatomy'}</span>
             </button>
           </div>
         </div>
       </section>
 
-      {/* Interactive Clinical Reference Modules (Text-to-Card + Checklist + Audio) */}
-      <ClinicalModulesSection modules={implantModules} lang={lang} />
+      {/* Vertical 6-Stage Progression Stepper */}
+      <section aria-label={lang === 'ar' ? 'مراحل التعلم الست' : '6 Clinical Stages'} className="relative">
+        <div className="space-y-4">
+          {CLINICAL_ROADMAP_STAGES.map((stage, idx) => {
+            const stat = stageStats[idx];
+            const isStage1 = stage.stage_number === 1;
+            const isCompleted = stat.total > 0 && stat.completed >= stat.total;
+            const isLast = idx === CLINICAL_ROADMAP_STAGES.length - 1;
 
-      {/* 6-Level Vertical Skill Tree */}
-      <div className="relative space-y-4">
-        {levels.map((level, idx) => {
-          const unlocked = isLevelUnlocked(idx);
-          const doneInLevel = level.lessons.filter((l) => completedLessonIds.includes(l.id)).length;
-          const totalInLevel = level.lessons.length;
-          const pct = totalInLevel > 0 ? Math.round((doneInLevel / totalInLevel) * 100) : 0;
+            return (
+              <div key={stage.stage_number} className="relative flex items-stretch gap-3 sm:gap-4">
+                {/* Vertical Stepper Rail + Number Node */}
+                <div className="flex flex-col items-center shrink-0 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectStage(stage.stage_number)}
+                    aria-label={`Open Stage ${stage.stage_number}`}
+                    className={`btn-press w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 font-mono-num text-sm font-extrabold flex items-center justify-center z-10 transition-colors ${
+                      isCompleted
+                        ? 'bg-[#10B981] border-[#10B981] text-[#0F172A]'
+                        : isStage1
+                          ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
+                          : 'bg-[#1E293B] border-[#38BDF8]/70 text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : stage.stage_number}
+                  </button>
 
-          return (
-            <div
-              key={level.id}
-              className={`bg-[#1E293B] border rounded-2xl p-4 sm:p-5 ${
-                unlocked ? 'border-[#334155]' : 'border-[#334155]/60 opacity-80'
-              }`}
-            >
-              {/* Level Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#334155]">
-                <div className="flex items-start gap-3.5">
-                  {/* Level Ring */}
-                  <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                    <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-                      <circle cx="24" cy="24" r="20" stroke="#0F172A" strokeWidth="4" fill="#0F172A" />
-                      <circle cx="24" cy="24" r="20" stroke="#334155" strokeWidth="3.5" fill="none" />
-                      <circle
-                        cx="24"
-                        cy="24"
-                        r="20"
-                        stroke={pct === 100 ? '#10B981' : '#38BDF8'}
-                        strokeWidth="3.5"
-                        fill="none"
-                        strokeDasharray={125.6}
-                        strokeDashoffset={125.6 - (125.6 * pct) / 100}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <span className="absolute font-mono-num text-sm font-bold text-white">
-                      {level.level_number}
-                    </span>
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span>
-                        {lang === 'ar' ? `المستوى ${level.level_number}` : `Level ${level.level_number}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono-num tabular-nums">
-                        {doneInLevel}/{totalInLevel} {lang === 'ar' ? 'مكتمل' : 'completed'}
-                      </span>
-                      {!unlocked && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-amber-400 inline-flex items-center gap-1">
-                            <Lock className="w-3 h-3" />
-                            {lang === 'ar' ? 'أكمل المستوى السابق أو فعّل وضع المرجع' : 'Complete previous level'}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
-                      {pickText(level.title, lang)}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
-                      {pickText(level.description, lang)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Lessons List inside Level */}
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                {level.lessons.map((lesson) => {
-                  const isDone = completedLessonIds.includes(lesson.id);
-                  return (
-                    <button
-                      key={lesson.id}
-                      type="button"
-                      disabled={!unlocked}
-                      onClick={() => onSelectLesson(lesson)}
-                      className={`btn-press text-start rounded-xl p-4 border flex items-center justify-between gap-3 min-h-[72px] ${
-                        unlocked
-                          ? 'bg-[#0F172A] border-[#334155] hover:border-[#38BDF8] cursor-pointer'
-                          : 'bg-[#0F172A]/60 border-[#334155]/50 cursor-not-allowed'
+                  {!isLast && (
+                    <div
+                      aria-hidden="true"
+                      className={`w-0.5 flex-1 my-1.5 rounded-full ${
+                        isCompleted ? 'bg-[#10B981]/60' : 'bg-[#334155]'
                       }`}
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <span className="font-mono-num tabular-nums">{lesson.durationMinutes} min</span>
-                          <span aria-hidden="true">·</span>
-                          <span className={isDone ? 'text-[#10B981] font-medium' : 'text-[#38BDF8]'}>
-                            {isDone
-                              ? lang === 'ar'
-                                ? 'مكتمل'
-                                : 'Completed'
-                              : lang === 'ar'
-                                ? 'درس تفاعلي'
-                                : 'Interactive Lesson'}
+                    />
+                  )}
+                </div>
+
+                {/* Stage Progression Card (Always Unlocked for Free Navigation) */}
+                <div
+                  onClick={() => onSelectStage(stage.stage_number)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectStage(stage.stage_number);
+                    }
+                  }}
+                  className={`flex-1 bg-[#1E293B] border rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors ${
+                    isCompleted
+                      ? 'border-[#10B981]/60 hover:border-[#10B981]'
+                      : isStage1
+                        ? 'border-[#38BDF8]/60 hover:border-[#38BDF8]'
+                        : 'border-[#334155] hover:border-[#38BDF8]'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-2 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-num text-xs font-bold text-[#38BDF8]">
+                          Stage {stage.stage_number}
+                        </span>
+
+                        {stage.badge_ar && stage.badge_en && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[11px] font-bold">
+                            {stage.badge_ar} / {stage.badge_en}
                           </span>
-                        </div>
-                        <h3 className="text-sm font-semibold text-white leading-snug">
-                          {pickText(lesson.title, lang)}
-                        </h3>
-                        <p className="text-xs text-slate-400 line-clamp-2">
-                          {pickText(lesson.summary, lang)}
+                        )}
+
+                        {isCompleted && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] text-[11px] font-bold">
+                            {lang === 'ar' ? 'مكتمل ✓' : 'Completed ✓'}
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
+                          {lang === 'ar' ? stage.title_ar : stage.title_en}
+                        </h2>
+                        <p dir="ltr" className="text-xs font-semibold text-slate-300 mt-0.5">
+                          {stage.title_en}
                         </p>
                       </div>
 
-                      <div className="shrink-0">
-                        {isDone ? (
-                          <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
-                        ) : unlocked ? (
-                          <ArrowIcon className="w-5 h-5 text-[#38BDF8]" />
-                        ) : (
-                          <Lock className="w-4 h-4 text-slate-500" />
-                        )}
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {lang === 'ar' ? stage.subtitle_ar : stage.subtitle_en}
+                      </p>
+
+                      {/* Key English Topic Tags */}
+                      <div dir="ltr" className="flex flex-wrap gap-1.5 pt-0.5">
+                        {stage.topics_en.map((topic) => (
+                          <span
+                            key={topic}
+                            className="px-2.5 py-0.5 rounded-full bg-[#0F172A] border border-[#334155] text-[11px] font-medium text-slate-300"
+                          >
+                            {topic}
+                          </span>
+                        ))}
                       </div>
-                    </button>
-                  );
-                })}
+                    </div>
+
+                    {/* Stage Completion Progress Bar & Action CTA */}
+                    <div className="md:w-[220px] shrink-0 flex flex-col gap-3">
+                      <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-3 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs font-mono-num">
+                          <span className="text-slate-300 inline-flex items-center gap-1">
+                            {isStage1 ? (
+                              <Scan className="w-3.5 h-3.5 text-[#38BDF8]" />
+                            ) : (
+                              <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
+                            )}
+                            <span>
+                              {stat.completed} / {stat.total}{' '}
+                              {isStage1
+                                ? lang === 'ar'
+                                  ? 'لوحة'
+                                  : 'Plates'
+                                : lang === 'ar'
+                                  ? 'دروس'
+                                  : 'Lessons'}
+                            </span>
+                          </span>
+                          <span className="font-bold text-[#10B981]">{stat.pct}%</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-[#1E293B] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              isCompleted ? 'bg-[#10B981]' : 'bg-[#38BDF8]'
+                            }`}
+                            style={{ width: `${stat.pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="min-h-[44px] px-4 rounded-xl bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] text-xs font-bold text-white flex items-center justify-between gap-2">
+                        <span>
+                          {isStage1
+                            ? lang === 'ar'
+                              ? 'فتح التشريح (20 لوحة)'
+                              : 'Open Anatomy Plates'
+                            : lang === 'ar'
+                              ? 'بدء المرحلة'
+                              : 'Open Stage'}
+                        </span>
+                        <ArrowIcon className="w-4 h-4 text-[#38BDF8]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };

@@ -19,6 +19,7 @@ import { PureAnatomyImage } from './PureAnatomyImage';
 interface PureAnatomyDualViewerModalProps {
   diagram: AnatomyDiagram | null;
   initialMode?: 'study' | 'play';
+  onDiagramCompleted?: (diagramId: string) => void;
   onClose: () => void;
   lang: Lang;
 }
@@ -44,6 +45,7 @@ function getTouchDistance(touches: React.TouchList): number {
 export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProps> = ({
   diagram,
   initialMode = 'study',
+  onDiagramCompleted,
   onClose,
   lang,
 }) => {
@@ -198,7 +200,14 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const attemptMatch = (pillId: string, boxId: string) => {
     if (matchedIds[boxId]) return;
     if (pillId === boxId) {
-      setMatchedIds((prev) => ({ ...prev, [boxId]: true }));
+      setMatchedIds((prev) => {
+        const next = { ...prev, [boxId]: true };
+        const nextMatchedCount = Object.values(next).filter(Boolean).length;
+        if (labels.length > 0 && nextMatchedCount === labels.length) {
+          onDiagramCompleted?.(diagram.id);
+        }
+        return next;
+      });
       setInspectedMatchedId(boxId);
       setSelectedPillId(null);
       setSelectedBoxId(null);

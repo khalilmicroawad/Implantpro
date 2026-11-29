@@ -30,6 +30,7 @@ import type {
   ImplantLevel,
   ImplantModule,
   Lang,
+  StageNumber,
   SurgicalChecklist,
   TabId,
 } from './types/implant';
@@ -46,10 +47,11 @@ import { VisualAtlasView } from './components/VisualAtlasView';
 const STORAGE_KEYS = {
   lang: 'implantpro_lang',
   completedLessons: 'implantpro_completed_lessons',
+  completedDiagrams: 'implantpro_completed_diagrams_v1',
+  completedModules: 'implantpro_completed_modules_v1',
   completedCases: 'implantpro_completed_cases',
   masteryPoints: 'implantpro_mastery_points',
   checklistState: 'implantpro_checklist_state',
-  unlockAll: 'implantpro_unlock_all',
 };
 
 export default function App() {
@@ -59,6 +61,7 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<TabId>('roadmap');
+  const [selectedStage, setSelectedStage] = useState<StageNumber | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<ImplantLesson | null>(null);
   const [focusedFlashcardId, setFocusedFlashcardId] = useState<string | null>(null);
   const [focusedDiagramId, setFocusedDiagramId] = useState<string | null>(null);
@@ -88,6 +91,22 @@ export default function App() {
     }
   });
 
+  const [completedDiagramIds, setCompletedDiagramIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.completedDiagrams) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const [completedModuleIds, setCompletedModuleIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.completedModules) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
   const [completedCaseIds, setCompletedCaseIds] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.completedCases) || '[]');
@@ -106,10 +125,6 @@ export default function App() {
     } catch {
       return {};
     }
-  });
-
-  const [unlockAllMode, setUnlockAllMode] = useState<boolean>(() => {
-    return localStorage.getItem(STORAGE_KEYS.unlockAll) === 'true';
   });
 
   // Sync HTML lang and dir attributes dynamically for Arabic RTL / English LTR
@@ -194,16 +209,49 @@ export default function App() {
     });
   };
 
-  const handleToggleUnlockAll = () => {
-    setUnlockAllMode((prev) => {
-      const next = !prev;
-      localStorage.setItem(STORAGE_KEYS.unlockAll, String(next));
+  const handleMarkDiagramComplete = (diagramId: string) => {
+    setCompletedDiagramIds((prev) => {
+      if (prev.includes(diagramId)) return prev;
+      const next = [...prev, diagramId];
+      localStorage.setItem(STORAGE_KEYS.completedDiagrams, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleToggleDiagramComplete = (diagramId: string) => {
+    setCompletedDiagramIds((prev) => {
+      const next = prev.includes(diagramId)
+        ? prev.filter((id) => id !== diagramId)
+        : [...prev, diagramId];
+      localStorage.setItem(STORAGE_KEYS.completedDiagrams, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleMarkModuleComplete = (moduleId: string) => {
+    setCompletedModuleIds((prev) => {
+      if (prev.includes(moduleId)) return prev;
+      const next = [...prev, moduleId];
+      localStorage.setItem(STORAGE_KEYS.completedModules, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleToggleModuleComplete = (moduleId: string) => {
+    setCompletedModuleIds((prev) => {
+      const next = prev.includes(moduleId)
+        ? prev.filter((id) => id !== moduleId)
+        : [...prev, moduleId];
+      localStorage.setItem(STORAGE_KEYS.completedModules, JSON.stringify(next));
       return next;
     });
   };
 
   const handleTabSwitch = (tab: TabId) => {
     setSelectedLesson(null);
+    if (tab === 'roadmap') {
+      setSelectedStage(null);
+    }
     setFocusedFlashcardId(null);
     setFocusedDiagramId(null);
     setFocusedChecklist(null);
@@ -312,16 +360,23 @@ export default function App() {
           />
         ) : activeTab === 'roadmap' ? (
           <RoadmapView
-            levels={levels}
-            implantModules={implantModules}
-            completedLessonIds={completedLessonIds}
-            unlockAllMode={unlockAllMode}
-            onToggleUnlockAll={handleToggleUnlockAll}
-            onOpenAnatomy={() => handleTabSwitch('anatomy')}
-            onSelectLesson={(lesson) => {
-              setSelectedLesson(lesson);
+            selectedStage={selectedStage}
+            onSelectStage={(stage) => {
+              setSelectedStage(stage);
               window.scrollTo({ top: 0, behavior: 'auto' });
             }}
+            anatomyDiagrams={anatomyDiagrams}
+            anatomyLoading={anatomyLoading}
+            anatomyLocalMode={anatomyLocalMode}
+            anatomyError={anatomyError}
+            onRetryAnatomy={loadAllSupabaseData}
+            implantModules={implantModules}
+            completedDiagramIds={completedDiagramIds}
+            completedModuleIds={completedModuleIds}
+            onToggleDiagramComplete={handleToggleDiagramComplete}
+            onMarkDiagramComplete={handleMarkDiagramComplete}
+            onToggleModuleComplete={handleToggleModuleComplete}
+            onMarkModuleComplete={handleMarkModuleComplete}
             lang={lang}
           />
         ) : activeTab === 'anatomy' ? (
@@ -334,6 +389,15 @@ export default function App() {
             lang={lang}
             focusedDiagramId={focusedDiagramId}
             onClearFocusedDiagram={() => setFocusedDiagramId(null)}
+            completedDiagramIds={completedDiagramIds}
+            onToggleDiagramComplete={handleToggleDiagramComplete}
+            onMarkDiagramComplete={handleMarkDiagramComplete}
+            onBackToRoadmap={() => handleTabSwitch('roadmap')}
+            onGoToNextStage={() => {
+              setActiveTab('roadmap');
+              setSelectedStage(2);
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
           />
         ) : activeTab === 'atlas' ? (
           <VisualAtlasView
@@ -411,7 +475,13 @@ export default function App() {
           setAnatomyLoading(false);
         }}
         onModulePublished={(mod) => {
-          setImplantModules((prev) => [mod, ...prev.filter((m) => m.id !== mod.id)]);
+          setImplantModules((prev) =>
+            [...prev.filter((m) => m.id !== mod.id), mod].sort((a, b) =>
+              a.stage_number !== b.stage_number
+                ? a.stage_number - b.stage_number
+                : a.order_index - b.order_index
+            )
+          );
         }}
         onModuleDeleted={(id) => {
           setImplantModules((prev) => prev.filter((m) => m.id !== id));

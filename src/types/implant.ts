@@ -217,14 +217,33 @@ export interface AnatomyLoadError {
   rawError?: string;
 }
 
+export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6;
+export type ClinicalStageNumber = 2 | 3 | 4 | 5 | 6;
+
+export interface StageDefinition {
+  stage_number: StageNumber;
+  badge_ar?: string;
+  badge_en?: string;
+  title_ar: string;
+  title_en: string;
+  subtitle_ar: string;
+  subtitle_en: string;
+  topics_en: string[];
+}
+
 export type ImplantModuleCategory =
   | 'implant_dimensions'
   | 'flap_designs'
   | 'suturing'
-  | 'drilling_protocols';
+  | 'drilling_protocols'
+  | 'preop_planning'
+  | 'armamentarium'
+  | 'prosthetics';
 
 export interface ImplantModuleSection {
   heading: string;
+  context_ar?: string;
+  key_terms_en?: string[];
   key_points: string[];
   clinical_tip?: string;
   measurements?: string;
@@ -232,11 +251,13 @@ export interface ImplantModuleSection {
 
 export interface ImplantModule {
   id: string;
+  stage_number: ClinicalStageNumber;
+  order_index: number;
   category: ImplantModuleCategory;
   title_en: string;
+  summary_ar?: string;
   raw_text?: string;
   structured_content: ImplantModuleSection[];
   created_at?: string;
   source?: 'supabase' | 'local' | 'seed';
 }
-

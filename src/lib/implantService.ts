@@ -7,11 +7,13 @@ import {
   SEED_FLASHCARDS,
   SEED_LEVELS,
 } from '../data/seedData';
+import { inferStageFromCategory } from './clinicalTextParser';
 import type {
   AnatomyDiagram,
   AnatomyLabelPin,
   AnatomySystem,
   ClinicalCase,
+  ClinicalStageNumber,
   ImplantFlashcard,
   ImplantLesson,
   ImplantLevel,
@@ -847,6 +849,44 @@ function mergeWithStandard20Diagrams(remoteDiagrams: AnatomyDiagram[]): AnatomyD
   return merged.sort((a, b) => a.order_index - b.order_index);
 }
 
+const LOCAL_ANATOMY_PIN_OVERRIDES_KEY = 'implantpro_local_anatomy_pins_v1';
+
+function readLocalAnatomyPinOverrides(): Record<string, AnatomyLabelPin[]> {
+  try {
+    const raw = localStorage.getItem(LOCAL_ANATOMY_PIN_OVERRIDES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, AnatomyLabelPin[]> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (Array.isArray(v)) {
+        out[k] = v.map((lbl, idx) => normalizeAnatomyLabelPin(lbl, idx));
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalAnatomyPinOverride(slug: string, labels: AnatomyLabelPin[]): void {
+  try {
+    const existing = readLocalAnatomyPinOverrides();
+    existing[normalizeSlugKey(slug)] = labels;
+    localStorage.setItem(LOCAL_ANATOMY_PIN_OVERRIDES_KEY, JSON.stringify(existing));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function applyLocalPinOverrides(diagrams: AnatomyDiagram[]): AnatomyDiagram[] {
+  const overrides = readLocalAnatomyPinOverrides();
+  if (Object.keys(overrides).length === 0) return diagrams;
+  return diagrams.map((d) => {
+    const overrideLabels = overrides[normalizeSlugKey(d.slug)];
+    return overrideLabels ? { ...d, labels: overrideLabels } : d;
+  });
+}
+
 export async function fetchAnatomyDiagrams(): Promise<{
   diagrams: AnatomyDiagram[];
   fromSupabase: boolean;
@@ -864,7 +904,7 @@ export async function fetchAnatomyDiagrams(): Promise<{
 
     if (error || !data || data.length === 0) {
       return {
-        diagrams: buildLocal20AnatomyDiagrams(),
+        diagrams: applyLocalPinOverrides(buildLocal20AnatomyDiagrams()),
         fromSupabase: false,
         localMode: true,
       };
@@ -875,7 +915,7 @@ export async function fetchAnatomyDiagrams(): Promise<{
       const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
       return {
         id: String(r.id ?? `anat-sb-${idx}`),
-        slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+        slug: String(r.image_filename ?? r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
         category: normalizePureAnatomyCategory(r.category),
         title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
         title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
@@ -885,13 +925,13 @@ export async function fetchAnatomyDiagrams(): Promise<{
       };
     });
 
-    const complete20 = mergeWithStandard20Diagrams(mapped);
+    const complete20 = applyLocalPinOverrides(mergeWithStandard20Diagrams(mapped));
 
     return { diagrams: complete20, fromSupabase: true, localMode: false };
   } catch {
     // Zero-crash guarantee: automatically fall back to all 20 built-in ImageKit diagrams
     return {
-      diagrams: buildLocal20AnatomyDiagrams(),
+      diagrams: applyLocalPinOverrides(buildLocal20AnatomyDiagrams()),
       fromSupabase: false,
       localMode: true,
     };
@@ -910,7 +950,10 @@ export interface UpsertAnatomyDiagramInput {
 
 export async function upsertAnatomyDiagramInSupabase(
   input: UpsertAnatomyDiagramInput
-): Promise<{ success: boolean; diagramId?: string; error?: string }> {
+): Promise<{ success: boolean; diagramId?: string; savedTo?: 'supabase' | 'local'; error?: string }> {
+  // Always cache pin edits locally so visual coordinate edits persist immediately even offline
+  writeLocalAnatomyPinOverride(input.slug, input.labels);
+
   try {
     const payload = {
       slug: input.slug.trim(),
@@ -921,18 +964,20 @@ export async function upsertAnatomyDiagramInSupabase(
       labels: input.labels,
     };
 
-    if (input.id) {
+    if (input.id && !input.id.startsWith('seed-') && !input.id.startsWith('local-')) {
       const { error } = await supabase
         .from('anatomy_diagrams')
         .update(payload)
         .eq('id', input.id);
       if (error) {
         return {
-          success: false,
+          success: true,
+          diagramId: input.id,
+          savedTo: 'local',
           error: error.message || JSON.stringify(error),
         };
       }
-      return { success: true, diagramId: input.id };
+      return { success: true, diagramId: input.id, savedTo: 'supabase' };
     }
 
     const { data, error } = await supabase
@@ -943,17 +988,22 @@ export async function upsertAnatomyDiagramInSupabase(
 
     if (error) {
       return {
-        success: false,
+        success: true,
+        diagramId: input.id,
+        savedTo: 'local',
         error: error.message || JSON.stringify(error),
       };
     }
     return {
       success: true,
-      diagramId: data ? String((data as Record<string, unknown>).id) : undefined,
+      diagramId: data ? String((data as Record<string, unknown>).id) : input.id,
+      savedTo: 'supabase',
     };
   } catch (err) {
     return {
-      success: false,
+      success: true,
+      diagramId: input.id,
+      savedTo: 'local',
       error: err instanceof Error ? err.message : JSON.stringify(err),
     };
   }
@@ -1425,127 +1475,346 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
 const LOCAL_MODULES_STORAGE_KEY = 'implantpro_local_modules_v1';
 
 export const SEED_IMPLANT_MODULES: ImplantModule[] = [
+  // STAGE 2: Pre-op Assessment & 3D Planning
+  {
+    id: 'seed-mod-cbct-density',
+    stage_number: 2,
+    order_index: 1,
+    category: 'preop_planning',
+    title_en: 'CBCT Cross-Sectional Assessment & Bone Density (D1–D4)',
+    summary_ar:
+      'الخطوة الأولى قبل الجراحة هي تقييم ارتفاع وعرض العظم ثلاثي الأبعاد وتحديد كثافة العظم لاختيار بروتوكول الحفر المناسب.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'CBCT Ridge Measurements & Vital Landmarks',
+        context_ar:
+          'نقيس ارتفاع العظم المتاح فوق الأعصاب والجيوب الأنفية، بالإضافة إلى العرض الدهليزي اللساني للعظم.',
+        key_terms_en: ['CBCT', 'Inferior Alveolar Nerve', 'Mental Foramen', 'Maxillary Sinus'],
+        measurements: '≥ 6.0 mm ridge width · ≥ 10.0 mm bone height · 2.0 mm IAN margin',
+        key_points: [
+          'Measure available bone height from the alveolar crest to the Inferior Alveolar Nerve (IAN) canal or Maxillary Sinus floor.',
+          'Ensure at least 6.0 mm buccolingual ridge width to accommodate a standard 4.0 mm fixture with 1.0 mm bone walls.',
+          'Trace the anterior loop of the Mental Foramen on axial and cross-sectional CBCT slices.',
+        ],
+        clinical_tip:
+          'Never rely solely on 2D panoramic X-rays in the posterior mandible due to 15–25% vertical magnification error.',
+      },
+      {
+        heading: 'Misch Bone Density Classification (D1–D4)',
+        context_ar:
+          'تصنيف كثافة العظم يحدد مقدار الثبات الأولي المتوقع وتعديل قطر المثقاب النهائي.',
+        key_terms_en: ['D1 Dense Cortical', 'D2 Porous Cortical', 'D3 Fine Trabecular', 'D4 Soft Trabecular'],
+        measurements: 'D1 > 1250 HU · D2 850–1250 HU · D3 350–850 HU · D4 < 350 HU',
+        key_points: [
+          'D1 (Anterior Mandible): Dense cortical bone; requires Countersink and Bone Tap to prevent overheating.',
+          'D2 (Posterior Mandible / Anterior Maxilla): Ideal combination of cortical crest and coarse trabecular bone.',
+          'D3–D4 (Posterior Maxilla): Thin cortex and soft trabecular core; requires osteotomy undersizing by 0.5 mm.',
+        ],
+      },
+    ],
+  },
   {
     id: 'seed-mod-dimensions',
+    stage_number: 2,
+    order_index: 2,
     category: 'implant_dimensions',
     title_en: '3D Implant Positioning & Critical Safety Clearances',
+    summary_ar:
+      'تحديد القطر والطول المثالي للغرسة مع احترام المسافات الآمنة بين الغرسة والسن المجاور أو القناة العصبية.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Mesiodistal & Buccolingual Spacing',
+        context_ar:
+          'الالتزام بالمسافات الأفقية يمنع ذوبان العظم الجانبي ويحافظ على الحليمة اللثوية في المنطقة التجميلية.',
+        key_terms_en: ['Buccal Plate', 'Platform Switching', 'Emergence Profile'],
         measurements: '1.5 mm tooth-to-implant · 3.0 mm inter-implant · 2.0 mm buccal plate',
         key_points: [
-          'Maintain >= 1.5 mm horizontal distance from adjacent natural tooth roots to preserve interproximal bone peak and papilla.',
-          'Keep >= 3.0 mm inter-implant distance between two adjacent implants to prevent lateral bone loss.',
-          'Preserve >= 2.0 mm intact facial (buccal) cortical bone plate in the aesthetic zone.',
+          'Maintain ≥ 1.5 mm horizontal distance from adjacent natural tooth roots to preserve interproximal bone peak.',
+          'Keep ≥ 3.0 mm inter-implant distance between two adjacent implants to prevent crestal bone loss.',
+          'Preserve ≥ 2.0 mm intact facial (Buccal Plate) cortical bone in the aesthetic zone.',
         ],
         clinical_tip:
           'Select fixture diameter based on mesiodistal space minus 3.0 mm (e.g., 7.0 mm gap accepts a 4.0 mm implant).',
       },
       {
         heading: 'Apicocoronal Depth & Vital Structures',
-        measurements: '3.0 mm subcrestal/CEJ · 2.0 mm above IAN',
+        context_ar:
+          'ضبط العمق العمودي بدقة يحمي العصب السنخي السفلي ويضمن عمق انبثاق طبيعي للتركيبات.',
+        key_terms_en: ['Inferior Alveolar Nerve', 'Schneiderian Membrane', 'Subcrestal Placement'],
+        measurements: '3.0 mm subcrestal/CEJ · 2.0 mm above IAN · 1.0 mm below sinus',
         key_points: [
           'Position implant platform 3.0 mm apical to the prospective gingival margin in anterior aesthetic sites.',
-          'Stop osteotomy >= 2.0 mm superior to the inferior alveolar nerve (IAN) canal roof.',
-          'Leave >= 1.0 mm clearance below the nasal floor or maxillary sinus floor unless performing sinus elevation.',
+          'Stop osteotomy ≥ 2.0 mm superior to the Inferior Alveolar Nerve canal roof.',
+          'Leave ≥ 1.0 mm clearance below the nasal floor or Schneiderian Membrane unless performing sinus lift.',
         ],
       },
     ],
   },
+
+  // STAGE 3: Armamentarium & Surgical Kit
+  {
+    id: 'seed-mod-surgical-kit',
+    stage_number: 3,
+    order_index: 1,
+    category: 'armamentarium',
+    title_en: 'Surgical Kit Sequence: Drills, Pins & Depth Gauges',
+    summary_ar:
+      'التعرف على ترتيب الأدوات داخل الحقيبة الجراحية من لحظة تعليم العظم وحتى التحقق من العمق والمحور.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Osteotomy Cutting Drills & Indicators',
+        context_ar:
+          'تبدأ العملية بمثقاب التعليم القشري ثم المثقاب الاسترشادي، وتُستخدم أوتاد التوازي لفحص الزاوية قبل التوسيع.',
+        key_terms_en: ['Lance Bur', 'Pilot Drill', 'Paralleling Pin', 'Depth Gauge', 'Countersink', 'Bone Tap'],
+        measurements: '2.0 mm Pilot Drill · 2.8 mm · 3.2 mm · 3.5 mm',
+        key_points: [
+          'Lance Bur / Precision Drill: Perforates dense cortical crest without slipping off the ridge.',
+          '2.0 mm Pilot Drill: Establishes initial working depth and 3D prosthetic axis using laser depth bands.',
+          'Paralleling Pin & Depth Gauge: Confirms mesiodistal/buccolingual angulation and verifies intact bony walls.',
+          'Countersink & Bone Tap: Relieves crestal cortical pressure exclusively in dense D1 bone.',
+        ],
+        clinical_tip:
+          'Always inspect drill flutes before sterilization; discard surgical drills after 20–30 osteotomies to prevent thermal trauma.',
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-physiodispenser',
+    stage_number: 3,
+    order_index: 2,
+    category: 'armamentarium',
+    title_en: 'Physiodispenser Setup, Irrigation & Torque Wrench',
+    summary_ar:
+      'ضبط وحدة الفيزيودسبنسر ومعدل ضخ المحلول الملحي، ومقارنة عزم المحرك بمفتاح العزم اليدوي الدقيق.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Physiodispenser & Torque Wrench Calibration',
+        context_ar:
+          'تُضبط القبضة الجراحية بنسبة تخفيض 20:1 مع تبريد غزير لتفادي ارتفاع حرارة العظم أثناء الحفر.',
+        key_terms_en: ['Physiodispenser', 'Torque Wrench', 'Saline Irrigation', 'Insertion Torque'],
+        measurements: '20:1 contra-angle · 800–1,200 RPM · 20–25 RPM insertion · 35 Ncm',
+        key_points: [
+          'Set Physiodispenser handpiece reduction ratio to 20:1 with sterile 0.9% chilled Saline Irrigation at maximum flow.',
+          'Program Drilling mode at 800–1,200 RPM with high torque limit (45–50 Ncm) for sharp cutting.',
+          'Switch to Fixture Insertion mode at 20–25 RPM with 35–45 Ncm torque limit, finishing with calibrated Torque Wrench.',
+        ],
+        clinical_tip:
+          'Verify the irrigation tubing pump is primed and flowing before the drill contacts cortical bone.',
+      },
+    ],
+  },
+
+  // STAGE 4: Flap Design & Sequential Drilling
   {
     id: 'seed-mod-flap',
+    stage_number: 4,
+    order_index: 1,
     category: 'flap_designs',
-    title_en: 'Surgical Flap Designs & Mucoperiosteal Incisions',
+    title_en: 'Surgical Flap Designs & Full-Thickness Elevation',
+    summary_ar:
+      'اختيار نوع الشق الجراحي ورفع السمحاق الكامل يحفظ التروية الدموية للعظم ويوفر رؤية واضحة دون تمزق الأنسجة.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Mid-Crestal & Sulcular Envelope Flap',
-        measurements: '15C blade · 1–2 teeth extension',
+        context_ar:
+          'يُفضل الشق القمي السلمي عندما يكون عرض العظم كافياً لتقليل الندبات والحفاظ على الإمداد الدموي.',
+        key_terms_en: ['Crestal Incision', '15C Blade', 'Mucoperiosteal Flap', 'Keratinized Mucosa'],
+        measurements: '15C blade · 1–2 teeth extension · 2.0 mm keratinized band',
         key_points: [
-          'Indicated when ridge width is adequate and minimal vertical visualization is required.',
-          'Extend sulcular incisions 1–2 teeth mesially and distally to gain tension-free reflection without vertical cuts.',
-          'Preserves blood supply and eliminates vertical scar lines in the aesthetic zone.',
+          'Perform a mid-crestal incision bisecting available Keratinized Mucosa using a fresh 15C Blade.',
+          'Extend sulcular incisions 1–2 teeth mesially and distally to gain tension-free Mucoperiosteal Flap reflection.',
+          'Elevate subperiosteally cleanly off the bone crest so zero periosteal fibers remain torn.',
         ],
         clinical_tip:
           'Avoid vertical releasing incisions on the lingual aspect of the mandible to protect the lingual nerve and sublingual vessels.',
       },
       {
-        heading: 'Trapezoidal (Three-Cornered) Flap & Periosteal Release',
-        measurements: '45° divergent base · 1.5 mm from papilla',
+        heading: 'Trapezoidal Flap & Periosteal Release',
+        context_ar:
+          'يُستخدم الشق شبه المنحرف مع شق تحرير السمحاق عند الحاجة لتوسيع الرؤية أو تغطية الطعوم العظمية دون شد.',
+        key_terms_en: ['Periosteal Release', 'Trapezoidal Flap', 'Mental Foramen'],
+        measurements: '45° divergent base · 1.5 mm from papilla · 1.0 mm release',
         key_points: [
-          'Indicated for GBR bone grafting, simultaneous sinus lift, or deep apically positioned access.',
-          'Place vertical releasing incisions at line angles, never bisecting an interdental papilla.',
-          'Score the periosteum 1.0 mm deep apical to the mucogingival junction for passive tension-free primary closure.',
+          'Place vertical releasing incisions at tooth line angles, never bisecting an interdental papilla.',
+          'Keep the flap base wider than the crestal margin to guarantee uninterrupted vascular perfusion.',
+          'Score the periosteum 1.0 mm deep apical to the mucogingival junction for passive tension-free closure.',
         ],
-      },
-    ],
-  },
-  {
-    id: 'seed-mod-suturing',
-    category: 'suturing',
-    title_en: 'Suture Materials & Tension-Free Closure Techniques',
-    source: 'seed',
-    structured_content: [
-      {
-        heading: 'Suture Selection by Surgical Phase',
-        measurements: '4-0 PTFE · 5-0 Monofilament · 7–14 days removal',
-        key_points: [
-          'Use non-resorbable 4-0 or 5-0 PTFE / monofilament nylon for GBR and guided soft tissue healing to minimize plaque wicking.',
-          'Use resorbable 4-0 PGA or Chromic Gut for simple submerged or healing-abutment closures.',
-          'Avoid braided silk intraorally for > 7 days due to bacterial wicking along multifilament fibers.',
-        ],
-      },
-      {
-        heading: 'Horizontal Mattress & Interrupted Closure Protocol',
-        measurements: '3.0 mm bite · 4.0 mm spacing',
-        key_points: [
-          'Step 1: Anchor flap edges first using horizontal mattress sutures placed 3–4 mm from the incision line to evert connective tissue.',
-          'Step 2: Close papillae and crestal margins with simple interrupted sutures spaced 3–4 mm apart.',
-          'Step 3: Tie surgeon knots off-center away from the incision line to prevent food trapping.',
-          'Step 4: Confirm zero blanching of the flap margins before releasing cheek retraction.',
-        ],
-        clinical_tip:
-          'Remember: Horizontal mattress resists tension and prevents membrane exposure; interrupted sutures approximate wound edges.',
       },
     ],
   },
   {
     id: 'seed-mod-drilling',
+    stage_number: 4,
+    order_index: 2,
     category: 'drilling_protocols',
-    title_en: 'Sequential Osteotomy Drilling & Bone Density Protocols',
+    title_en: 'Sequential Osteotomy Drilling & RPM / Irrigation Control',
+    summary_ar:
+      'توسيع العظم بشكل تدريجي مع حركة الضخ والتبريد المستمر يمنع النخر الحراري ويضمن ثباتاً أولياً مثالياً.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Standard Sequential Drilling Steps',
-        measurements: '800–1,200 RPM · 35 Ncm · 0.9% saline',
+        context_ar:
+          'الالتزام بالتدرج من المثقاب الرفيع إلى القطر النهائي بحركة متقطعة يسمح بخروج نشارة العظم ودخول المحلول المبرد.',
+        key_terms_en: ['Lance Bur', 'Pilot Drill', 'Paralleling Pin', 'Saline Irrigation'],
+        measurements: '800–1,200 RPM · 47°C thermal limit · 0.9% saline',
         key_points: [
-          'Step 1: Mark osteotomy entry point with a precision Lance / Round bur at 800–1,000 RPM.',
-          'Step 2: Advance the 2.0 mm Pilot drill to final working depth and insert a paralleling pin to verify 3D angulation.',
-          'Step 3: Enlarge sequentially (2.8 mm -> 3.2 mm -> 3.5 mm) using an up-and-down pumping motion under copious chilled saline.',
-          'Step 4: Seat fixture at 20–25 RPM targeting 30–45 Ncm primary insertion torque.',
+          'Step 1: Mark osteotomy entry point with a precision Lance Bur at 800–1,000 RPM.',
+          'Step 2: Advance the 2.0 mm Pilot Drill to working depth and insert a Paralleling Pin to check 3D alignment.',
+          'Step 3: Enlarge sequentially (2.8 mm → 3.2 mm → 3.5 mm) using gentle up-and-down pumping under chilled Saline Irrigation.',
+          'Step 4: Keep drilling intervals under 3–4 seconds per pass so bone temperature never exceeds 47°C.',
         ],
         clinical_tip:
-          'Never exceed 47°C bone temperature; pause every 3–4 seconds so chilled 0.9% sterile saline flushes the osteotomy.',
+          'In soft D4 bone, undersize the final drill by 0.5 mm or use CCW Osseodensification to condense trabeculae.',
       },
+    ],
+  },
+
+  // STAGE 5: Implant Insertion & Suturing
+  {
+    id: 'seed-mod-insertion',
+    stage_number: 5,
+    order_index: 1,
+    category: 'suturing',
+    title_en: 'Implant Insertion, Primary Stability & Cover Screw vs Healing Abutment',
+    summary_ar:
+      'بعد إتمام الحفر يتم إدخال الغرسة بعزم مضبوط، وبناءً على قيمة الثبات الأولي نقرر الغلق الكامل أو وضع عنق الشفاء.',
+    source: 'seed',
+    structured_content: [
       {
-        heading: 'Bone Density Adjustments (Misch D1–D4)',
-        measurements: 'D1 Cortical Tap · D4 Undersize 0.5 mm',
+        heading: 'Primary Stability & Component Selection',
+        context_ar:
+          'الثبات الأولي يقاس بوحدة النيوتن سنتيمتر؛ العزم العالي يسمح بوضع عنق الشفاء مباشرة في الحالات المناسبة.',
+        key_terms_en: ['Primary Stability', 'Insertion Torque', 'Cover Screw', 'Healing Abutment', 'Osseointegration'],
+        measurements: '20–25 RPM · 30–45 Ncm · 10–15 Ncm hand driver · 8–12 weeks',
         key_points: [
-          'D1 Dense Cortical Bone: Use countersink and bone tap before insertion to avoid pressure necrosis > 50 Ncm.',
-          'D2–D3 Ideal Bone: Follow standard manufacturer sequential drill diameter.',
-          'D4 Soft Trabecular Bone: Undersize final osteotomy by 0.5 mm or use osseodensification (CCW) to boost primary stability.',
+          'Insert implant at 20–25 RPM without irrigation once apex engages bone, aiming for 30–45 Ncm Insertion Torque.',
+          'Choose Cover Screw (two-stage submerged healing) if Primary Stability < 25 Ncm, GBR grafting, or sinus lift was performed.',
+          'Choose Healing Abutment (one-stage transgingival) when Primary Stability ≥ 30 Ncm with thick Keratinized Mucosa.',
+          'Tighten Cover Screw or Healing Abutment gently by hand driver to 10–15 Ncm only.',
         ],
+        clinical_tip:
+          'Avoid seating torque above 50 Ncm in dense D1 crestal bone to prevent pressure-induced marginal bone resorption.',
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-suturing',
+    stage_number: 5,
+    order_index: 2,
+    category: 'suturing',
+    title_en: 'Suture Materials & Tension-Free Closure Techniques',
+    summary_ar:
+      'اختيار خيط غير ممتص وحيد الشعيرات وإغلاق الفلاب بدون أي شد يمنع انكشاف الجرح والالتهابات البكتيرية.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Suture Selection & Horizontal Mattress Protocol',
+        context_ar:
+          'تستخدم غرزة الماترس الأفقية لتخفيف الشد عن حواف الجرح ثم تُكمل بغرز متقطعة دقيقة.',
+        key_terms_en: ['PTFE', 'Monofilament Nylon', 'Horizontal Mattress', 'Simple Interrupted'],
+        measurements: '4-0 PTFE · 5-0 Monofilament · 3.0 mm bite · 7–14 days removal',
+        key_points: [
+          'Use non-resorbable 4-0 or 5-0 PTFE / Monofilament Nylon for GBR and implant closure to minimize plaque wicking.',
+          'Place Horizontal Mattress sutures 3–4 mm from the incision line first to evert connective tissue margins.',
+          'Close papillae and crestal edges with Simple Interrupted sutures spaced 3–4 mm apart.',
+          'Confirm zero tissue blanching before finishing and schedule suture removal at 7–14 days.',
+        ],
+        clinical_tip:
+          'Remember: Horizontal Mattress resists flap tension; Simple Interrupted sutures align wound margins cleanly.',
+      },
+    ],
+  },
+
+  // STAGE 6: Prosthetics & Maintenance
+  {
+    id: 'seed-mod-impressions-abutments',
+    stage_number: 6,
+    order_index: 1,
+    category: 'prosthetics',
+    title_en: 'Impressions (Open/Closed Tray & Scan Body) & Abutment Selection',
+    summary_ar:
+      'بعد اكتمال الاندماج العظمي نأخذ طبعة دقيقة لموضع الغرسة ونختار الدعامة المناسبة للتركيب النهائي.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Prosthetic Impression & Abutment Protocol',
+        context_ar:
+          'تُفضل الطبعة المفتوحة في الغرسات المتعددة أو المائلة، بينما تسهل الدعامات المثبتة بالبرغي الصيانة المستقبلية.',
+        key_terms_en: [
+          'Open-Tray Impression',
+          'Closed-Tray Impression',
+          'Scan Body',
+          'Titanium Base',
+          'Screw-Retained',
+          'Cement-Retained',
+        ],
+        measurements: '8–12 weeks healing · 30–35 Ncm prosthetic screw · 25° divergence',
+        key_points: [
+          'Verify Osseointegration clinically and radiographically after 8–12 weeks before taking final impressions.',
+          'Use Closed-Tray Impression for single parallel implants; use Open-Tray Impression (splinted) for multiple or > 15° angled fixtures.',
+          'For digital workflows, torque Scan Body hand-tight and verify seating with a periapical radiograph.',
+          'Prefer Screw-Retained restorations on a Titanium Base when screw access allows to eliminate subgingival cement residue.',
+        ],
+        clinical_tip:
+          'Always take a periapical X-ray after seating impression copings or final abutments to confirm zero gap.',
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-occlusion-maintenance',
+    stage_number: 6,
+    order_index: 2,
+    category: 'prosthetics',
+    title_en: 'Implant-Protected Occlusion & Long-Term Maintenance',
+    summary_ar:
+      'توزيع القوى الإطباقية بشكل محوري وحماية الغرسة من الأحمال الجانبية هو الضمان الرئيسي لنجاحها طويل الأمد.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Occlusion Calibration & Peri-Implant Follow-Up',
+        context_ar:
+          'بما أن الغرسة تفتقر لأربطة اللثة المرنة، يجب أن يكون التماس خفيفاً عند الإطباق الخفيف وخالياً من الاحتكاك الجانبي.',
+        key_terms_en: ['Implant-Protected Occlusion', 'Peri-implantitis', 'Keratinized Mucosa', 'Emergence Profile'],
+        measurements: '12 µm Shimstock · 0° lateral contact · 6 months recall · ≤ 0.2 mm/yr bone loss',
+        key_points: [
+          'Establish Implant-Protected Occlusion: Shimstock (12 µm) slides freely under light bite and holds only under heavy clenching.',
+          'Eliminate all non-working and working lateral excursive interferences on implant crowns; narrow occlusal table by 30%.',
+          'Deliver final abutment screw torque to manufacturer spec (30–35 Ncm) twice, 10 minutes apart to counter settling.',
+          'Schedule recall hygiene every 6 months using plastic/titanium curettes and annual radiographic check for Peri-implantitis.',
+        ],
+        clinical_tip:
+          'Warn patients to report any crown mobility or screw loosening immediately—do not let loose crowns fracture the abutment screw.',
       },
     ],
   },
 ];
 
+function normalizeStageNumber(rawStage: unknown, category: ImplantModuleCategory): ClinicalStageNumber {
+  const n = Number(rawStage);
+  if (n === 2 || n === 3 || n === 4 || n === 5 || n === 6) return n;
+  return inferStageFromCategory(category);
+}
+
 function normalizeModuleCategory(raw: unknown): ImplantModuleCategory {
   const s = String(raw ?? '').toLowerCase().trim();
+  if (s === 'preop_planning' || s.includes('preop') || s.includes('cbct') || s.includes('plan')) {
+    return 'preop_planning';
+  }
+  if (s === 'armamentarium' || s.includes('arm') || s.includes('kit') || s.includes('physio')) {
+    return 'armamentarium';
+  }
   if (s === 'flap_designs' || s.includes('flap')) return 'flap_designs';
-  if (s === 'suturing' || s.includes('sutur')) return 'suturing';
   if (s === 'drilling_protocols' || s.includes('drill')) return 'drilling_protocols';
+  if (s === 'suturing' || s.includes('sutur') || s.includes('insert')) return 'suturing';
+  if (s === 'prosthetics' || s.includes('prosth') || s.includes('occlus') || s.includes('abut')) {
+    return 'prosthetics';
+  }
   return 'implant_dimensions';
 }
 
@@ -1559,14 +1828,27 @@ function normalizeStructuredSections(raw: unknown): ImplantModuleSection[] {
       const key_points = Array.isArray(keyPointsRaw)
         ? keyPointsRaw.map((p) => String(p).trim()).filter(Boolean)
         : [];
+      const keyTermsRaw = parseJsonField<unknown[]>(obj.key_terms_en ?? obj.keyTermsEn, []);
+      const key_terms_en = Array.isArray(keyTermsRaw)
+        ? keyTermsRaw.map((t) => String(t).trim()).filter(Boolean)
+        : [];
       return {
         heading: String(obj.heading ?? 'Clinical Protocol').trim(),
+        ...(obj.context_ar ? { context_ar: String(obj.context_ar).trim() } : {}),
+        ...(key_terms_en.length > 0 ? { key_terms_en } : {}),
         key_points,
         ...(obj.clinical_tip ? { clinical_tip: String(obj.clinical_tip).trim() } : {}),
         ...(obj.measurements ? { measurements: String(obj.measurements).trim() } : {}),
       };
     })
     .filter((s) => s.heading || s.key_points.length > 0);
+}
+
+function sortModulesByStageAndOrder(list: ImplantModule[]): ImplantModule[] {
+  return [...list].sort((a, b) => {
+    if (a.stage_number !== b.stage_number) return a.stage_number - b.stage_number;
+    return a.order_index - b.order_index;
+  });
 }
 
 function readLocalModules(): ImplantModule[] {
@@ -1577,10 +1859,14 @@ function readLocalModules(): ImplantModule[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.map((row, idx) => {
       const r = (row ?? {}) as Record<string, unknown>;
+      const category = normalizeModuleCategory(r.category);
       return {
         id: String(r.id ?? `local-mod-${idx}`),
-        category: normalizeModuleCategory(r.category),
+        stage_number: normalizeStageNumber(r.stage_number, category),
+        order_index: Number(r.order_index ?? 100 + idx),
+        category,
         title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
+        summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
         raw_text: r.raw_text ? String(r.raw_text) : undefined,
         structured_content: normalizeStructuredSections(r.structured_content),
         created_at: r.created_at ? String(r.created_at) : undefined,
@@ -1600,31 +1886,81 @@ function writeLocalModules(modules: ImplantModule[]): void {
   }
 }
 
-export async function fetchImplantModules(): Promise<{
+export async function fetchImplantModules(stageFilter?: ClinicalStageNumber): Promise<{
   modules: ImplantModule[];
   fromSupabase: boolean;
 }> {
   const localModules = readLocalModules();
 
+  const applyFilter = (all: ImplantModule[]) => {
+    const sorted = sortModulesByStageAndOrder(all);
+    return stageFilter ? sorted.filter((m) => m.stage_number === stageFilter) : sorted;
+  };
+
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('implant_modules')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('order_index', { ascending: true });
+
+    if (stageFilter) {
+      query = query.eq('stage_number', stageFilter);
+    }
+
+    const { data, error } = await query;
 
     if (error || !data) {
+      // Retry without order_index/stage_number filter in case remote table uses created_at only
+      const fallbackRes = await supabase
+        .from('implant_modules')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (fallbackRes.error || !fallbackRes.data) {
+        return {
+          modules: applyFilter([...SEED_IMPLANT_MODULES, ...localModules]),
+          fromSupabase: false,
+        };
+      }
+
+      const mappedFallback: ImplantModule[] = fallbackRes.data.map((raw, idx) => {
+        const r = raw as Record<string, unknown>;
+        const category = normalizeModuleCategory(r.category);
+        return {
+          id: String(r.id ?? `sb-mod-${idx}`),
+          stage_number: normalizeStageNumber(r.stage_number, category),
+          order_index: Number(r.order_index ?? 10 + idx),
+          category,
+          title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
+          summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
+          raw_text: r.raw_text ? String(r.raw_text) : undefined,
+          structured_content: normalizeStructuredSections(r.structured_content),
+          created_at: r.created_at ? String(r.created_at) : undefined,
+          source: 'supabase',
+        };
+      });
+
+      const seenIds = new Set(mappedFallback.map((m) => m.id));
+      const unsyncedLocal = localModules.filter((m) => !seenIds.has(m.id));
+      const coveredStages = new Set([...mappedFallback, ...unsyncedLocal].map((m) => m.stage_number));
+      const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredStages.has(s.stage_number));
+
       return {
-        modules: [...localModules, ...SEED_IMPLANT_MODULES],
-        fromSupabase: false,
+        modules: applyFilter([...mappedFallback, ...unsyncedLocal, ...supplementalSeeds]),
+        fromSupabase: true,
       };
     }
 
     const remoteModules: ImplantModule[] = data.map((raw, idx) => {
       const r = raw as Record<string, unknown>;
+      const category = normalizeModuleCategory(r.category);
       return {
         id: String(r.id ?? `sb-mod-${idx}`),
-        category: normalizeModuleCategory(r.category),
+        stage_number: normalizeStageNumber(r.stage_number, category),
+        order_index: Number(r.order_index ?? 10 + idx),
+        category,
         title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
+        summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
         raw_text: r.raw_text ? String(r.raw_text) : undefined,
         structured_content: normalizeStructuredSections(r.structured_content),
         created_at: r.created_at ? String(r.created_at) : undefined,
@@ -1634,32 +1970,33 @@ export async function fetchImplantModules(): Promise<{
 
     const seenIds = new Set(remoteModules.map((m) => m.id));
     const unsyncedLocal = localModules.filter((m) => !seenIds.has(m.id));
-    const combined = [...unsyncedLocal, ...remoteModules];
+    const combined = [...remoteModules, ...unsyncedLocal];
 
-    // If Supabase table is empty and no local custom cards exist yet, show built-in clinical starters
     if (combined.length === 0) {
-      return { modules: SEED_IMPLANT_MODULES, fromSupabase: true };
+      return { modules: applyFilter(SEED_IMPLANT_MODULES), fromSupabase: true };
     }
 
-    // Keep any categories not yet covered by remote modules supplemented with starters if remote has fewer than 4
-    const coveredCats = new Set(combined.map((m) => m.category));
-    const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredCats.has(s.category));
+    const coveredStages = new Set(combined.map((m) => m.stage_number));
+    const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredStages.has(s.stage_number));
 
     return {
-      modules: [...combined, ...supplementalSeeds],
+      modules: applyFilter([...combined, ...supplementalSeeds]),
       fromSupabase: true,
     };
   } catch {
     return {
-      modules: [...localModules, ...SEED_IMPLANT_MODULES],
+      modules: applyFilter([...SEED_IMPLANT_MODULES, ...localModules]),
       fromSupabase: false,
     };
   }
 }
 
 export async function saveImplantModule(input: {
+  stage_number: ClinicalStageNumber;
+  order_index?: number;
   category: ImplantModuleCategory;
   title_en: string;
+  summary_ar?: string;
   raw_text: string;
   structured_content: ImplantModuleSection[];
 }): Promise<{
@@ -1669,26 +2006,50 @@ export async function saveImplantModule(input: {
   warning?: string;
 }> {
   const cleanTitle = input.title_en.trim();
-  const payload = {
+  const orderIndex = input.order_index ?? Math.floor(Date.now() / 1000) % 10000;
+  const payloadWithStage = {
+    stage_number: input.stage_number,
+    order_index: orderIndex,
     category: input.category,
     title_en: cleanTitle,
+    ...(input.summary_ar?.trim() ? { summary_ar: input.summary_ar.trim() } : {}),
     raw_text: input.raw_text.trim(),
     structured_content: input.structured_content,
   };
 
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('implant_modules')
-      .insert(payload)
+      .insert(payloadWithStage)
       .select()
       .single();
+
+    // If remote table doesn't yet have stage_number / order_index / summary_ar columns, retry base schema
+    if (error) {
+      const legacyPayload = {
+        category: input.category,
+        title_en: cleanTitle,
+        raw_text: input.raw_text.trim(),
+        structured_content: input.structured_content,
+      };
+      const retry = await supabase
+        .from('implant_modules')
+        .insert(legacyPayload)
+        .select()
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (!error && data) {
       const r = data as Record<string, unknown>;
       const saved: ImplantModule = {
         id: String(r.id ?? `sb-mod-${Date.now()}`),
-        category: normalizeModuleCategory(r.category),
+        stage_number: input.stage_number,
+        order_index: Number(r.order_index ?? orderIndex),
+        category: normalizeModuleCategory(r.category ?? input.category),
         title_en: String(r.title_en ?? cleanTitle),
+        summary_ar: r.summary_ar ? String(r.summary_ar) : input.summary_ar?.trim(),
         raw_text: r.raw_text ? String(r.raw_text) : input.raw_text,
         structured_content: normalizeStructuredSections(
           r.structured_content ?? input.structured_content
@@ -1699,18 +2060,20 @@ export async function saveImplantModule(input: {
       return { success: true, module: saved, savedTo: 'supabase' };
     }
 
-    // Fallback to persistent localStorage if Supabase table isn't provisioned or unreachable
     const localMod: ImplantModule = {
       id: `local-mod-${Date.now()}`,
+      stage_number: input.stage_number,
+      order_index: orderIndex,
       category: input.category,
       title_en: cleanTitle,
+      summary_ar: input.summary_ar?.trim(),
       raw_text: input.raw_text.trim(),
       structured_content: input.structured_content,
       created_at: new Date().toISOString(),
       source: 'local',
     };
     const existing = readLocalModules();
-    writeLocalModules([localMod, ...existing]);
+    writeLocalModules([...existing, localMod]);
     return {
       success: true,
       module: localMod,
@@ -1720,15 +2083,18 @@ export async function saveImplantModule(input: {
   } catch (err) {
     const localMod: ImplantModule = {
       id: `local-mod-${Date.now()}`,
+      stage_number: input.stage_number,
+      order_index: orderIndex,
       category: input.category,
       title_en: cleanTitle,
+      summary_ar: input.summary_ar?.trim(),
       raw_text: input.raw_text.trim(),
       structured_content: input.structured_content,
       created_at: new Date().toISOString(),
       source: 'local',
     };
     const existing = readLocalModules();
-    writeLocalModules([localMod, ...existing]);
+    writeLocalModules([...existing, localMod]);
     return {
       success: true,
       module: localMod,

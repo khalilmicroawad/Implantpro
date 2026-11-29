@@ -1,40 +1,137 @@
-import type { ImplantModuleCategory, ImplantModuleSection } from '../types/implant';
+import type {
+  ClinicalStageNumber,
+  ImplantModuleCategory,
+  ImplantModuleSection,
+  StageDefinition,
+} from '../types/implant';
+
+export const CLINICAL_ROADMAP_STAGES: StageDefinition[] = [
+  {
+    stage_number: 1,
+    badge_ar: 'الأساس الإلزامي',
+    badge_en: 'Foundation',
+    title_ar: 'التشريح الجراحي للرأس والفكين',
+    title_en: 'Surgical Anatomy (Anatomy of Head)',
+    subtitle_ar: '20 لوحة تشريحية تفاعلية لدراسة المعالم الحيوية والأعصاب والشرايين قبل أي إجراء جراحي',
+    subtitle_en: '20 Interactive Plates covering skull osteology, nerves, arteries, sinuses, and muscles.',
+    topics_en: ['Frontal & Lateral Skull', 'IAN & Mental Nerve', 'Maxillary Sinus', 'Facial Arteries'],
+  },
+  {
+    stage_number: 2,
+    title_ar: 'التقييم قبل الجراحة والتخطيط ثلاثي الأبعاد',
+    title_en: 'Pre-op Assessment & 3D Planning',
+    subtitle_ar: 'قراءة الأشعة المقطعية CBCT، تصنيف كثافة العظم D1–D4، هوامش الأمان، واختيار مقاس الغرسة',
+    subtitle_en: 'CBCT cross-sectional evaluation, Bone Density D1–D4, Safety Margins, and Implant Sizing.',
+    topics_en: ['CBCT', 'Bone Density D1-D4', 'Safety Margins', 'Implant Sizing'],
+  },
+  {
+    stage_number: 3,
+    title_ar: 'الأدوات الجراحية وحقيبة الزراعة',
+    title_en: 'Armamentarium & Surgical Kit',
+    subtitle_ar: 'التعرف على المثاقب المتسلسلة، مفتاح العزم، وجهاز الفيزيودسبنسر وبروتوكول التبريد',
+    subtitle_en: 'Sequential surgical drills, calibrated Torque Wrench, and Physiodispenser setup.',
+    topics_en: ['Drills', 'Torque Wrench', 'Physiodispenser', 'Saline Irrigation'],
+  },
+  {
+    stage_number: 4,
+    title_ar: 'تصميم الفلاب وبروتوكول الحفر المتسلسل',
+    title_en: 'Flap Design & Sequential Drilling',
+    subtitle_ar: 'الشقوق الجراحية، رفع السمحاق دون شد، تسلسل الحفر، سرعة الدوران RPM والتبريد',
+    subtitle_en: 'Crestal & releasing incisions, full-thickness flap elevation, drilling protocols, RPM & irrigation.',
+    topics_en: ['Incisions', 'Flap Elevation', 'Drilling Protocols', 'RPM & Irrigation'],
+  },
+  {
+    stage_number: 5,
+    title_ar: 'تثبيت الغرسة والخياطة الجراحية',
+    title_en: 'Implant Insertion & Suturing',
+    subtitle_ar: 'تقييم الثبات الأولي، الاختيار بين برغي التغطية وعنق الشفاء، ومواد وتقنيات الخياطة',
+    subtitle_en: 'Primary stability torque targets, Cover Screw vs Healing Abutment, and suturing techniques.',
+    topics_en: ['Primary Stability', 'Cover Screw vs Healing Abutment', 'Suturing'],
+  },
+  {
+    stage_number: 6,
+    title_ar: 'التركيبات التعويضية والمتابعة السريرية',
+    title_en: 'Prosthetics & Maintenance',
+    subtitle_ar: 'أخذ الطبعات، اختيار الدعامات، ضبط الإطباق الوقائي للزرعات، وجدول المتابعة الدورية',
+    subtitle_en: 'Open/closed-tray & digital impressions, abutments, implant-protected occlusion, and follow-up.',
+    topics_en: ['Impressions', 'Abutments', 'Occlusion', 'Follow-up'],
+  },
+];
 
 export const IMPLANT_MODULE_CATEGORIES: Array<{
   id: ImplantModuleCategory;
+  defaultStage: ClinicalStageNumber;
   shortEn: string;
   titleEn: string;
   titleAr: string;
 }> = [
   {
+    id: 'preop_planning',
+    defaultStage: 2,
+    shortEn: 'CBCT & Planning',
+    titleEn: 'Pre-op Assessment & 3D Planning',
+    titleAr: 'التقييم قبل الجراحة والتخطيط ثلاثي الأبعاد',
+  },
+  {
     id: 'implant_dimensions',
+    defaultStage: 2,
     shortEn: 'Implant Sizing',
     titleEn: 'Implant Sizing & 3D Positioning',
     titleAr: 'قياسات الزرعات والمسافات الآمنة',
   },
   {
+    id: 'armamentarium',
+    defaultStage: 3,
+    shortEn: 'Surgical Kit',
+    titleEn: 'Armamentarium & Surgical Kit',
+    titleAr: 'الأدوات الجراحية وحقيبة الزراعة',
+  },
+  {
     id: 'flap_designs',
+    defaultStage: 4,
     shortEn: 'Flap Designs',
     titleEn: 'Flap Designs & Incisions',
     titleAr: 'أنواع الفلاب والشقوق الجراحية',
   },
   {
-    id: 'suturing',
-    shortEn: 'Suturing',
-    titleEn: 'Suture Materials & Techniques',
-    titleAr: 'أنواع السوتشر وطرق الخياطة',
-  },
-  {
     id: 'drilling_protocols',
+    defaultStage: 4,
     shortEn: 'Drilling Protocols',
     titleEn: 'Drilling Sequences & Bone Density',
     titleAr: 'أنواع الدريلينك وكثافة العظم',
   },
+  {
+    id: 'suturing',
+    defaultStage: 5,
+    shortEn: 'Insertion & Suturing',
+    titleEn: 'Implant Insertion & Suturing',
+    titleAr: 'تثبيت الغرسة وأنواع السوتشر والخياطة',
+  },
+  {
+    id: 'prosthetics',
+    defaultStage: 6,
+    shortEn: 'Prosthetics',
+    titleEn: 'Prosthetics & Maintenance',
+    titleAr: 'التركيبات التعويضية والمتابعة السريرية',
+  },
 ];
 
-// Matches clinical numbers with units (e.g., "1.5 mm", "3.0 mm", "800 rpm", "35 Ncm", "4-0", "45°")
+export function defaultCategoryForStage(stage: ClinicalStageNumber): ImplantModuleCategory {
+  if (stage === 2) return 'implant_dimensions';
+  if (stage === 3) return 'armamentarium';
+  if (stage === 4) return 'drilling_protocols';
+  if (stage === 5) return 'suturing';
+  return 'prosthetics';
+}
+
+export function inferStageFromCategory(category: ImplantModuleCategory): ClinicalStageNumber {
+  const match = IMPLANT_MODULE_CATEGORIES.find((c) => c.id === category);
+  return match?.defaultStage ?? 2;
+}
+
+// Matches clinical numbers with units (e.g., "1.5 mm", "3.0 mm", "800 rpm", "35 Ncm", "4-0", "45°", "D1-D4")
 const MEASUREMENT_REGEX =
-  /(?:[≥≤><~±]\s*)?\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:mm|cm|rpm|ncm|n·cm|degrees?|deg|°|%|weeks?|months?|days?|hours?|gauge|ga)\b|\b[2-7]-0\b/gi;
+  /(?:[≥≤><~±]\s*)?\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:mm|cm|rpm|ncm|n·cm|degrees?|deg|°|%|weeks?|months?|days?|hours?|gauge|ga)\b|\b[2-7]-0\b|\bD[1-4](?:\s*[–-]\s*D[1-4])?\b/gi;
 
 export function extractClinicalMeasurements(text: string): string[] {
   const matches = text.match(MEASUREMENT_REGEX) ?? [];
@@ -52,6 +149,80 @@ export function extractClinicalMeasurements(text: string): string[] {
   return cleaned;
 }
 
+const KNOWN_SURGICAL_TERMS = [
+  'CBCT',
+  'Primary Stability',
+  'Cover Screw',
+  'Healing Abutment',
+  'Torque Wrench',
+  'Physiodispenser',
+  'Pilot Drill',
+  'Lance Bur',
+  'Countersink',
+  'Bone Tap',
+  'Paralleling Pin',
+  'Depth Gauge',
+  'Inferior Alveolar Nerve',
+  'Mental Foramen',
+  'Maxillary Sinus',
+  'Schneiderian Membrane',
+  'Mucoperiosteal Flap',
+  'Crestal Incision',
+  'Periosteal Release',
+  'Horizontal Mattress',
+  'Simple Interrupted',
+  'Osseointegration',
+  'Osseodensification',
+  'Insertion Torque',
+  'Platform Switching',
+  'Emergence Profile',
+  'Implant-Protected Occlusion',
+  'Open-Tray Impression',
+  'Closed-Tray Impression',
+  'Scan Body',
+  'Titanium Base',
+  'Screw-Retained',
+  'Cement-Retained',
+  'Peri-implantitis',
+  'Keratinized Mucosa',
+  'Buccal Plate',
+  'Saline Irrigation',
+  'PTFE',
+  'Monofilament Nylon',
+  '15C Blade',
+];
+
+export function extractEnglishClinicalTerms(text: string): string[] {
+  const found: string[] = [];
+  const seen = new Set<string>();
+
+  for (const term of KNOWN_SURGICAL_TERMS) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`\\b${escaped}\\b`, 'i').test(text)) {
+      const key = term.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push(term);
+      }
+    }
+  }
+
+  // Also capture capitalized multi-word English medical phrases (2-3 words)
+  const phraseMatches =
+    text.match(/\b[A-Z][a-zA-Z0-9-]{2,}(?:\s+[A-Z][a-zA-Z0-9-]{2,}){1,2}\b/g) ?? [];
+  for (const phrase of phraseMatches) {
+    const trimmed = phrase.trim();
+    if (/^(Step|Figure|Table|Note|Clinical Tip|Remember|Avoid)\b/i.test(trimmed)) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      found.push(trimmed);
+    }
+  }
+
+  return found.slice(0, 6);
+}
+
 function cleanLine(line: string): string {
   return line
     .replace(/^[\s•·▪▸►\-*–—]+/, '')
@@ -66,13 +237,11 @@ function isLikelyHeading(rawLine: string): boolean {
   if (!trimmed) return false;
   if (/^#{1,4}\s+/.test(trimmed)) return true;
 
-  // Bullet lines are points, not headings (unless numbered section header ending with colon)
   if (/^[•·▪▸►\-*]/.test(trimmed)) return false;
 
   const withoutNum = trimmed.replace(/^\d+[.)]\s+/, '').replace(/^#{1,4}\s+/, '').trim();
   if (withoutNum.endsWith(':') && withoutNum.length <= 85) return true;
 
-  // Short standalone title line without sentence-ending period
   const wordCount = withoutNum.split(/\s+/).length;
   if (
     wordCount >= 1 &&
@@ -104,7 +273,6 @@ function splitLongParagraphToBullets(paragraph: string): string[] {
   if (!cleaned) return [];
   if (cleaned.length <= 130) return [cleaned];
 
-  // Split by sentence boundaries while avoiding breaking decimals like "1.5 mm" or "Dr."
   const sentences = cleaned
     .split(/(?<!\d)(?<!\b(?:Dr|Fig|approx|vs|min|max|e\.g|i\.e))\.\s+(?=[A-Z0-9])/g)
     .map((s) => s.trim().replace(/\.+$/, ''))
@@ -116,7 +284,8 @@ function splitLongParagraphToBullets(paragraph: string): string[] {
 export function parseTextbookToClinicalCards(
   rawText: string,
   category: ImplantModuleCategory,
-  moduleTitleEn?: string
+  moduleTitleEn?: string,
+  contextAr?: string
 ): ImplantModuleSection[] {
   const normalized = rawText.replace(/\r\n/g, '\n').trim();
   if (!normalized) return [];
@@ -151,8 +320,13 @@ export function parseTextbookToClinicalCards(
     }
     const allText = [current.heading, ...current.key_points, current.clinical_tip ?? ''].join(' ');
     const measurementsArr = extractClinicalMeasurements(allText);
+    const termsArr = extractEnglishClinicalTerms(allText);
     sections.push({
       heading: current.heading,
+      ...(sections.length === 0 && contextAr?.trim()
+        ? { context_ar: contextAr.trim() }
+        : {}),
+      ...(termsArr.length > 0 ? { key_terms_en: termsArr } : {}),
       key_points: current.key_points,
       ...(current.clinical_tip ? { clinical_tip: current.clinical_tip } : {}),
       ...(measurementsArr.length > 0 ? { measurements: measurementsArr.join(' · ') } : {}),
@@ -177,7 +351,6 @@ export function parseTextbookToClinicalCards(
 
     const nextNonEmpty = lines.slice(i + 1).find((l) => l.trim().length > 0)?.trim();
     if (isLikelyHeading(rawLine) && (nextNonEmpty || sections.length > 0 || !current)) {
-      // Only start a new section if current already has content
       if (current && (current.key_points.length > 0 || current.clinical_tip)) {
         flushCurrent();
       }
@@ -214,16 +387,19 @@ export function parseTextbookToClinicalCards(
 
   flushCurrent();
 
-  // Edge case: if user pasted a single short heading-only text
   if (sections.length === 0) {
     const fallbackPoints = normalized
       .split('\n')
       .map(cleanLine)
       .filter(Boolean);
     if (fallbackPoints.length > 0) {
-      const measurementsArr = extractClinicalMeasurements(fallbackPoints.join(' '));
+      const allText = fallbackPoints.join(' ');
+      const measurementsArr = extractClinicalMeasurements(allText);
+      const termsArr = extractEnglishClinicalTerms(allText);
       sections.push({
         heading: defaultHeading,
+        ...(contextAr?.trim() ? { context_ar: contextAr.trim() } : {}),
+        ...(termsArr.length > 0 ? { key_terms_en: termsArr } : {}),
         key_points: fallbackPoints,
         ...(measurementsArr.length > 0 ? { measurements: measurementsArr.join(' · ') } : {}),
       });
@@ -232,3 +408,4 @@ export function parseTextbookToClinicalCards(
 
   return sections;
 }
+
