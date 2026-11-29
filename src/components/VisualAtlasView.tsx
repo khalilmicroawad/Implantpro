@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Layers } from 'lucide-react';
-import type { AnatomyDiagram, ImplantFlashcard, Lang, LocalizedText } from '../types/implant';
+import type {
+  AnatomyDiagram,
+  AnatomyLoadError,
+  ImplantFlashcard,
+  Lang,
+  LocalizedText,
+} from '../types/implant';
 import { pickText } from '../types/implant';
 import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { FlipFlashcardsDeck } from './FlipFlashcardsDeck';
@@ -9,6 +15,9 @@ import { PureAnatomyGrid } from './PureAnatomyGrid';
 interface VisualAtlasViewProps {
   flashcards: ImplantFlashcard[];
   anatomyDiagrams: AnatomyDiagram[];
+  anatomyLoading?: boolean;
+  anatomyError?: AnatomyLoadError | null;
+  onRetryAnatomy?: () => void;
   lang: Lang;
   focusedFlashcardId?: string | null;
   onClearFocusedFlashcard?: () => void;
@@ -70,6 +79,9 @@ const JAW_STRUCTURES: JawStructureInfo[] = [
 export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
   flashcards,
   anatomyDiagrams,
+  anatomyLoading,
+  anatomyError,
+  onRetryAnatomy,
   lang,
   focusedFlashcardId,
   onClearFocusedFlashcard,
@@ -351,6 +363,9 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
           <>
             <PureAnatomyGrid
               diagrams={anatomyDiagrams}
+              loading={anatomyLoading}
+              error={anatomyError}
+              onRetry={onRetryAnatomy}
               lang={lang}
               focusedDiagramId={focusedDiagramId}
               onClearFocusedDiagram={onClearFocusedDiagram}

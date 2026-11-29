@@ -199,5 +199,15 @@ export interface SupabaseConnectionStatus {
   checked: boolean;
   connected: boolean;
   levelCount: number;
+  anatomyCount: number;
   error?: string;
+  errorCode?: string;
+  errorDetails?: string;
+  configNote?: string;
+}
+
+export interface AnatomyLoadError {
+  message: string;
+  code?: string;
+  details?: string;
 }

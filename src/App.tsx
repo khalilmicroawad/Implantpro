@@ -7,7 +7,6 @@ import {
   Lock,
 } from 'lucide-react';
 import {
-  SEED_ANATOMY_DIAGRAMS,
   SEED_CASES,
   SEED_CHECKLISTS,
   SEED_FLASHCARDS,
@@ -22,6 +21,7 @@ import {
 } from './lib/implantService';
 import type {
   AnatomyDiagram,
+  AnatomyLoadError,
   ClinicalCase,
   ImplantFlashcard,
   ImplantLesson,
@@ -64,10 +64,12 @@ export default function App() {
   } | null>(null);
   const [showAdminModal, setShowAdminModal] = useState(false);
 
-  // Domain Data State (Hydrated from Supabase with automatic seed fallback)
+  // Domain Data State (Hydrated from Supabase; anatomyDiagrams has zero mock fallback)
   const [levels, setLevels] = useState<ImplantLevel[]>(SEED_LEVELS);
   const [flashcards, setFlashcards] = useState<ImplantFlashcard[]>(SEED_FLASHCARDS);
-  const [anatomyDiagrams, setAnatomyDiagrams] = useState<AnatomyDiagram[]>(SEED_ANATOMY_DIAGRAMS);
+  const [anatomyDiagrams, setAnatomyDiagrams] = useState<AnatomyDiagram[]>([]);
+  const [anatomyLoading, setAnatomyLoading] = useState<boolean>(true);
+  const [anatomyError, setAnatomyError] = useState<AnatomyLoadError | null>(null);
   const [cases, setCases] = useState<ClinicalCase[]>(SEED_CASES);
   const [checklists, setChecklists] = useState<SurgicalChecklist[]>(SEED_CHECKLISTS);
 
@@ -112,6 +114,7 @@ export default function App() {
   }, [lang]);
 
   const loadAllSupabaseData = useCallback(async () => {
+    setAnatomyLoading(true);
     const [roadmapRes, atlasRes, diagramsRes, casesRes, checklistsRes] = await Promise.all([
       fetchRoadmapData(),
       fetchAtlasFlashcards(),
@@ -122,6 +125,16 @@ export default function App() {
     setLevels(roadmapRes.levels);
     setFlashcards(atlasRes.flashcards);
     setAnatomyDiagrams(diagramsRes.diagrams);
+    setAnatomyError(
+      diagramsRes.error
+        ? {
+            message: diagramsRes.error,
+            code: diagramsRes.errorCode,
+            details: diagramsRes.errorDetails,
+          }
+        : null
+    );
+    setAnatomyLoading(false);
     setCases(casesRes.cases);
     setChecklists(checklistsRes.checklists);
   }, []);
@@ -279,6 +292,9 @@ export default function App() {
           <LessonViewer
             lesson={selectedLesson}
             anatomyDiagrams={anatomyDiagrams}
+            anatomyLoading={anatomyLoading}
+            anatomyError={anatomyError}
+            onRetryAnatomy={loadAllSupabaseData}
             isCompleted={completedLessonIds.includes(selectedLesson.id)}
             onMarkComplete={handleMarkLessonComplete}
             onBack={() => setSelectedLesson(null)}
@@ -300,6 +316,9 @@ export default function App() {
           <VisualAtlasView
             flashcards={flashcards}
             anatomyDiagrams={anatomyDiagrams}
+            anatomyLoading={anatomyLoading}
+            anatomyError={anatomyError}
+            onRetryAnatomy={loadAllSupabaseData}
             lang={lang}
             focusedFlashcardId={focusedFlashcardId}
             onClearFocusedFlashcard={() => setFocusedFlashcardId(null)}

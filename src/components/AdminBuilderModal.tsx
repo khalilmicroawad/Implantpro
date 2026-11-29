@@ -5,6 +5,7 @@ import {
   Download,
   Lock,
   Plus,
+  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -63,6 +64,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     checked: false,
     connected: false,
     levelCount: 0,
+    anatomyCount: 0,
   });
 
   const [activeTab, setActiveTab] = useState<'lesson' | 'pureAnatomy' | 'anatomy' | 'manage' | 'case'>('pureAnatomy');
@@ -159,10 +161,14 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   const [caseDensity, setCaseDensity] = useState<'D1' | 'D2' | 'D3' | 'D4'>('D2');
   const [caseVital, setCaseVital] = useState('');
 
+  const runConnectionCheck = () => {
+    setConnStatus({ checked: false, connected: false, levelCount: 0, anatomyCount: 0 });
+    testSupabaseConnection().then((res) => setConnStatus(res));
+  };
+
   useEffect(() => {
     if (!open) return;
-    setConnStatus({ checked: false, connected: false, levelCount: 0 });
-    testSupabaseConnection().then((res) => setConnStatus(res));
+    runConnectionCheck();
   }, [open]);
 
   if (!open) return null;
@@ -586,23 +592,35 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
             {!connStatus.checked ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                 <Database className="w-3.5 h-3.5" />
-                {lang === 'ar' ? 'جارٍ فحص Supabase...' : 'Checking Supabase...'}
+                {lang === 'ar' ? 'جارٍ فحص جدول anatomy_diagrams...' : 'Testing anatomy_diagrams...'}
               </span>
             ) : connStatus.connected ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] text-xs font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? `متصل بـ Supabase (${connStatus.levelCount} مستويات)`
-                    : `Connected to Supabase (${connStatus.levelCount} Levels)`}
+                    ? `متصل بـ anatomy_diagrams (${connStatus.anatomyCount} صف)`
+                    : `Connected: anatomy_diagrams (${connStatus.anatomyCount} rows)`}
                 </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/50 text-[#EF4444] text-xs font-semibold max-w-xs truncate">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/50 text-[#EF4444] text-xs font-semibold">
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{connStatus.error || 'Supabase Connection Error'}</span>
+                <span className="font-mono-num">
+                  [{connStatus.errorCode || 'ERR'}] {lang === 'ar' ? 'فشل الاتصال بـ anatomy_diagrams' : 'anatomy_diagrams Query Failed'}
+                </span>
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={runConnectionCheck}
+              title={lang === 'ar' ? 'إعادة فحص الاتصال' : 'Re-test Supabase connection'}
+              className="btn-press min-h-[30px] px-2 py-1 rounded-md bg-[#0F172A] border border-[#334155] text-[11px] text-slate-300 hover:border-[#38BDF8] inline-flex items-center gap-1"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>{lang === 'ar' ? 'فحص' : 'Test'}</span>
+            </button>
           </div>
 
           <button
@@ -614,6 +632,43 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Full Non-Truncated Supabase Error / Config Diagnostics */}
+        {connStatus.checked && !connStatus.connected && (
+          <div
+            dir="ltr"
+            className="px-5 py-3 bg-[#450A0A]/60 border-b border-[#EF4444]/60 text-xs text-red-100 space-y-1"
+          >
+            <div className="font-bold text-[#EF4444] flex flex-wrap items-center gap-2">
+              <span>SELECT count(*) FROM anatomy_diagrams failed</span>
+              <span className="px-1.5 py-0.5 rounded bg-[#EF4444]/20 border border-[#EF4444]/50 font-mono-num text-[11px]">
+                code: {connStatus.errorCode || 'NONE'}
+              </span>
+            </div>
+            <div className="font-mono-num text-[11px] break-all">
+              message: {connStatus.error || 'No error message returned'}
+            </div>
+            {connStatus.errorDetails && (
+              <div className="font-mono-num text-[11px] text-red-200/80 break-all">
+                details: {connStatus.errorDetails}
+              </div>
+            )}
+            {connStatus.configNote && (
+              <div className="font-mono-num text-[11px] text-amber-300 break-all">
+                config: {connStatus.configNote}
+              </div>
+            )}
+          </div>
+        )}
+
+        {connStatus.checked && connStatus.connected && connStatus.configNote && (
+          <div
+            dir="ltr"
+            className="px-5 py-1.5 bg-[#0F172A] border-b border-[#334155] text-[11px] font-mono-num text-slate-400"
+          >
+            {connStatus.configNote}
+          </div>
+        )}
 
         {/* Body */}
         <div className="p-5 overflow-y-auto flex-1">

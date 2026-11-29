@@ -1,7 +1,6 @@
-import { supabase } from './supabase';
+import { supabase, supabaseConfig } from './supabase';
 import {
   CLINICAL_ASSETS,
-  SEED_ANATOMY_DIAGRAMS,
   SEED_CASES,
   SEED_CHECKLISTS,
   SEED_FLASHCARDS,
@@ -270,9 +269,21 @@ function normalizeLesson(row: Record<string, unknown>, levelNumberFallback: numb
 }
 
 export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus> {
+  if (!supabaseConfig.isValid) {
+    return {
+      checked: true,
+      connected: false,
+      levelCount: 0,
+      anatomyCount: 0,
+      error: supabaseConfig.validationError || 'Invalid Supabase environment configuration',
+      errorCode: 'ENV_CONFIG_ERROR',
+      configNote: supabaseConfig.configNote,
+    };
+  }
+
   try {
     const { count, error } = await supabase
-      .from('implant_levels')
+      .from('anatomy_diagrams')
       .select('*', { count: 'exact', head: true });
 
     if (error) {
@@ -280,7 +291,11 @@ export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus
         checked: true,
         connected: false,
         levelCount: 0,
-        error: error.message,
+        anatomyCount: 0,
+        error: error.message || 'Supabase query failed on public.anatomy_diagrams',
+        errorCode: error.code || 'NO_ERROR_CODE',
+        errorDetails: [error.details, error.hint].filter(Boolean).join(' · ') || undefined,
+        configNote: supabaseConfig.configNote,
       };
     }
 
@@ -288,13 +303,18 @@ export async function testSupabaseConnection(): Promise<SupabaseConnectionStatus
       checked: true,
       connected: true,
       levelCount: count ?? 0,
+      anatomyCount: count ?? 0,
+      configNote: supabaseConfig.configNote,
     };
   } catch (err) {
     return {
       checked: true,
       connected: false,
       levelCount: 0,
-      error: err instanceof Error ? err.message : 'Unknown Supabase error',
+      anatomyCount: 0,
+      error: err instanceof Error ? err.message : 'Network error connecting to Supabase',
+      errorCode: 'NETWORK_EXCEPTION',
+      configNote: supabaseConfig.configNote,
     };
   }
 }
@@ -785,18 +805,36 @@ function normalizeAnatomyLabelPin(raw: unknown, idx: number): AnatomyLabelPin {
 export async function fetchAnatomyDiagrams(): Promise<{
   diagrams: AnatomyDiagram[];
   fromSupabase: boolean;
+  error?: string;
+  errorCode?: string;
+  errorDetails?: string;
 }> {
+  if (!supabaseConfig.isValid) {
+    return {
+      diagrams: [],
+      fromSupabase: false,
+      error: supabaseConfig.validationError || 'Invalid Supabase environment configuration',
+      errorCode: 'ENV_CONFIG_ERROR',
+    };
+  }
+
   try {
     const { data, error } = await supabase
       .from('anatomy_diagrams')
       .select('*')
       .order('order_index', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      return { diagrams: SEED_ANATOMY_DIAGRAMS, fromSupabase: false };
+    if (error) {
+      return {
+        diagrams: [],
+        fromSupabase: false,
+        error: error.message || 'Failed to fetch public.anatomy_diagrams',
+        errorCode: error.code || 'NO_ERROR_CODE',
+        errorDetails: [error.details, error.hint].filter(Boolean).join(' · ') || undefined,
+      };
     }
 
-    const mapped: AnatomyDiagram[] = data.map((raw, idx) => {
+    const mapped: AnatomyDiagram[] = (data ?? []).map((raw, idx) => {
       const r = raw as Record<string, unknown>;
       const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
       return {
@@ -812,8 +850,13 @@ export async function fetchAnatomyDiagrams(): Promise<{
     });
 
     return { diagrams: mapped, fromSupabase: true };
-  } catch {
-    return { diagrams: SEED_ANATOMY_DIAGRAMS, fromSupabase: false };
+  } catch (err) {
+    return {
+      diagrams: [],
+      fromSupabase: false,
+      error: err instanceof Error ? err.message : 'Network error fetching public.anatomy_diagrams',
+      errorCode: 'NETWORK_EXCEPTION',
+    };
   }
 }
 
@@ -830,6 +873,13 @@ export interface UpsertAnatomyDiagramInput {
 export async function upsertAnatomyDiagramInSupabase(
   input: UpsertAnatomyDiagramInput
 ): Promise<{ success: boolean; diagramId?: string; error?: string }> {
+  if (!supabaseConfig.isValid) {
+    return {
+      success: false,
+      error: `[ENV_CONFIG_ERROR] ${supabaseConfig.validationError}`,
+    };
+  }
+
   try {
     const payload = {
       slug: input.slug.trim(),
@@ -845,7 +895,12 @@ export async function upsertAnatomyDiagramInSupabase(
         .from('anatomy_diagrams')
         .update(payload)
         .eq('id', input.id);
-      if (error) return { success: false, error: error.message };
+      if (error) {
+        return {
+          success: false,
+          error: `[${error.code || 'ERROR'}] ${error.message}`,
+        };
+      }
       return { success: true, diagramId: input.id };
     }
 
@@ -855,7 +910,12 @@ export async function upsertAnatomyDiagramInSupabase(
       .select()
       .single();
 
-    if (error) return { success: false, error: error.message };
+    if (error) {
+      return {
+        success: false,
+        error: `[${error.code || 'ERROR'}] ${error.message}`,
+      };
+    }
     return {
       success: true,
       diagramId: data ? String((data as Record<string, unknown>).id) : undefined,
@@ -871,12 +931,24 @@ export async function upsertAnatomyDiagramInSupabase(
 export async function deleteAnatomyDiagramFromSupabase(
   diagramId: string
 ): Promise<{ success: boolean; error?: string }> {
+  if (!supabaseConfig.isValid) {
+    return {
+      success: false,
+      error: `[ENV_CONFIG_ERROR] ${supabaseConfig.validationError}`,
+    };
+  }
+
   try {
     const { error } = await supabase
       .from('anatomy_diagrams')
       .delete()
       .eq('id', diagramId);
-    if (error) return { success: false, error: error.message };
+    if (error) {
+      return {
+        success: false,
+        error: `[${error.code || 'ERROR'}] ${error.message}`,
+      };
+    }
     return { success: true };
   } catch (err) {
     return {

@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { fetchLessonDetails } from '../lib/implantService';
-import type { AnatomyDiagram, ImplantLesson, Lang } from '../types/implant';
+import type { AnatomyDiagram, AnatomyLoadError, ImplantLesson, Lang } from '../types/implant';
 import { pickText } from '../types/implant';
 import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
@@ -22,6 +22,9 @@ import { PureAnatomyGrid } from './PureAnatomyGrid';
 interface LessonViewerProps {
   lesson: ImplantLesson;
   anatomyDiagrams?: AnatomyDiagram[];
+  anatomyLoading?: boolean;
+  anatomyError?: AnatomyLoadError | null;
+  onRetryAnatomy?: () => void;
   isCompleted: boolean;
   onMarkComplete: (lessonId: string) => void;
   onBack: () => void;
@@ -31,6 +34,9 @@ interface LessonViewerProps {
 export const LessonViewer: React.FC<LessonViewerProps> = ({
   lesson: initialLesson,
   anatomyDiagrams = [],
+  anatomyLoading = false,
+  anatomyError = null,
+  onRetryAnatomy,
   isCompleted,
   onMarkComplete,
   onBack,
@@ -132,8 +138,14 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       </div>
 
       {/* 4. Pure Anatomy Dual-Mode Grid (Level 1) + Surgical Anatomy Cards + Instrument Flashcards */}
-      {lesson.level_number === 1 && anatomyDiagrams.length > 0 && (
-        <PureAnatomyGrid diagrams={anatomyDiagrams} lang={lang} />
+      {lesson.level_number === 1 && (
+        <PureAnatomyGrid
+          diagrams={anatomyDiagrams}
+          loading={anatomyLoading}
+          error={anatomyError}
+          onRetry={onRetryAnatomy}
+          lang={lang}
+        />
       )}
       <AnatomyGallerySection
         cards={lesson.flashcards.filter((c) => c.category === 'anatomy')}

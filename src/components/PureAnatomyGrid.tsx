@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Gamepad2, Maximize2, Tag } from 'lucide-react';
-import type { AnatomyDiagram, Lang } from '../types/implant';
+import { AlertTriangle, BookOpen, Gamepad2, Maximize2, RefreshCw, Tag } from 'lucide-react';
+import type { AnatomyDiagram, AnatomyLoadError, Lang } from '../types/implant';
 import { PureAnatomyDualViewerModal } from './PureAnatomyDualViewerModal';
 import { PureAnatomyImage } from './PureAnatomyImage';
 
 interface PureAnatomyGridProps {
   diagrams: AnatomyDiagram[];
   lang: Lang;
+  loading?: boolean;
+  error?: AnatomyLoadError | null;
+  onRetry?: () => void;
   focusedDiagramId?: string | null;
   onClearFocusedDiagram?: () => void;
 }
@@ -14,6 +17,9 @@ interface PureAnatomyGridProps {
 export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
   diagrams,
   lang,
+  loading = false,
+  error = null,
+  onRetry,
   focusedDiagramId,
   onClearFocusedDiagram,
 }) => {
@@ -53,23 +59,79 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
           </h2>
         </div>
 
-        <div className="text-xs font-mono-num text-slate-400">
-          {sortedDiagrams.length} {lang === 'ar' ? 'لوحات تشريحية' : 'diagrams'}
+        <div className="flex items-center gap-2">
+          <div className="text-xs font-mono-num text-slate-400">
+            {sortedDiagrams.length} {lang === 'ar' ? 'لوحات تشريحية' : 'diagrams'}
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              title={lang === 'ar' ? 'تحديث من Supabase' : 'Refresh from Supabase'}
+              className="btn-press min-h-[32px] px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-xs text-slate-300 hover:border-[#38BDF8] inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{lang === 'ar' ? 'تحديث' : 'Sync'}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Unified Thumbnail Cards Grid */}
-      {sortedDiagrams.length === 0 ? (
+      {/* Loading State / Explicit Supabase Error / Empty / Thumbnail Grid */}
+      {loading && sortedDiagrams.length === 0 ? (
+        <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-[#38BDF8]">
+            {lang === 'ar'
+              ? 'جارٍ تحميل اللوحات من جدول anatomy_diagrams في Supabase...'
+              : 'Loading diagrams from Supabase public.anatomy_diagrams...'}
+          </p>
+        </div>
+      ) : error ? (
+        <div className="bg-[#450A0A]/40 border border-[#EF4444]/60 rounded-xl p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#EF4444] font-bold text-sm">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                {lang === 'ar'
+                  ? 'فشل تحميل جدول anatomy_diagrams من Supabase'
+                  : 'Failed to load public.anatomy_diagrams from Supabase'}
+              </span>
+            </div>
+            {error.code && (
+              <span
+                dir="ltr"
+                className="px-2 py-0.5 rounded bg-[#EF4444]/20 border border-[#EF4444]/50 font-mono-num text-[11px] text-red-200"
+              >
+                code: {error.code}
+              </span>
+            )}
+          </div>
+          <div dir="ltr" className="text-xs font-mono-num text-red-100 break-all bg-[#0F172A]/80 border border-[#EF4444]/30 rounded-lg p-3 space-y-1">
+            <div>message: {error.message}</div>
+            {error.details && <div className="text-red-200/80">details: {error.details}</div>}
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn-press min-h-[38px] px-4 py-1.5 rounded-lg bg-[#EF4444] text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{lang === 'ar' ? 'إعادة المحاولة' : 'Retry Query'}</span>
+            </button>
+          )}
+        </div>
+      ) : sortedDiagrams.length === 0 ? (
         <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-8 text-center space-y-1.5">
           <p className="text-sm font-semibold text-white">
             {lang === 'ar'
-              ? 'لا توجد لوحات تشريحية مضافة بعد'
-              : 'No anatomy diagrams added yet'}
+              ? 'جدول anatomy_diagrams في Supabase لا يحتوي على صفوف حالياً (0 rows)'
+              : 'public.anatomy_diagrams returned 0 rows'}
           </p>
           <p className="text-xs text-slate-400">
             {lang === 'ar'
-              ? 'يمكنك إضافة لوحة تشريحية جديدة من لوحة الإدارة (رمز القفل) عبر تبويب Anatomy Builder.'
-              : 'Add a new diagram from the Admin Panel (Lock icon) → Anatomy Builder tab.'}
+              ? 'أضف صفوفاً في Supabase أو عبر لوحة الإدارة (رمز القفل) ← تبويب Anatomy Builder.'
+              : 'Insert rows in Supabase or via the Admin Panel (Lock icon) → Anatomy Builder tab.'}
           </p>
         </div>
       ) : (
