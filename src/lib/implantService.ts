@@ -1,12 +1,15 @@
 import { supabase } from './supabase';
 import {
   CLINICAL_ASSETS,
+  SEED_ANATOMY_DIAGRAMS,
   SEED_CASES,
   SEED_CHECKLISTS,
   SEED_FLASHCARDS,
   SEED_LEVELS,
 } from '../data/seedData';
 import type {
+  AnatomyDiagram,
+  AnatomyLabelPin,
   AnatomySystem,
   ClinicalCase,
   ImplantFlashcard,
@@ -15,6 +18,7 @@ import type {
   LessonHotspot,
   LessonQuiz,
   LocalizedText,
+  PureAnatomyCategory,
   SupabaseConnectionStatus,
   SurgicalChecklist,
   VideoChapter,
@@ -748,6 +752,136 @@ export async function insertAnatomyCardInSupabase(
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Unexpected error saving anatomy card',
+    };
+  }
+}
+
+function normalizePureAnatomyCategory(raw: unknown): PureAnatomyCategory {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s.includes('musc')) return 'muscles';
+  if (s.includes('nerv') || s.includes('vess') || s.includes('neuro')) return 'nerves_vessels';
+  if (s.includes('teeth') || s.includes('tooth') || s.includes('tongue')) return 'teeth_tongue';
+  return 'bones';
+}
+
+function normalizeAnatomyLabelPin(raw: unknown, idx: number): AnatomyLabelPin {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const targetX = Number(r.target_x ?? r.targetX ?? r.x ?? 50);
+  const targetY = Number(r.target_y ?? r.targetY ?? r.y ?? 50);
+  const boxX = Number(r.box_x ?? r.boxX ?? Math.max(12, Math.min(88, targetX + (targetX > 50 ? -22 : 22))));
+  const boxY = Number(r.box_y ?? r.boxY ?? Math.max(12, Math.min(88, targetY - 12)));
+
+  return {
+    id: String(r.id ?? `lbl-${idx}-${Date.now()}`),
+    target_x: Math.max(2, Math.min(98, targetX)),
+    target_y: Math.max(2, Math.min(98, targetY)),
+    box_x: Math.max(5, Math.min(95, boxX)),
+    box_y: Math.max(5, Math.min(95, boxY)),
+    label_ar: String(r.label_ar ?? r.labelAr ?? r.label ?? r.label_en ?? ''),
+    label_en: String(r.label_en ?? r.labelEn ?? r.label ?? r.label_ar ?? ''),
+  };
+}
+
+export async function fetchAnatomyDiagrams(): Promise<{
+  diagrams: AnatomyDiagram[];
+  fromSupabase: boolean;
+}> {
+  try {
+    const { data, error } = await supabase
+      .from('anatomy_diagrams')
+      .select('*')
+      .order('order_index', { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      return { diagrams: SEED_ANATOMY_DIAGRAMS, fromSupabase: false };
+    }
+
+    const mapped: AnatomyDiagram[] = data.map((raw, idx) => {
+      const r = raw as Record<string, unknown>;
+      const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
+      return {
+        id: String(r.id ?? `anat-sb-${idx}`),
+        slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+        category: normalizePureAnatomyCategory(r.category),
+        title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
+        title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
+        order_index: Number(r.order_index ?? idx + 1),
+        labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
+        source: 'supabase',
+      };
+    });
+
+    return { diagrams: mapped, fromSupabase: true };
+  } catch {
+    return { diagrams: SEED_ANATOMY_DIAGRAMS, fromSupabase: false };
+  }
+}
+
+export interface UpsertAnatomyDiagramInput {
+  id?: string;
+  slug: string;
+  category: PureAnatomyCategory;
+  title_ar: string;
+  title_en: string;
+  order_index: number;
+  labels: AnatomyLabelPin[];
+}
+
+export async function upsertAnatomyDiagramInSupabase(
+  input: UpsertAnatomyDiagramInput
+): Promise<{ success: boolean; diagramId?: string; error?: string }> {
+  try {
+    const payload = {
+      slug: input.slug.trim(),
+      category: input.category,
+      title_ar: input.title_ar.trim() || input.title_en.trim(),
+      title_en: input.title_en.trim() || input.title_ar.trim(),
+      order_index: Number(input.order_index) || 1,
+      labels: input.labels,
+    };
+
+    if (input.id) {
+      const { error } = await supabase
+        .from('anatomy_diagrams')
+        .update(payload)
+        .eq('id', input.id);
+      if (error) return { success: false, error: error.message };
+      return { success: true, diagramId: input.id };
+    }
+
+    const { data, error } = await supabase
+      .from('anatomy_diagrams')
+      .insert(payload)
+      .select()
+      .single();
+
+    if (error) return { success: false, error: error.message };
+    return {
+      success: true,
+      diagramId: data ? String((data as Record<string, unknown>).id) : undefined,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Unexpected error saving anatomy diagram',
+    };
+  }
+}
+
+export async function deleteAnatomyDiagramFromSupabase(
+  diagramId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('anatomy_diagrams')
+      .delete()
+      .eq('id', diagramId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Unexpected error deleting anatomy diagram',
     };
   }
 }

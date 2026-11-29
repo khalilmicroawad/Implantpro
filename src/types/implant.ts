@@ -4,6 +4,29 @@ export type TabId = 'roadmap' | 'atlas' | 'simulator' | 'checklists';
 
 export type AnatomySystem = 'bones' | 'muscles' | 'neurovascular';
 
+export type PureAnatomyCategory = 'bones' | 'muscles' | 'nerves_vessels' | 'teeth_tongue';
+
+export interface AnatomyLabelPin {
+  id: string;
+  target_x: number;
+  target_y: number;
+  box_x: number;
+  box_y: number;
+  label_ar: string;
+  label_en: string;
+}
+
+export interface AnatomyDiagram {
+  id: string;
+  slug: string;
+  category: PureAnatomyCategory;
+  title_ar: string;
+  title_en: string;
+  order_index: number;
+  labels: AnatomyLabelPin[];
+  source?: 'supabase' | 'seed';
+}
+
 export interface LocalizedText {
   ar: string;
   en: string;

@@ -1,15 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Layers } from 'lucide-react';
-import type { ImplantFlashcard, Lang, LocalizedText } from '../types/implant';
+import type { AnatomyDiagram, ImplantFlashcard, Lang, LocalizedText } from '../types/implant';
 import { pickText } from '../types/implant';
 import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { FlipFlashcardsDeck } from './FlipFlashcardsDeck';
+import { PureAnatomyGrid } from './PureAnatomyGrid';
 
 interface VisualAtlasViewProps {
   flashcards: ImplantFlashcard[];
+  anatomyDiagrams: AnatomyDiagram[];
   lang: Lang;
   focusedFlashcardId?: string | null;
   onClearFocusedFlashcard?: () => void;
+  focusedDiagramId?: string | null;
+  onClearFocusedDiagram?: () => void;
 }
 
 interface JawStructureInfo {
@@ -65,9 +69,12 @@ const JAW_STRUCTURES: JawStructureInfo[] = [
 
 export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
   flashcards,
+  anatomyDiagrams,
   lang,
   focusedFlashcardId,
   onClearFocusedFlashcard,
+  focusedDiagramId,
+  onClearFocusedDiagram,
 }) => {
   const [libraryScope, setLibraryScope] = useState<'all' | 'anatomy' | 'instruments'>('all');
   const [layers, setLayers] = useState({
@@ -341,12 +348,20 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
         </div>
 
         {(effectiveScope === 'all' || effectiveScope === 'anatomy') && (
-          <AnatomyGallerySection
-            cards={anatomyCards}
-            lang={lang}
-            focusedCardId={focusedFlashcardId}
-            onClearFocusedCard={onClearFocusedFlashcard}
-          />
+          <>
+            <PureAnatomyGrid
+              diagrams={anatomyDiagrams}
+              lang={lang}
+              focusedDiagramId={focusedDiagramId}
+              onClearFocusedDiagram={onClearFocusedDiagram}
+            />
+            <AnatomyGallerySection
+              cards={anatomyCards}
+              lang={lang}
+              focusedCardId={focusedFlashcardId}
+              onClearFocusedCard={onClearFocusedFlashcard}
+            />
+          </>
         )}
 
         {(effectiveScope === 'all' || effectiveScope === 'instruments') && (

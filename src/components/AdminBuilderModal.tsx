@@ -12,26 +12,33 @@ import {
 } from 'lucide-react';
 import { CLINICAL_ASSETS } from '../data/seedData';
 import {
+  deleteAnatomyDiagramFromSupabase,
   deleteLessonFromSupabase,
   insertAnatomyCardInSupabase,
   insertClinicalCaseInSupabase,
   insertLessonWithChildren,
   testSupabaseConnection,
+  upsertAnatomyDiagramInSupabase,
 } from '../lib/implantService';
 import type {
+  AnatomyDiagram,
+  AnatomyLabelPin,
   AnatomySystem,
   ImplantLevel,
   Lang,
   LocalizedText,
+  PureAnatomyCategory,
   SupabaseConnectionStatus,
   VideoChapter,
 } from '../types/implant';
 import { pickText } from '../types/implant';
+import { PureAnatomyImage } from './PureAnatomyImage';
 
 interface AdminBuilderModalProps {
   open: boolean;
   onClose: () => void;
   levels: ImplantLevel[];
+  anatomyDiagrams: AnatomyDiagram[];
   onRefreshData: () => Promise<void>;
   onImportJsonLevels: (levels: ImplantLevel[]) => void;
   lang: Lang;
@@ -43,6 +50,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   open,
   onClose,
   levels,
+  anatomyDiagrams,
   onRefreshData,
   onImportJsonLevels,
   lang,
@@ -57,7 +65,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     levelCount: 0,
   });
 
-  const [activeTab, setActiveTab] = useState<'lesson' | 'anatomy' | 'manage' | 'case'>('lesson');
+  const [activeTab, setActiveTab] = useState<'lesson' | 'pureAnatomy' | 'anatomy' | 'manage' | 'case'>('pureAnatomy');
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -116,6 +124,22 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       severity: 'safe' | 'caution' | 'critical';
     }>
   >([]);
+
+  // Pure Anatomy Diagram Builder State (anatomy_diagrams table + ImageKit)
+  const [editingDiagramId, setEditingDiagramId] = useState<string | null>(null);
+  const [diagCategory, setDiagCategory] = useState<PureAnatomyCategory>('bones');
+  const [diagSlug, setDiagSlug] = useState('');
+  const [diagTitleAr, setDiagTitleAr] = useState('');
+  const [diagTitleEn, setDiagTitleEn] = useState('');
+  const [diagOrder, setDiagOrder] = useState('1');
+  const [diagLabels, setDiagLabels] = useState<AnatomyLabelPin[]>([]);
+  const [builderStage, setBuilderStage] = useState<
+    | { step: 'idle' }
+    | { step: 'await_box'; targetX: number; targetY: number }
+    | { step: 'await_text'; targetX: number; targetY: number; boxX: number; boxY: number }
+  >({ step: 'idle' });
+  const [newLblAr, setNewLblAr] = useState('');
+  const [newLblEn, setNewLblEn] = useState('');
 
   // Quiz Builder
   const [quizQ, setQuizQ] = useState('');
@@ -392,6 +416,123 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     }
   };
 
+  const handleBuilderImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    const cx = Math.max(2, Math.min(98, x));
+    const cy = Math.max(2, Math.min(98, y));
+
+    if (builderStage.step === 'idle') {
+      setBuilderStage({ step: 'await_box', targetX: cx, targetY: cy });
+    } else if (builderStage.step === 'await_box') {
+      setBuilderStage({
+        step: 'await_text',
+        targetX: builderStage.targetX,
+        targetY: builderStage.targetY,
+        boxX: cx,
+        boxY: cy,
+      });
+    }
+  };
+
+  const handleConfirmDiagramLabel = () => {
+    if (builderStage.step !== 'await_text') return;
+    if (!newLblAr.trim() && !newLblEn.trim()) return;
+    setDiagLabels((prev) => [
+      ...prev,
+      {
+        id: `lbl-${Date.now()}-${prev.length}`,
+        target_x: builderStage.targetX,
+        target_y: builderStage.targetY,
+        box_x: builderStage.boxX,
+        box_y: builderStage.boxY,
+        label_ar: newLblAr.trim() || newLblEn.trim(),
+        label_en: newLblEn.trim() || newLblAr.trim(),
+      },
+    ]);
+    setNewLblAr('');
+    setNewLblEn('');
+    setBuilderStage({ step: 'idle' });
+  };
+
+  const handleLoadDiagramForEdit = (diag: AnatomyDiagram) => {
+    setEditingDiagramId(diag.source === 'supabase' ? diag.id : null);
+    setDiagCategory(diag.category);
+    setDiagSlug(diag.slug);
+    setDiagTitleAr(diag.title_ar);
+    setDiagTitleEn(diag.title_en);
+    setDiagOrder(String(diag.order_index || 1));
+    setDiagLabels(diag.labels);
+    setBuilderStage({ step: 'idle' });
+    setStatusMessage(null);
+  };
+
+  const handleResetDiagramForm = () => {
+    setEditingDiagramId(null);
+    setDiagSlug('');
+    setDiagTitleAr('');
+    setDiagTitleEn('');
+    setDiagOrder(String(anatomyDiagrams.length + 1));
+    setDiagLabels([]);
+    setBuilderStage({ step: 'idle' });
+    setNewLblAr('');
+    setNewLblEn('');
+  };
+
+  const handleSaveAnatomyDiagram = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!diagSlug.trim() || (!diagTitleAr.trim() && !diagTitleEn.trim())) return;
+    setSubmitting(true);
+    setStatusMessage(null);
+
+    const res = await upsertAnatomyDiagramInSupabase({
+      id: editingDiagramId ?? undefined,
+      slug: diagSlug.trim(),
+      category: diagCategory,
+      title_ar: diagTitleAr.trim() || diagTitleEn.trim(),
+      title_en: diagTitleEn.trim() || diagTitleAr.trim(),
+      order_index: Number(diagOrder) || 1,
+      labels: diagLabels,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      setStatusMessage({
+        type: 'ok',
+        text: editingDiagramId
+          ? lang === 'ar'
+            ? 'تم تحديث الصورة التشريحية في Supabase anatomy_diagrams بنجاح.'
+            : 'Updated diagram in Supabase anatomy_diagrams.'
+          : lang === 'ar'
+            ? 'تمت إضافة الصورة التشريحية إلى Supabase anatomy_diagrams بنجاح.'
+            : 'Inserted new diagram into Supabase anatomy_diagrams.',
+      });
+      handleResetDiagramForm();
+      await onRefreshData();
+    } else {
+      setStatusMessage({ type: 'err', text: res.error || 'Failed to save anatomy diagram' });
+    }
+  };
+
+  const handleDeleteAnatomyDiagram = async (diagramId: string) => {
+    setSubmitting(true);
+    setStatusMessage(null);
+    const res = await deleteAnatomyDiagramFromSupabase(diagramId);
+    setSubmitting(false);
+    if (res.success) {
+      if (editingDiagramId === diagramId) handleResetDiagramForm();
+      setStatusMessage({
+        type: 'ok',
+        text: lang === 'ar' ? 'تم حذف اللوحة التشريحية من Supabase.' : 'Deleted diagram from Supabase.',
+      });
+      await onRefreshData();
+    } else {
+      setStatusMessage({ type: 'err', text: res.error || 'Delete failed' });
+    }
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(levels, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -510,10 +651,11 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
+                      { id: 'pureAnatomy', ar: 'إضافة صورة تشريحية', en: 'Anatomy Builder' },
                       { id: 'lesson', ar: 'إضافة درس', en: 'Add Lesson' },
-                      { id: 'anatomy', ar: 'بطاقة تشريحية', en: 'Add Anatomy Card' },
+                      { id: 'anatomy', ar: 'بطاقة فلاش', en: 'Flashcard' },
                       { id: 'manage', ar: 'إدارة الدروس', en: 'Manage Lessons' },
-                      { id: 'case', ar: 'حالة محاكاة', en: 'Add Clinical Case' },
+                      { id: 'case', ar: 'حالة محاكاة', en: 'Add Case' },
                     ] as const
                   ).map((t) => (
                     <button
@@ -860,6 +1002,358 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                         : 'Save & Insert Lesson to Supabase'}
                   </button>
                 </form>
+              )}
+
+              {/* Pure Anatomy Visual Label & Leader-Line Builder (anatomy_diagrams + ImageKit) */}
+              {activeTab === 'pureAnatomy' && (
+                <div className="space-y-5 text-xs sm:text-sm">
+                  <form onSubmit={handleSaveAnatomyDiagram} className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-white">
+                        {editingDiagramId
+                          ? lang === 'ar'
+                            ? 'تعديل لوحة تشريحية (Update anatomy_diagrams)'
+                            : 'Edit Anatomy Diagram (Update)'
+                          : lang === 'ar'
+                            ? 'إضافة صورة تشريحية جديدة (anatomy_diagrams)'
+                            : 'Add Pure Anatomy Diagram (ImageKit + Leader Lines)'}
+                      </h3>
+                      {editingDiagramId && (
+                        <button
+                          type="button"
+                          onClick={handleResetDiagramForm}
+                          className="btn-press px-3 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-xs text-slate-300 hover:border-[#38BDF8]"
+                        >
+                          {lang === 'ar' ? 'إلغاء التعديل / إضافة جديد' : 'Cancel Edit / New'}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          {lang === 'ar' ? 'التصنيف (category)' : 'Category'}
+                        </label>
+                        <select
+                          value={diagCategory}
+                          onChange={(e) => setDiagCategory(e.target.value as PureAnatomyCategory)}
+                          className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                        >
+                          <option value="bones">🦴 العظام (bones)</option>
+                          <option value="muscles">💪 العضلات (muscles)</option>
+                          <option value="nerves_vessels">🩸 الأعصاب والأوعية (nerves_vessels)</option>
+                          <option value="teeth_tongue">🦷 الأسنان واللسان (teeth_tongue)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          {lang === 'ar' ? 'اسم الملف في ImageKit (slug)' : 'ImageKit Filename (slug)'}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={diagSlug}
+                          onChange={(e) => setDiagSlug(e.target.value)}
+                          placeholder="frontal_bone.png or frontal_bone"
+                          dir="ltr"
+                          className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 font-mono-num text-white text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          {lang === 'ar' ? 'الترتيب (order_index)' : 'Order Index'}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={diagOrder}
+                          onChange={(e) => setDiagOrder(e.target.value)}
+                          className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 font-mono-num text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          {lang === 'ar' ? 'العنوان بالعربية (title_ar)' : 'Arabic Title (title_ar)'}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={diagTitleAr}
+                          onChange={(e) => setDiagTitleAr(e.target.value)}
+                          placeholder="مثال: العظم الجبهي ومعالم الجمجمة"
+                          className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          {lang === 'ar' ? 'العنوان بالإنجليزية (title_en)' : 'English Title (title_en)'}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={diagTitleEn}
+                          onChange={(e) => setDiagTitleEn(e.target.value)}
+                          placeholder="Frontal Bone & Cranial Landmarks"
+                          dir="ltr"
+                          className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Visual 2-Click Leader-Line Builder Canvas */}
+                    <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-white">
+                            {builderStage.step === 'idle'
+                              ? lang === 'ar'
+                                ? 'الخطوة 1: انقر على الصورة لتحديد النقطة التشريحية (target_x, target_y)'
+                                : 'Step 1: Click on the anatomical structure to set Target Dot'
+                              : builderStage.step === 'await_box'
+                                ? lang === 'ar'
+                                  ? 'الخطوة 2: انقر في موضع صندوق التسمية لرسم خط التوصيل (box_x, box_y)'
+                                  : 'Step 2: Click where you want the Label Box & Leader Line'
+                                : lang === 'ar'
+                                  ? 'الخطوة 3: أدخل التسمية بالعربية والإنجليزية ثم اضغط تثبيت'
+                                  : 'Step 3: Enter Arabic & English labels and confirm'}
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5 font-mono-num" dir="ltr">
+                            https://ik.imagekit.io/Belahda/implantium/anatomy/{diagSlug || '...'}
+                          </div>
+                        </div>
+                        {builderStage.step !== 'idle' && (
+                          <button
+                            type="button"
+                            onClick={() => setBuilderStage({ step: 'idle' })}
+                            className="btn-press px-2.5 py-1 rounded-lg bg-[#1E293B] border border-[#334155] text-xs text-slate-300 hover:border-[#EF4444]"
+                          >
+                            {lang === 'ar' ? 'إلغاء النقطة الحالية' : 'Cancel Pin'}
+                          </button>
+                        )}
+                      </div>
+
+                      {diagSlug.trim() ? (
+                        <div className="flex justify-center bg-[#0B1120] rounded-lg p-2 border border-[#334155]">
+                          <div
+                            onClick={handleBuilderImageClick}
+                            className="relative inline-block max-w-full cursor-crosshair select-none"
+                          >
+                            <PureAnatomyImage
+                              slug={diagSlug}
+                              mode="highres"
+                              alt={diagTitleEn || diagSlug}
+                              className="max-h-[360px] w-auto max-w-full object-contain block rounded"
+                            />
+
+                            {/* Live SVG Leader Lines */}
+                            <svg
+                              viewBox="0 0 100 100"
+                              preserveAspectRatio="none"
+                              className="absolute inset-0 w-full h-full pointer-events-none"
+                            >
+                              {diagLabels.map((lbl) => (
+                                <line
+                                  key={`b-line-${lbl.id}`}
+                                  x1={lbl.target_x}
+                                  y1={lbl.target_y}
+                                  x2={lbl.box_x}
+                                  y2={lbl.box_y}
+                                  stroke="#10B981"
+                                  strokeWidth="0.6"
+                                />
+                              ))}
+                              {builderStage.step === 'await_text' && (
+                                <line
+                                  x1={builderStage.targetX}
+                                  y1={builderStage.targetY}
+                                  x2={builderStage.boxX}
+                                  y2={builderStage.boxY}
+                                  stroke="#38BDF8"
+                                  strokeWidth="0.7"
+                                  strokeDasharray="1.5 1"
+                                />
+                              )}
+                            </svg>
+
+                            {/* Placed Labels */}
+                            {diagLabels.map((lbl, i) => (
+                              <React.Fragment key={lbl.id}>
+                                <div
+                                  style={{ left: `${lbl.target_x}%`, top: `${lbl.target_y}%` }}
+                                  className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#10B981] border border-white pointer-events-none"
+                                />
+                                <div
+                                  style={{ left: `${lbl.box_x}%`, top: `${lbl.box_y}%` }}
+                                  className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#1E293B] border border-[#10B981] text-[10px] text-white pointer-events-none whitespace-nowrap"
+                                >
+                                  #{i + 1} {lbl.label_ar}
+                                </div>
+                              </React.Fragment>
+                            ))}
+
+                            {/* Pending Target Dot */}
+                            {(builderStage.step === 'await_box' || builderStage.step === 'await_text') && (
+                              <div
+                                style={{
+                                  left: `${builderStage.targetX}%`,
+                                  top: `${builderStage.targetY}%`,
+                                }}
+                                className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#38BDF8] border-2 border-white pointer-events-none"
+                              />
+                            )}
+
+                            {/* Pending Box Position */}
+                            {builderStage.step === 'await_text' && (
+                              <div
+                                style={{
+                                  left: `${builderStage.boxX}%`,
+                                  top: `${builderStage.boxY}%`,
+                                }}
+                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#0F172A] border-2 border-dashed border-[#38BDF8] text-[10px] text-[#38BDF8] pointer-events-none"
+                              >
+                                New Label
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-[#334155] rounded-lg">
+                          {lang === 'ar'
+                            ? 'أدخل اسم الملف من ImageKit بالأعلى (مثال: frontal_bone.png) لعرض المعاينة الحية.'
+                            : 'Enter an ImageKit slug above (e.g., frontal_bone.png) to load the live interactive canvas.'}
+                        </div>
+                      )}
+
+                      {/* Prompt for label_ar and label_en after second click */}
+                      {builderStage.step === 'await_text' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#334155]">
+                          <input
+                            type="text"
+                            value={newLblAr}
+                            onChange={(e) => setNewLblAr(e.target.value)}
+                            placeholder="التسمية بالعربية (label_ar)"
+                            className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={newLblEn}
+                            onChange={(e) => setNewLblEn(e.target.value)}
+                            placeholder="English Label (label_en)"
+                            dir="ltr"
+                            className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleConfirmDiagramLabel}
+                            className="btn-press min-h-[38px] rounded-lg bg-[#10B981] text-[#0F172A] font-bold text-xs"
+                          >
+                            {lang === 'ar' ? 'تثبيت التسمية والخط' : 'Attach Label & Line'}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Placed Label List */}
+                      {diagLabels.length > 0 && (
+                        <div className="space-y-1.5 pt-2 border-t border-[#334155]">
+                          <div className="text-[11px] font-semibold text-slate-400">
+                            {lang === 'ar' ? `التسميات المضافة (${diagLabels.length}):` : `Attached Labels (${diagLabels.length}):`}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {diagLabels.map((lbl, idx) => (
+                              <div
+                                key={lbl.id}
+                                className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#1E293B] border border-[#334155] text-xs text-slate-200"
+                              >
+                                <span className="font-mono-num text-[#10B981]">#{idx + 1}</span>
+                                <span>{lbl.label_ar}</span>
+                                <span className="text-slate-500">·</span>
+                                <span className="text-slate-400">{lbl.label_en}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDiagLabels((prev) => prev.filter((item) => item.id !== lbl.id))
+                                  }
+                                  aria-label="Remove label"
+                                  className="text-[#EF4444] hover:text-white ms-1"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="btn-press w-full min-h-[46px] rounded-xl bg-[#38BDF8] text-[#0F172A] font-bold text-sm hover:bg-[#7DD3FC] disabled:opacity-60"
+                    >
+                      {submitting
+                        ? lang === 'ar'
+                          ? 'جارٍ الحفظ في Supabase...'
+                          : 'Saving to Supabase...'
+                        : editingDiagramId
+                          ? lang === 'ar'
+                            ? 'تحديث اللوحة في Supabase (UPDATE)'
+                            : 'Update Diagram in Supabase'
+                          : lang === 'ar'
+                            ? 'حفظ اللوحة في Supabase anatomy_diagrams'
+                            : 'Save Diagram to Supabase anatomy_diagrams'}
+                    </button>
+                  </form>
+
+                  {/* Existing Diagrams Manager (Edit / Delete) */}
+                  <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-4 space-y-2.5">
+                    <div className="text-xs font-bold text-white">
+                      {lang === 'ar'
+                        ? `اللوحات التشريحية الحالية (${anatomyDiagrams.length})`
+                        : `Existing Anatomy Diagrams (${anatomyDiagrams.length})`}
+                    </div>
+                    {anatomyDiagrams.map((diag) => (
+                      <div
+                        key={diag.id}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-[#1E293B] border border-[#334155] rounded-lg px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">
+                            {diag.title_ar} · <span className="text-slate-400 font-normal">{diag.title_en}</span>
+                          </div>
+                          <div className="text-[11px] font-mono-num text-slate-400 truncate">
+                            {diag.category} · {diag.slug} · {diag.labels.length} labels ·{' '}
+                            {diag.source === 'supabase' ? 'Supabase' : 'Seed'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleLoadDiagramForEdit(diag)}
+                            className="btn-press min-h-[34px] px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-semibold text-[#38BDF8] hover:border-[#38BDF8]"
+                          >
+                            {lang === 'ar' ? 'تعديل / إضافة تسميات' : 'Edit'}
+                          </button>
+                          {diag.source === 'supabase' && (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => handleDeleteAnatomyDiagram(diag.id)}
+                              className="btn-press min-h-[34px] px-2.5 py-1 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/60 text-xs font-semibold text-[#EF4444] hover:bg-[#EF4444] hover:text-white inline-flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{lang === 'ar' ? 'حذف' : 'Delete'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {/* Tab 2: Add Anatomy Image Card (Categorized by anatomy_system) */}

@@ -7,18 +7,21 @@ import {
   Lock,
 } from 'lucide-react';
 import {
+  SEED_ANATOMY_DIAGRAMS,
   SEED_CASES,
   SEED_CHECKLISTS,
   SEED_FLASHCARDS,
   SEED_LEVELS,
 } from './data/seedData';
 import {
+  fetchAnatomyDiagrams,
   fetchAtlasFlashcards,
   fetchClinicalCases,
   fetchRoadmapData,
   fetchSurgicalChecklists,
 } from './lib/implantService';
 import type {
+  AnatomyDiagram,
   ClinicalCase,
   ImplantFlashcard,
   ImplantLesson,
@@ -54,6 +57,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('roadmap');
   const [selectedLesson, setSelectedLesson] = useState<ImplantLesson | null>(null);
   const [focusedFlashcardId, setFocusedFlashcardId] = useState<string | null>(null);
+  const [focusedDiagramId, setFocusedDiagramId] = useState<string | null>(null);
   const [focusedChecklist, setFocusedChecklist] = useState<{
     phase: 'preop' | 'intraop' | 'postop';
     itemId: string;
@@ -63,6 +67,7 @@ export default function App() {
   // Domain Data State (Hydrated from Supabase with automatic seed fallback)
   const [levels, setLevels] = useState<ImplantLevel[]>(SEED_LEVELS);
   const [flashcards, setFlashcards] = useState<ImplantFlashcard[]>(SEED_FLASHCARDS);
+  const [anatomyDiagrams, setAnatomyDiagrams] = useState<AnatomyDiagram[]>(SEED_ANATOMY_DIAGRAMS);
   const [cases, setCases] = useState<ClinicalCase[]>(SEED_CASES);
   const [checklists, setChecklists] = useState<SurgicalChecklist[]>(SEED_CHECKLISTS);
 
@@ -107,14 +112,16 @@ export default function App() {
   }, [lang]);
 
   const loadAllSupabaseData = useCallback(async () => {
-    const [roadmapRes, atlasRes, casesRes, checklistsRes] = await Promise.all([
+    const [roadmapRes, atlasRes, diagramsRes, casesRes, checklistsRes] = await Promise.all([
       fetchRoadmapData(),
       fetchAtlasFlashcards(),
+      fetchAnatomyDiagrams(),
       fetchClinicalCases(),
       fetchSurgicalChecklists(),
     ]);
     setLevels(roadmapRes.levels);
     setFlashcards(atlasRes.flashcards);
+    setAnatomyDiagrams(diagramsRes.diagrams);
     setCases(casesRes.cases);
     setChecklists(checklistsRes.checklists);
   }, []);
@@ -175,6 +182,7 @@ export default function App() {
   const handleTabSwitch = (tab: TabId) => {
     setSelectedLesson(null);
     setFocusedFlashcardId(null);
+    setFocusedDiagramId(null);
     setFocusedChecklist(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -215,6 +223,7 @@ export default function App() {
             <GlobalSearchBar
               levels={levels}
               flashcards={flashcards}
+              anatomyDiagrams={anatomyDiagrams}
               checklists={checklists}
               lang={lang}
               onSelectLesson={(lesson) => {
@@ -223,7 +232,15 @@ export default function App() {
               }}
               onSelectFlashcard={(cardId) => {
                 setSelectedLesson(null);
+                setFocusedDiagramId(null);
                 setFocusedFlashcardId(cardId);
+                setActiveTab('atlas');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              onSelectAnatomyDiagram={(diagramId) => {
+                setSelectedLesson(null);
+                setFocusedFlashcardId(null);
+                setFocusedDiagramId(diagramId);
                 setActiveTab('atlas');
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}
@@ -261,6 +278,7 @@ export default function App() {
         {selectedLesson ? (
           <LessonViewer
             lesson={selectedLesson}
+            anatomyDiagrams={anatomyDiagrams}
             isCompleted={completedLessonIds.includes(selectedLesson.id)}
             onMarkComplete={handleMarkLessonComplete}
             onBack={() => setSelectedLesson(null)}
@@ -281,9 +299,12 @@ export default function App() {
         ) : activeTab === 'atlas' ? (
           <VisualAtlasView
             flashcards={flashcards}
+            anatomyDiagrams={anatomyDiagrams}
             lang={lang}
             focusedFlashcardId={focusedFlashcardId}
             onClearFocusedFlashcard={() => setFocusedFlashcardId(null)}
+            focusedDiagramId={focusedDiagramId}
+            onClearFocusedDiagram={() => setFocusedDiagramId(null)}
           />
         ) : activeTab === 'simulator' ? (
           <CaseSimulatorView
@@ -339,6 +360,7 @@ export default function App() {
         open={showAdminModal}
         onClose={() => setShowAdminModal(false)}
         levels={levels}
+        anatomyDiagrams={anatomyDiagrams}
         onRefreshData={loadAllSupabaseData}
         onImportJsonLevels={(imported) => setLevels(imported)}
         lang={lang}

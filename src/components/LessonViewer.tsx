@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { fetchLessonDetails } from '../lib/implantService';
-import type { ImplantLesson, Lang } from '../types/implant';
+import type { AnatomyDiagram, ImplantLesson, Lang } from '../types/implant';
 import { pickText } from '../types/implant';
 import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
@@ -17,9 +17,11 @@ import { FlipFlashcardsDeck } from './FlipFlashcardsDeck';
 import { HotspotExplorer } from './HotspotExplorer';
 import { InteractiveVideoPlayer } from './InteractiveVideoPlayer';
 import { PocketProtocolModal } from './PocketProtocolModal';
+import { PureAnatomyGrid } from './PureAnatomyGrid';
 
 interface LessonViewerProps {
   lesson: ImplantLesson;
+  anatomyDiagrams?: AnatomyDiagram[];
   isCompleted: boolean;
   onMarkComplete: (lessonId: string) => void;
   onBack: () => void;
@@ -28,6 +30,7 @@ interface LessonViewerProps {
 
 export const LessonViewer: React.FC<LessonViewerProps> = ({
   lesson: initialLesson,
+  anatomyDiagrams = [],
   isCompleted,
   onMarkComplete,
   onBack,
@@ -128,7 +131,10 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         />
       </div>
 
-      {/* 4. Organized Surgical Anatomy Gallery (Bones, Muscles, Vessels & Nerves) + Instrument Flashcards */}
+      {/* 4. Pure Anatomy Dual-Mode Grid (Level 1) + Surgical Anatomy Cards + Instrument Flashcards */}
+      {lesson.level_number === 1 && anatomyDiagrams.length > 0 && (
+        <PureAnatomyGrid diagrams={anatomyDiagrams} lang={lang} />
+      )}
       <AnatomyGallerySection
         cards={lesson.flashcards.filter((c) => c.category === 'anatomy')}
         lang={lang}

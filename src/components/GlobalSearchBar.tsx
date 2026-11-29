@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, CheckSquare, Layers, Search, X } from 'lucide-react';
 import type {
+  AnatomyDiagram,
   ImplantFlashcard,
   ImplantLesson,
   ImplantLevel,
@@ -12,20 +13,24 @@ import { pickText } from '../types/implant';
 interface GlobalSearchBarProps {
   levels: ImplantLevel[];
   flashcards: ImplantFlashcard[];
+  anatomyDiagrams: AnatomyDiagram[];
   checklists: SurgicalChecklist[];
   lang: Lang;
   onSelectLesson: (lesson: ImplantLesson) => void;
   onSelectFlashcard: (cardId: string) => void;
+  onSelectAnatomyDiagram: (diagramId: string) => void;
   onSelectChecklistItem: (phase: 'preop' | 'intraop' | 'postop', itemId: string) => void;
 }
 
 export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   levels,
   flashcards,
+  anatomyDiagrams,
   checklists,
   lang,
   onSelectLesson,
   onSelectFlashcard,
+  onSelectAnatomyDiagram,
   onSelectChecklistItem,
 }) => {
   const [query, setQuery] = useState('');
@@ -65,7 +70,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
   const results = useMemo(() => {
     if (normalizedQuery.length < 1) {
-      return { lessons: [], cards: [], checklistItems: [] };
+      return { lessons: [], diagrams: [], cards: [], checklistItems: [] };
     }
 
     const matchesText = (...fields: Array<string | undefined>) =>
@@ -152,15 +157,24 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       }
     }
 
+    const diagramMatches = anatomyDiagrams.filter((d) => {
+      const labelText = d.labels.map((l) => `${l.label_ar} ${l.label_en}`).join(' ');
+      return matchesText(d.title_ar, d.title_en, d.slug, d.category, labelText);
+    });
+
     return {
       lessons: lessonMatches.slice(0, 5),
-      cards: cardMatches.slice(0, 6),
+      diagrams: diagramMatches.slice(0, 5),
+      cards: cardMatches.slice(0, 5),
       checklistItems: checklistMatches.slice(0, 5),
     };
-  }, [normalizedQuery, levels, flashcards, checklists, lang]);
+  }, [normalizedQuery, levels, flashcards, anatomyDiagrams, checklists, lang]);
 
   const totalResults =
-    results.lessons.length + results.cards.length + results.checklistItems.length;
+    results.lessons.length +
+    results.diagrams.length +
+    results.cards.length +
+    results.checklistItems.length;
 
   const clearAndClose = () => {
     setQuery('');
@@ -203,6 +217,38 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                     <span className="text-[11px] text-slate-400">
                       {lang === 'ar' ? `المستوى ${levelNum}` : `Level ${levelNum}`} ·{' '}
                       {pickText(lesson.summary, lang).slice(0, 72)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {results.diagrams.length > 0 && (
+              <div className="p-2">
+                <div className="px-2 py-1 text-[11px] font-bold text-[#38BDF8] flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'اللوحات التشريحية (دراسة ولعبة)' : 'Pure Anatomy Diagrams'}</span>
+                </div>
+                {results.diagrams.map((diag) => (
+                  <button
+                    key={diag.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectAnatomyDiagram(diag.id);
+                      clearAndClose();
+                    }}
+                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#0F172A] transition-colors flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {diag.title_ar}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {diag.title_en}
+                      </div>
+                    </div>
+                    <span className="font-mono-num text-[11px] text-[#10B981] shrink-0">
+                      {diag.labels.length} pins
                     </span>
                   </button>
                 ))}
