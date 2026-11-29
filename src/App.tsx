@@ -131,6 +131,7 @@ export default function App() {
             message: diagramsRes.error,
             code: diagramsRes.errorCode,
             details: diagramsRes.errorDetails,
+            rawError: diagramsRes.rawError,
           }
         : null
     );

@@ -109,6 +109,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
           <div dir="ltr" className="text-xs font-mono-num text-red-100 break-all bg-[#0F172A]/80 border border-[#EF4444]/30 rounded-lg p-3 space-y-1">
             <div>message: {error.message}</div>
             {error.details && <div className="text-red-200/80">details: {error.details}</div>}
+            {error.rawError && <div className="text-red-200/70">{error.rawError}</div>}
           </div>
           {onRetry && (
             <button

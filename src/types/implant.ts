@@ -203,6 +203,7 @@ export interface SupabaseConnectionStatus {
   error?: string;
   errorCode?: string;
   errorDetails?: string;
+  rawError?: string;
   configNote?: string;
 }
 
@@ -210,4 +211,5 @@ export interface AnatomyLoadError {
   message: string;
   code?: string;
   details?: string;
+  rawError?: string;
 }

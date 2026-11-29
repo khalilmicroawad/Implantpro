@@ -592,7 +592,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
             {!connStatus.checked ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                 <Database className="w-3.5 h-3.5" />
-                {lang === 'ar' ? 'جارٍ فحص جدول anatomy_diagrams...' : 'Testing anatomy_diagrams...'}
+                {lang === 'ar' ? 'جارٍ فحص جدول anatomy_diagrams...' : 'Querying anatomy_diagrams...'}
               </span>
             ) : connStatus.connected ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] text-xs font-semibold">
@@ -604,10 +604,13 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/50 text-[#EF4444] text-xs font-semibold">
+              <span
+                dir="ltr"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/50 text-[#EF4444] text-xs font-mono-num font-semibold max-w-full break-all"
+              >
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
-                <span className="font-mono-num">
-                  [{connStatus.errorCode || 'ERR'}] {lang === 'ar' ? 'فشل الاتصال بـ anatomy_diagrams' : 'anatomy_diagrams Query Failed'}
+                <span>
+                  {connStatus.error || connStatus.rawError || 'Unknown error'}
                 </span>
               </span>
             )}
@@ -633,29 +636,28 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
           </button>
         </div>
 
-        {/* Full Non-Truncated Supabase Error / Config Diagnostics */}
+        {/* Raw Supabase Error JSON / Config Diagnostics */}
         {connStatus.checked && !connStatus.connected && (
           <div
             dir="ltr"
             className="px-5 py-3 bg-[#450A0A]/60 border-b border-[#EF4444]/60 text-xs text-red-100 space-y-1"
           >
             <div className="font-bold text-[#EF4444] flex flex-wrap items-center gap-2">
-              <span>SELECT count(*) FROM anatomy_diagrams failed</span>
-              <span className="px-1.5 py-0.5 rounded bg-[#EF4444]/20 border border-[#EF4444]/50 font-mono-num text-[11px]">
-                code: {connStatus.errorCode || 'NONE'}
-              </span>
+              <span>supabase.from(&apos;anatomy_diagrams&apos;).select(&apos;*&apos;) failed</span>
+              {connStatus.errorCode && (
+                <span className="px-1.5 py-0.5 rounded bg-[#EF4444]/20 border border-[#EF4444]/50 font-mono-num text-[11px]">
+                  {connStatus.errorCode}
+                </span>
+              )}
             </div>
-            <div className="font-mono-num text-[11px] break-all">
-              message: {connStatus.error || 'No error message returned'}
-            </div>
-            {connStatus.errorDetails && (
-              <div className="font-mono-num text-[11px] text-red-200/80 break-all">
-                details: {connStatus.errorDetails}
+            {connStatus.rawError && (
+              <div className="font-mono-num text-[11px] break-all">
+                {connStatus.rawError}
               </div>
             )}
             {connStatus.configNote && (
               <div className="font-mono-num text-[11px] text-amber-300 break-all">
-                config: {connStatus.configNote}
+                {connStatus.configNote}
               </div>
             )}
           </div>
