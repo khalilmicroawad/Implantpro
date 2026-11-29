@@ -1,5 +1,5 @@
 export const IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/Belahda';
-export const IMAGEKIT_ANATOMY_FOLDER = 'implantium/anatomy';
+export const IMAGEKIT_ANATOMY_FOLDER = 'Implantium/Anatomy';
 
 function sanitizeSlug(rawSlug: string): string {
   let clean = rawSlug.trim();
@@ -26,7 +26,12 @@ export function buildAnatomyImageUrl(
     return trimmed;
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    const base = trimmed.split('?')[0];
+    const base = trimmed
+      .split('?')[0]
+      .replace(
+        /^https?:\/\/ik\.imagekit\.io\/belahda\/implantium\/anatomy\//i,
+        `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/`
+      );
     const tr = mode === 'thumb' ? 'tr=w-400,f-auto,q-80' : 'tr=f-auto,q-95';
     return `${base}?${tr}`;
   }
