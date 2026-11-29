@@ -6,10 +6,13 @@ import {
   Move,
   RotateCcw,
   Trophy,
+  Volume2,
+  VolumeX,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { speakAnatomyTerm, stopAnatomySpeech } from '../lib/speech';
 import type { AnatomyDiagram, AnatomyLabelPin, Lang } from '../types/implant';
 import { PureAnatomyImage } from './PureAnatomyImage';
 
@@ -45,9 +48,13 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   lang,
 }) => {
   const [isPlaying, setIsPlaying] = useState(initialMode === 'play');
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [draggingCanvas, setDraggingCanvas] = useState(false);
+
+  // Study Mode Tap-to-Pronounce Highlight State
+  const [studyHighlightedPinId, setStudyHighlightedPinId] = useState<string | null>(null);
 
   // Drag & Drop / Tap-Chip-then-Tap-Box Game State
   const [shuffledTray, setShuffledTray] = useState<AnatomyLabelPin[]>([]);
@@ -65,6 +72,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   );
   const pinchState = useRef<{ startDist: number; startZoom: number } | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+  const studyHighlightTimerRef = useRef<number | null>(null);
 
   const labels = useMemo(() => diagram?.labels ?? [], [diagram]);
 
@@ -89,13 +97,20 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     setIsPlaying(initialMode === 'play');
     setZoom(1);
     setPan({ x: 0, y: 0 });
+    setStudyHighlightedPinId(null);
     initGame(diagram.labels);
+    return () => {
+      stopAnatomySpeech();
+    };
   }, [diagram, initialMode]);
 
   useEffect(() => {
     if (!diagram) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        stopAnatomySpeech();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -103,6 +118,10 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
       if (hintTimerRef.current !== null) {
         window.clearTimeout(hintTimerRef.current);
       }
+      if (studyHighlightTimerRef.current !== null) {
+        window.clearTimeout(studyHighlightTimerRef.current);
+      }
+      stopAnatomySpeech();
     };
   }, [diagram, onClose]);
 
@@ -114,13 +133,40 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
   const remainingTrayPills = shuffledTray.filter((p) => !matchedIds[p.id]);
   const inspectedMatchedPin = labels.find((l) => l.id === inspectedMatchedId) ?? null;
+  const studyHighlightedPin = labels.find((l) => l.id === studyHighlightedPinId) ?? null;
+
+  const handleToggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        stopAnatomySpeech();
+      }
+      return next;
+    });
+  };
+
+  const handleStudyHotspotTap = (pin: AnatomyLabelPin) => {
+    setStudyHighlightedPinId(pin.id);
+    speakAnatomyTerm(pin.label_en, soundEnabled);
+
+    if (studyHighlightTimerRef.current !== null) {
+      window.clearTimeout(studyHighlightTimerRef.current);
+    }
+    studyHighlightTimerRef.current = window.setTimeout(() => {
+      setStudyHighlightedPinId((curr) => (curr === pin.id ? null : curr));
+      studyHighlightTimerRef.current = null;
+    }, 1500);
+  };
 
   const handleStartPlay = () => {
+    stopAnatomySpeech();
+    setStudyHighlightedPinId(null);
     initGame(labels);
     setIsPlaying(true);
   };
 
   const handleExitPlay = () => {
+    stopAnatomySpeech();
     setIsPlaying(false);
     initGame(labels);
   };
@@ -159,6 +205,11 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
       setDraggedPillId(null);
       setDragOverBoxId(null);
       setHintBoxId((curr) => (curr === boxId ? null : curr));
+
+      const matchedPin = labels.find((l) => l.id === boxId);
+      if (matchedPin) {
+        speakAnatomyTerm(matchedPin.label_en, soundEnabled);
+      }
     } else {
       setWrongFlashBoxId(boxId);
       setSelectedPillId(null);
@@ -172,9 +223,16 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   };
 
   const handleTrayPillTap = (pillId: string) => {
+    const tappedPill = labels.find((l) => l.id === pillId);
     if (selectedBoxId) {
+      if (tappedPill && selectedBoxId !== pillId) {
+        speakAnatomyTerm(tappedPill.label_en, soundEnabled);
+      }
       attemptMatch(pillId, selectedBoxId);
       return;
+    }
+    if (tappedPill) {
+      speakAnatomyTerm(tappedPill.label_en, soundEnabled);
     }
     setSelectedPillId((prev) => (prev === pillId ? null : pillId));
   };
@@ -182,6 +240,10 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const handleDropZoneTap = (boxId: string) => {
     if (matchedIds[boxId]) {
       setInspectedMatchedId((prev) => (prev === boxId ? null : boxId));
+      const matchedPin = labels.find((l) => l.id === boxId);
+      if (matchedPin) {
+        speakAnatomyTerm(matchedPin.label_en, soundEnabled);
+      }
       return;
     }
     if (selectedPillId) {
@@ -361,7 +423,24 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleToggleSound}
+            aria-label={soundEnabled ? 'Mute Pronunciation' : 'Enable Pronunciation'}
+            title={soundEnabled ? 'Pronunciation ON' : 'Pronunciation OFF'}
+            className={`btn-press min-h-[38px] min-w-[38px] px-2.5 flex items-center justify-center rounded-xl border text-xs font-semibold transition-colors ${
+              soundEnabled
+                ? 'bg-[#0F172A] border-[#38BDF8]/60 text-[#38BDF8]'
+                : 'bg-[#0F172A] border-[#334155] text-slate-400'
+            }`}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopAnatomySpeech();
+              onClose();
+            }}
             aria-label="Close Viewer"
             className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#0F172A] border border-[#334155] text-slate-200 hover:border-[#EF4444] hover:text-white"
           >
@@ -412,6 +491,37 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             alt={diagram.title_en}
             className="max-h-[58dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-xl select-none"
           />
+
+          {/* Study Mode Subtle Interactive Transparent Hotspots (Tap to Pronounce) */}
+          {!isPlaying &&
+            labels.map((pin) => {
+              const boxW = pin.width ?? 18;
+              const boxH = pin.height ?? 7;
+              const isHighlighted = studyHighlightedPinId === pin.id;
+              return (
+                <button
+                  key={`study-hotspot-${pin.id}`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleStudyHotspotTap(pin);
+                  }}
+                  aria-label={`Pronounce ${pin.label_en}`}
+                  title={pin.label_en}
+                  style={{
+                    left: `${pin.box_x}%`,
+                    top: `${pin.box_y}%`,
+                    width: `${boxW}%`,
+                    height: `${boxH}%`,
+                  }}
+                  className={`absolute z-20 rounded-md transition-all cursor-pointer ${
+                    isHighlighted
+                      ? 'bg-[#38BDF8]/25 border-2 border-[#38BDF8] ring-2 ring-[#38BDF8]/50'
+                      : 'bg-transparent border border-transparent hover:bg-[#38BDF8]/15 hover:border-[#38BDF8]/60'
+                  }`}
+                />
+              );
+            })}
 
           {/* Play Mode Mask Boxes — English-Only Revealed Labels */}
           {isPlaying &&
@@ -504,8 +614,15 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         {!isPlaying ? (
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div dir="ltr" className="text-center sm:text-start">
-              <div className="text-sm font-bold text-white">
-                {diagram.title_en}
+              <div className="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+                {studyHighlightedPin ? (
+                  <span className="text-[#38BDF8] inline-flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 shrink-0" />
+                    <span>{studyHighlightedPin.label_en}</span>
+                  </span>
+                ) : (
+                  <span>{diagram.title_en}</span>
+                )}
               </div>
               <div className="text-xs text-slate-400 font-mono-num mt-0.5">
                 {totalLabels} Labels
