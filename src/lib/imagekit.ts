@@ -45,7 +45,7 @@ export function buildAnatomyImageUrl(
   }
 
   const tr = mode === 'thumb' ? 'tr=w-400,f-auto,q-80' : 'tr=f-auto,q-95';
-  return `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/${cleanSlug}?${tr}`;
+  return `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/${encodeURIComponent(cleanSlug)}?${tr}`;
 }
 
 export function getAnatomyImageCandidates(
@@ -54,19 +54,41 @@ export function getAnatomyImageCandidates(
 ): string[] {
   const trimmed = slug.trim();
   if (!trimmed) return [];
-  if (trimmed.startsWith('/src/') || trimmed.startsWith('data:') || trimmed.startsWith('http')) {
+  if (trimmed.startsWith('/src/') || trimmed.startsWith('data:')) {
+    return [trimmed];
+  }
+  const isExternalNonImageKit =
+    (trimmed.startsWith('http://') || trimmed.startsWith('https://')) &&
+    !/^https?:\/\/ik\.imagekit\.io\/belahda\/implantium\/anatomy\//i.test(trimmed);
+
+  if (isExternalNonImageKit) {
     return [buildAnatomyImageUrl(trimmed, mode)];
   }
+
   const clean = sanitizeSlug(trimmed);
-  const hasExt = /\.(webp|png|jpe?g|svg|avif)$/i.test(clean);
-  if (hasExt) {
-    return [buildAnatomyImageUrl(clean, mode)];
-  }
-  // Extensionless slug: try direct ImageKit resolution first, then .webp, then .png, then .jpg
-  return [
-    buildAnatomyImageUrl(clean, mode),
-    buildAnatomyImageUrl(clean, mode, 'webp'),
-    buildAnatomyImageUrl(clean, mode, 'png'),
-    buildAnatomyImageUrl(clean, mode, 'jpg'),
+  if (!clean) return [];
+
+  const variants = [
+    clean,
+    clean.replace(/_/g, ' '),
+    clean.replace(/_/g, '-'),
   ];
+
+  const hasExt = /\.(webp|png|jpe?g|svg|avif)$/i.test(clean);
+  const extensions: Array<string | undefined> = hasExt ? [undefined] : [undefined, 'webp', 'png', 'jpg'];
+
+  const urls: string[] = [];
+  const seen = new Set<string>();
+
+  for (const variant of variants) {
+    for (const ext of extensions) {
+      const url = buildAnatomyImageUrl(variant, mode, ext);
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        urls.push(url);
+      }
+    }
+  }
+
+  return urls;
 }

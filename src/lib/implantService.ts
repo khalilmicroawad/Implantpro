@@ -1,5 +1,5 @@
 import { supabase, supabaseConfig } from './supabase';
-import { buildAnatomyImageUrl } from './imagekit';
+import { getAnatomyImageCandidates } from './imagekit';
 import {
   CLINICAL_ASSETS,
   SEED_CASES,
@@ -820,6 +820,30 @@ function normalizeAnatomyLabelPin(raw: unknown, idx: number): AnatomyLabelPin {
   };
 }
 
+function normalizeSlugKey(slug: string): string {
+  return slug
+    .trim()
+    .replace(/^.*\//, '')
+    .split('?')[0]
+    .replace(/\.(webp|png|jpe?g|svg|avif)$/i, '')
+    .toLowerCase();
+}
+
+function mergeWithStandard20Diagrams(remoteDiagrams: AnatomyDiagram[]): AnatomyDiagram[] {
+  const seenKeys = new Set(remoteDiagrams.map((d) => normalizeSlugKey(d.slug)));
+  const merged = [...remoteDiagrams];
+
+  for (const fallbackItem of buildLocal20AnatomyDiagrams()) {
+    const key = normalizeSlugKey(fallbackItem.slug);
+    if (!seenKeys.has(key)) {
+      merged.push(fallbackItem);
+      seenKeys.add(key);
+    }
+  }
+
+  return merged.sort((a, b) => a.order_index - b.order_index);
+}
+
 export async function fetchAnatomyDiagrams(): Promise<{
   diagrams: AnatomyDiagram[];
   fromSupabase: boolean;
@@ -858,7 +882,9 @@ export async function fetchAnatomyDiagrams(): Promise<{
       };
     });
 
-    return { diagrams: mapped, fromSupabase: true, localMode: false };
+    const complete20 = mergeWithStandard20Diagrams(mapped);
+
+    return { diagrams: complete20, fromSupabase: true, localMode: false };
   } catch {
     // Zero-crash guarantee: automatically fall back to all 20 built-in ImageKit diagrams
     return {
@@ -964,7 +990,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Frontal_skull.jpg',
     category: 'bones',
-    title_ar: 'الجمجمة الأمامية',
+    title_ar: 'الجمجمة - المنظر الأمامي',
     title_en: 'Frontal Skull',
     order_index: 1,
     labels: [
@@ -977,7 +1003,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_skull.jpg',
     category: 'bones',
-    title_ar: 'الجمجمة الجانبية',
+    title_ar: 'الجمجمة - المنظر الجانبي',
     title_en: 'Lateral Skull',
     order_index: 2,
     labels: [
@@ -990,7 +1016,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Inferior_skull.jpg',
     category: 'bones',
-    title_ar: 'قاعدة الجمجمة السفلية',
+    title_ar: 'قاعدة الجمجمة - المنظر السفلي',
     title_en: 'Inferior Skull',
     order_index: 3,
     labels: [
@@ -1016,7 +1042,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Skull_arteries.jpg',
     category: 'nerves_vessels',
-    title_ar: 'شرايين الجمجمة والرأس',
+    title_ar: 'شرايين الجمجمة والوجه',
     title_en: 'Skull Arteries',
     order_index: 5,
     labels: [
@@ -1042,7 +1068,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Paranasal_sinuses.jpg',
     category: 'bones',
-    title_ar: 'الجيوب جانب الأنفية',
+    title_ar: 'الجيوب المجاورة للأنف',
     title_en: 'Paranasal Sinuses',
     order_index: 7,
     labels: [
@@ -1055,7 +1081,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Leteral_muscles_layer_1.jpg',
     category: 'muscles',
-    title_ar: 'عضلات الرأس الجانبية (طبقة 1)',
+    title_ar: 'عضلات الوجه الجانبية - الطبقة 1',
     title_en: 'Lateral Muscles Layer 1',
     order_index: 8,
     labels: [
@@ -1068,7 +1094,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_muscles_layer_2.jpg',
     category: 'muscles',
-    title_ar: 'عضلات الرأس الجانبية (طبقة 2)',
+    title_ar: 'عضلات الوجه الجانبية - الطبقة 2',
     title_en: 'Lateral Muscles Layer 2',
     order_index: 9,
     labels: [
@@ -1081,7 +1107,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_muscles_layer_3.jpg',
     category: 'muscles',
-    title_ar: 'عضلات الرأس الجانبية (طبقة 3)',
+    title_ar: 'عضلات الوجه الجانبية - الطبقة 3',
     title_en: 'Lateral Muscles Layer 3',
     order_index: 10,
     labels: [
@@ -1094,7 +1120,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_muscles_layer_4.jpg',
     category: 'muscles',
-    title_ar: 'عضلات الرأس الجانبية (طبقة 4)',
+    title_ar: 'عضلات الوجه الجانبية - الطبقة 4',
     title_en: 'Lateral Muscles Layer 4',
     order_index: 11,
     labels: [
@@ -1107,7 +1133,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_muscles_layer_5.jpg',
     category: 'muscles',
-    title_ar: 'عضلات الرأس الجانبية (طبقة 5)',
+    title_ar: 'عضلات الوجه الجانبية - الطبقة 5',
     title_en: 'Lateral Muscles Layer 5',
     order_index: 12,
     labels: [
@@ -1120,7 +1146,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Mouth.jpg',
     category: 'teeth_tongue',
-    title_ar: 'تجويف الفم',
+    title_ar: 'تجويف الفم - المنظر الأمامي',
     title_en: 'Mouth',
     order_index: 13,
     labels: [
@@ -1133,7 +1159,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Lateral_mouth.jpg',
     category: 'teeth_tongue',
-    title_ar: 'المقطع الجانبي للفم',
+    title_ar: 'تجويف الفم - المقطع الجانبي',
     title_en: 'Lateral Mouth',
     order_index: 14,
     labels: [
@@ -1159,7 +1185,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Marginal_Gingiva.jpg',
     category: 'teeth_tongue',
-    title_ar: 'اللثة الحفافية',
+    title_ar: 'اللثة الحافية والأنسجة الداعمة',
     title_en: 'Marginal Gingiva',
     order_index: 16,
     labels: [
@@ -1172,7 +1198,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Tooth.jpg',
     category: 'teeth_tongue',
-    title_ar: 'التشريح المقطعي للسن',
+    title_ar: 'التشريح الداخلي للسن',
     title_en: 'Tooth',
     order_index: 17,
     labels: [
@@ -1185,7 +1211,7 @@ export const STANDARD_20_ANATOMY_DIAGRAMS: Array<{
   {
     slug: 'Teeth.jpg',
     category: 'teeth_tongue',
-    title_ar: 'الأسنان والقوس السنية',
+    title_ar: 'الأسنان وتشريح الجذور',
     title_en: 'Teeth',
     order_index: 18,
     labels: [
@@ -1298,9 +1324,16 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
     } else {
       let rows = initialRes.data ?? [];
 
-      // Automatically seed/upsert the 20 standard slugs if the table is empty
-      if (rows.length === 0) {
-        const seedPayload = STANDARD_20_ANATOMY_DIAGRAMS.map((item) => ({
+      // Automatically seed/upsert any missing slugs out of the 20 standard diagrams
+      const existingKeys = new Set(
+        rows.map((r) => normalizeSlugKey(String((r as Record<string, unknown>).slug ?? '')))
+      );
+      const missingItems = STANDARD_20_ANATOMY_DIAGRAMS.filter(
+        (item) => !existingKeys.has(normalizeSlugKey(item.slug))
+      );
+
+      if (missingItems.length > 0) {
+        const seedPayload = missingItems.map((item) => ({
           slug: item.slug,
           category: item.category,
           title_ar: item.title_ar,
@@ -1321,36 +1354,35 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
             .select();
         }
 
-        if (upsertRes.error) {
-          localMode = true;
-          mapped = buildLocal20AnatomyDiagrams();
-        } else {
+        if (!upsertRes.error) {
           seeded = true;
           const refetchRes = await supabase
             .from('anatomy_diagrams')
             .select('*')
             .order('order_index', { ascending: true });
 
-          rows = refetchRes.error ? (upsertRes.data ?? []) : (refetchRes.data ?? []);
+          if (!refetchRes.error && refetchRes.data) {
+            rows = refetchRes.data;
+          }
         }
       }
 
-      if (!localMode) {
-        mapped = rows.map((raw, idx) => {
-          const r = raw as Record<string, unknown>;
-          const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
-          return {
-            id: String(r.id ?? `anat-sb-${idx}`),
-            slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
-            category: normalizePureAnatomyCategory(r.category),
-            title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
-            title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
-            order_index: Number(r.order_index ?? idx + 1),
-            labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
-            source: 'supabase',
-          };
-        });
-      }
+      const remoteMapped = rows.map((raw, idx) => {
+        const r = raw as Record<string, unknown>;
+        const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
+        return {
+          id: String(r.id ?? `anat-sb-${idx}`),
+          slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+          category: normalizePureAnatomyCategory(r.category),
+          title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
+          title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
+          order_index: Number(r.order_index ?? idx + 1),
+          labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
+          source: 'supabase' as const,
+        };
+      });
+
+      mapped = mergeWithStandard20Diagrams(remoteMapped);
     }
   } catch {
     // Graceful zero-crash fallback when Supabase fails to fetch
@@ -1358,12 +1390,17 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
     mapped = buildLocal20AnatomyDiagrams();
   }
 
-  // Verify ImageKit URLs concurrently
+  // Verify ImageKit URLs concurrently (including space/hyphen fallbacks)
   const verificationResults = await Promise.all(
     mapped.map(async (diag) => {
-      const url = buildAnatomyImageUrl(diag.slug, 'thumb');
-      const ok = await verifyImageUrlInBrowser(url);
-      return { url, ok };
+      const candidates = getAnatomyImageCandidates(diag.slug, 'thumb');
+      for (const candidateUrl of candidates) {
+        const ok = await verifyImageUrlInBrowser(candidateUrl);
+        if (ok) {
+          return { url: candidateUrl, ok: true };
+        }
+      }
+      return { url: candidates[0] ?? diag.slug, ok: false };
     })
   );
 

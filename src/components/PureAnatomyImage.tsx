@@ -32,17 +32,23 @@ export const PureAnatomyImage: React.FC<PureAnatomyImageProps> = ({
     const failedUrl = candidates[0] || slug;
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#0B1120] text-slate-400 p-4 text-center gap-1.5 ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#0B1120] text-slate-400 p-3 text-center gap-1.5 ${className}`}
       >
-        <ImageOff className="w-7 h-7 text-[#EF4444]/80" />
+        <ImageOff className="w-6 h-6 text-[#EF4444]/85 shrink-0" />
         <span className="text-[11px] font-semibold text-red-300">
-          Image Load Failed
+          فشل تحميل الصورة · Image Failed
         </span>
         <span
           dir="ltr"
-          className="text-[10px] font-mono-num text-slate-400 break-all max-w-full"
+          className="px-2 py-0.5 rounded bg-[#1E293B] border border-[#334155] text-[11px] font-mono-num font-bold text-amber-300 break-all max-w-full"
         >
-          {failedUrl || 'Empty slug'}
+          {slug || 'Empty slug'}
+        </span>
+        <span
+          dir="ltr"
+          className="text-[9px] font-mono-num text-slate-500 break-all max-w-full line-clamp-2"
+        >
+          {failedUrl}
         </span>
       </div>
     );
