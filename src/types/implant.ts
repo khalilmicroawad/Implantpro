@@ -2,6 +2,8 @@ export type Lang = 'ar' | 'en';
 
 export type TabId = 'roadmap' | 'atlas' | 'simulator' | 'checklists';
 
+export type AnatomySystem = 'bones' | 'muscles' | 'neurovascular';
+
 export interface LocalizedText {
   ar: string;
   en: string;
@@ -36,6 +38,9 @@ export interface ImplantFlashcard {
   id: string;
   lesson_id?: string;
   category: 'anatomy' | 'instruments';
+  anatomy_system?: AnatomySystem;
+  imageUrl?: string;
+  hotspots?: LessonHotspot[];
   title: LocalizedText;
   subtitle: LocalizedText;
   diameter: string;
@@ -43,7 +48,18 @@ export interface ImplantFlashcard {
   torque: string;
   irrigation: LocalizedText;
   clinicalUsage: LocalizedText;
-  iconType: 'pilot' | 'twist' | 'countersink' | 'gauge' | 'wrench' | 'tap' | 'nerve' | 'sinus' | 'bone' | 'vessel';
+  iconType:
+    | 'pilot'
+    | 'twist'
+    | 'countersink'
+    | 'gauge'
+    | 'wrench'
+    | 'tap'
+    | 'nerve'
+    | 'sinus'
+    | 'bone'
+    | 'vessel'
+    | 'muscle';
 }
 
 export interface LessonQuiz {

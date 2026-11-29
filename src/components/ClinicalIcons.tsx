@@ -89,6 +89,20 @@ export const ClinicalIcon: React.FC<ClinicalIconProps> = ({ type, className = 'w
           <circle cx="24" cy="24" r="16" stroke="#334155" strokeWidth="1.5" strokeDasharray="4 4" />
         </svg>
       );
+    case 'muscle':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path
+            d="M8 26C12 16 20 13 28 16C34 18 39 22 41 28C35 33 27 35 19 33C13 31 10 29 8 26Z"
+            fill="#881337"
+            fillOpacity="0.45"
+            stroke="#FB7185"
+            strokeWidth="2.2"
+          />
+          <path d="M13 24C19 21 27 21 35 25" stroke="#FDA4AF" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M15 28C21 26 28 26 34 29" stroke="#FDA4AF" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
     case 'bone':
     default:
       return (

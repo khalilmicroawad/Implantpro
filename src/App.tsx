@@ -30,6 +30,7 @@ import type {
 import { AdminBuilderModal } from './components/AdminBuilderModal';
 import { CaseSimulatorView } from './components/CaseSimulatorView';
 import { ChecklistsView } from './components/ChecklistsView';
+import { GlobalSearchBar } from './components/GlobalSearchBar';
 import { LessonViewer } from './components/LessonViewer';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
 import { RoadmapView } from './components/RoadmapView';
@@ -52,6 +53,11 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabId>('roadmap');
   const [selectedLesson, setSelectedLesson] = useState<ImplantLesson | null>(null);
+  const [focusedFlashcardId, setFocusedFlashcardId] = useState<string | null>(null);
+  const [focusedChecklist, setFocusedChecklist] = useState<{
+    phase: 'preop' | 'intraop' | 'postop';
+    itemId: string;
+  } | null>(null);
   const [showAdminModal, setShowAdminModal] = useState(false);
 
   // Domain Data State (Hydrated from Supabase with automatic seed fallback)
@@ -168,6 +174,8 @@ export default function App() {
 
   const handleTabSwitch = (tab: TabId) => {
     setSelectedLesson(null);
+    setFocusedFlashcardId(null);
+    setFocusedChecklist(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -204,6 +212,28 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
+            <GlobalSearchBar
+              levels={levels}
+              flashcards={flashcards}
+              checklists={checklists}
+              lang={lang}
+              onSelectLesson={(lesson) => {
+                setSelectedLesson(lesson);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              onSelectFlashcard={(cardId) => {
+                setSelectedLesson(null);
+                setFocusedFlashcardId(cardId);
+                setActiveTab('atlas');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              onSelectChecklistItem={(phase, itemId) => {
+                setSelectedLesson(null);
+                setFocusedChecklist({ phase, itemId });
+                setActiveTab('checklists');
+              }}
+            />
+
             <PWAInstallButton lang={lang} />
 
             <button
@@ -249,7 +279,12 @@ export default function App() {
             lang={lang}
           />
         ) : activeTab === 'atlas' ? (
-          <VisualAtlasView flashcards={flashcards} lang={lang} />
+          <VisualAtlasView
+            flashcards={flashcards}
+            lang={lang}
+            focusedFlashcardId={focusedFlashcardId}
+            onClearFocusedFlashcard={() => setFocusedFlashcardId(null)}
+          />
         ) : activeTab === 'simulator' ? (
           <CaseSimulatorView
             cases={cases}
@@ -265,6 +300,8 @@ export default function App() {
             onToggleItem={handleToggleChecklistItem}
             onResetChecklist={handleResetChecklist}
             lang={lang}
+            focusedPhase={focusedChecklist?.phase ?? null}
+            focusedItemId={focusedChecklist?.itemId ?? null}
           />
         )}
       </main>

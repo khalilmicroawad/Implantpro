@@ -11,6 +11,7 @@ import {
 import { fetchLessonDetails } from '../lib/implantService';
 import type { ImplantLesson, Lang } from '../types/implant';
 import { pickText } from '../types/implant';
+import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
 import { FlipFlashcardsDeck } from './FlipFlashcardsDeck';
 import { HotspotExplorer } from './HotspotExplorer';
@@ -127,8 +128,15 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         />
       </div>
 
-      {/* 4. 3D Flip Flashcards */}
-      <FlipFlashcardsDeck cards={lesson.flashcards} lang={lang} />
+      {/* 4. Organized Surgical Anatomy Gallery (Bones, Muscles, Vessels & Nerves) + Instrument Flashcards */}
+      <AnatomyGallerySection
+        cards={lesson.flashcards.filter((c) => c.category === 'anatomy')}
+        lang={lang}
+      />
+      <FlipFlashcardsDeck
+        cards={lesson.flashcards.filter((c) => c.category !== 'anatomy')}
+        lang={lang}
+      />
 
       {/* 5. Clinical Pearls & Critical Red Flag Warning */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CLINICAL_ASSETS } from '../data/seedData';
 import type { Lang, LessonHotspot } from '../types/implant';
 import { pickText } from '../types/implant';
+import { AnatomyInspectorModal } from './AnatomyInspectorModal';
 
 interface HotspotExplorerProps {
   imageUrl: string;
@@ -17,6 +18,7 @@ export const HotspotExplorer: React.FC<HotspotExplorerProps> = ({
 }) => {
   const [selectedId, setSelectedId] = useState<string | null>(hotspots[0]?.id ?? null);
   const [zoom, setZoom] = useState<1 | 1.5 | 2.2>(1);
+  const [fullScreenOpen, setFullScreenOpen] = useState(false);
 
   const selectedHotspot = hotspots.find((h) => h.id === selectedId) ?? null;
 
@@ -52,8 +54,8 @@ export const HotspotExplorer: React.FC<HotspotExplorerProps> = ({
   return (
     <div className="bg-[#1E293B] border border-[#334155] rounded-xl overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#334155]">
-        <div>
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#334155]">
+        <div className="min-w-0">
           <h4 className="text-sm font-semibold text-white">
             {lang === 'ar' ? 'مستكشف المعالم التشريحية والتصوير المقطعي (CBCT)' : 'Interactive CBCT & Anatomy Hotspot Explorer'}
           </h4>
@@ -61,14 +63,25 @@ export const HotspotExplorer: React.FC<HotspotExplorerProps> = ({
             {lang === 'ar' ? 'انقر على الدبابيس المرقمة لعرض القياسات المليمترية' : 'Tap numbered pins to inspect anatomical notes and safety margins'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={cycleZoom}
-          className="btn-press min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-medium text-slate-200 hover:border-[#38BDF8] whitespace-nowrap shrink-0"
-        >
-          {zoom === 1 ? <ZoomIn className="w-4 h-4 text-[#38BDF8]" /> : <ZoomOut className="w-4 h-4 text-[#38BDF8]" />}
-          <span className="font-mono-num">{zoom}x</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={cycleZoom}
+            className="btn-press min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-medium text-slate-200 hover:border-[#38BDF8] whitespace-nowrap"
+          >
+            {zoom === 1 ? <ZoomIn className="w-4 h-4 text-[#38BDF8]" /> : <ZoomOut className="w-4 h-4 text-[#38BDF8]" />}
+            <span className="font-mono-num">{zoom}x</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFullScreenOpen(true)}
+            aria-label={lang === 'ar' ? 'عرض بملء الشاشة مع التحريك والتكبير' : 'Full-Screen Pan & Zoom'}
+            className="btn-press min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-medium text-[#38BDF8] hover:border-[#38BDF8] whitespace-nowrap"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{lang === 'ar' ? 'ملء الشاشة' : 'Expand'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Interactive Image Canvas */}
@@ -151,6 +164,18 @@ export const HotspotExplorer: React.FC<HotspotExplorerProps> = ({
             : 'Select any numbered landmark pin above to view clinical specifications.'}
         </div>
       )}
+
+      <AnatomyInspectorModal
+        open={fullScreenOpen}
+        onClose={() => setFullScreenOpen(false)}
+        title={{
+          ar: 'مستكشف المعالم التشريحية والتصوير المقطعي (CBCT)',
+          en: 'CBCT & Surgical Anatomy High-Res Inspector',
+        }}
+        imageUrl={imageUrl || CLINICAL_ASSETS.cbctMandible}
+        hotspots={hotspots}
+        lang={lang}
+      />
     </div>
   );
 };

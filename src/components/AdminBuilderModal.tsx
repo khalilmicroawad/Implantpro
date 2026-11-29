@@ -13,11 +13,13 @@ import {
 import { CLINICAL_ASSETS } from '../data/seedData';
 import {
   deleteLessonFromSupabase,
+  insertAnatomyCardInSupabase,
   insertClinicalCaseInSupabase,
   insertLessonWithChildren,
   testSupabaseConnection,
 } from '../lib/implantService';
 import type {
+  AnatomySystem,
   ImplantLevel,
   Lang,
   LocalizedText,
@@ -55,7 +57,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     levelCount: 0,
   });
 
-  const [activeTab, setActiveTab] = useState<'lesson' | 'manage' | 'case'>('lesson');
+  const [activeTab, setActiveTab] = useState<'lesson' | 'anatomy' | 'manage' | 'case'>('lesson');
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -79,6 +81,32 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   const [hsNoteAr, setHsNoteAr] = useState('');
   const [hsSeverity, setHsSeverity] = useState<'safe' | 'caution' | 'critical'>('caution');
   const [hotspots, setHotspots] = useState<
+    Array<{
+      x_percent: number;
+      y_percent: number;
+      title: LocalizedText;
+      measurement: string;
+      note: LocalizedText;
+      severity: 'safe' | 'caution' | 'critical';
+    }>
+  >([]);
+
+  // Add Anatomy Card Form State
+  const [anatSystem, setAnatSystem] = useState<AnatomySystem>('bones');
+  const [anatIconType, setAnatIconType] = useState<'bone' | 'muscle' | 'nerve' | 'vessel' | 'sinus'>('bone');
+  const [anatTitleAr, setAnatTitleAr] = useState('');
+  const [anatTitleEn, setAnatTitleEn] = useState('');
+  const [anatSubtitleAr, setAnatSubtitleAr] = useState('');
+  const [anatMetric, setAnatMetric] = useState('Safety ≥ 2.0 mm');
+  const [anatSafetyRule, setAnatSafetyRule] = useState('');
+  const [anatClinicalUsage, setAnatClinicalUsage] = useState('');
+  const [anatImageUrl, setAnatImageUrl] = useState(CLINICAL_ASSETS.cbctMandible);
+  const [anatPendingCoords, setAnatPendingCoords] = useState<{ x: number; y: number } | null>(null);
+  const [anatHsTitle, setAnatHsTitle] = useState('');
+  const [anatHsMeasure, setAnatHsMeasure] = useState('≥ 2.0 mm');
+  const [anatHsNote, setAnatHsNote] = useState('');
+  const [anatHsSeverity, setAnatHsSeverity] = useState<'safe' | 'caution' | 'critical'>('caution');
+  const [anatHotspots, setAnatHotspots] = useState<
     Array<{
       x_percent: number;
       y_percent: number;
@@ -298,6 +326,72 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     }
   };
 
+  const handleAnatImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    setAnatPendingCoords({ x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)) });
+  };
+
+  const handleAddAnatHotspot = () => {
+    if (!anatPendingCoords || !anatHsTitle.trim()) return;
+    setAnatHotspots((prev) => [
+      ...prev,
+      {
+        x_percent: anatPendingCoords.x,
+        y_percent: anatPendingCoords.y,
+        title: { ar: anatHsTitle.trim(), en: anatHsTitle.trim() },
+        measurement: anatHsMeasure.trim() || 'Clinical Spec',
+        note: { ar: anatHsNote.trim() || anatHsTitle.trim(), en: anatHsNote.trim() || anatHsTitle.trim() },
+        severity: anatHsSeverity,
+      },
+    ]);
+    setAnatPendingCoords(null);
+    setAnatHsTitle('');
+    setAnatHsNote('');
+  };
+
+  const handleSaveAnatomyCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!anatTitleAr.trim() && !anatTitleEn.trim()) return;
+    setSubmitting(true);
+    setStatusMessage(null);
+    const res = await insertAnatomyCardInSupabase({
+      anatomySystem: anatSystem,
+      titleAr: anatTitleAr.trim() || anatTitleEn.trim(),
+      titleEn: anatTitleEn.trim() || anatTitleAr.trim(),
+      subtitleAr: anatSubtitleAr.trim() || anatTitleAr.trim(),
+      subtitleEn: anatSubtitleAr.trim() || anatTitleEn.trim() || anatTitleAr.trim(),
+      safetyMetric: anatMetric.trim() || 'Clinical Spec',
+      irrigationAr: anatSafetyRule.trim() || anatClinicalUsage.trim(),
+      clinicalUsageAr: anatClinicalUsage.trim() || anatSubtitleAr.trim(),
+      clinicalUsageEn: anatClinicalUsage.trim() || anatSubtitleAr.trim(),
+      iconType: anatIconType,
+      imageUrl: anatImageUrl.trim() || CLINICAL_ASSETS.cbctMandible,
+      hotspots: anatHotspots,
+    });
+    setSubmitting(false);
+    if (res.success) {
+      setStatusMessage({
+        type: 'ok',
+        text:
+          lang === 'ar'
+            ? `تم حفظ البطاقة التشريحية في قسم (${anatSystem}) في Supabase وتحديث الأطلس.`
+            : `Anatomy card categorized under (${anatSystem}) and saved to Supabase.`,
+      });
+      setAnatTitleAr('');
+      setAnatTitleEn('');
+      setAnatSubtitleAr('');
+      setAnatSafetyRule('');
+      setAnatClinicalUsage('');
+      setAnatHotspots([]);
+      await onRefreshData();
+    } else {
+      setStatusMessage({ type: 'err', text: res.error || 'Anatomy card insert failed' });
+    }
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(levels, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -416,9 +510,10 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: 'lesson', ar: 'إضافة درس جديد', en: 'Add Lesson' },
-                      { id: 'manage', ar: 'إدارة وحذف الدروس', en: 'Manage / Delete' },
-                      { id: 'case', ar: 'إضافة حالة محاكاة', en: 'Add Clinical Case' },
+                      { id: 'lesson', ar: 'إضافة درس', en: 'Add Lesson' },
+                      { id: 'anatomy', ar: 'بطاقة تشريحية', en: 'Add Anatomy Card' },
+                      { id: 'manage', ar: 'إدارة الدروس', en: 'Manage Lessons' },
+                      { id: 'case', ar: 'حالة محاكاة', en: 'Add Clinical Case' },
                     ] as const
                   ).map((t) => (
                     <button
@@ -767,7 +862,229 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 </form>
               )}
 
-              {/* Tab 2: Manage & Delete Lessons */}
+              {/* Tab 2: Add Anatomy Image Card (Categorized by anatomy_system) */}
+              {activeTab === 'anatomy' && (
+                <form onSubmit={handleSaveAnatomyCard} className="space-y-4 text-xs sm:text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        {lang === 'ar' ? 'التصنيف التشريحي (anatomy_system)' : 'Anatomical System (anatomy_system)'}
+                      </label>
+                      <select
+                        value={anatSystem}
+                        onChange={(e) => {
+                          const sys = e.target.value as AnatomySystem;
+                          setAnatSystem(sys);
+                          setAnatIconType(
+                            sys === 'muscles' ? 'muscle' : sys === 'neurovascular' ? 'nerve' : 'bone'
+                          );
+                        }}
+                        className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                      >
+                        <option value="bones">🦴 العظام (Bones)</option>
+                        <option value="muscles">💪 العضلات (Muscles)</option>
+                        <option value="neurovascular">🩸 الأوعية الدموية والأعصاب (Vessels &amp; Nerves)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        {lang === 'ar' ? 'الأيقونة السريرية' : 'Card Vector Icon'}
+                      </label>
+                      <select
+                        value={anatIconType}
+                        onChange={(e) =>
+                          setAnatIconType(
+                            e.target.value as 'bone' | 'muscle' | 'nerve' | 'vessel' | 'sinus'
+                          )
+                        }
+                        className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                      >
+                        <option value="bone">Bone / Osteology</option>
+                        <option value="sinus">Maxillary Sinus</option>
+                        <option value="muscle">Muscle / Myology</option>
+                        <option value="nerve">Nerve Bundle</option>
+                        <option value="vessel">Artery / Vessel</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        {lang === 'ar' ? 'المقياس / هامش الأمان' : 'Safety Metric / Spec'}
+                      </label>
+                      <input
+                        type="text"
+                        value={anatMetric}
+                        onChange={(e) => setAnatMetric(e.target.value)}
+                        placeholder="≥ 2.0 mm / D1–D2"
+                        className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 font-mono-num text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        {lang === 'ar' ? 'اسم المعلم التشريحي (عربي)' : 'Structure Name (Arabic)'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={anatTitleAr}
+                        onChange={(e) => setAnatTitleAr(e.target.value)}
+                        placeholder="مثال: الشريان الحنكي الكبير"
+                        className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        {lang === 'ar' ? 'اسم المعلم التشريحي (English)' : 'Structure Name (English)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={anatTitleEn}
+                        onChange={(e) => setAnatTitleEn(e.target.value)}
+                        placeholder="Greater Palatine Artery"
+                        className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={anatSubtitleAr}
+                    onChange={(e) => setAnatSubtitleAr(e.target.value)}
+                    placeholder={lang === 'ar' ? 'الوصف المختصر للبطاقة' : 'Short Clinical Subtitle'}
+                    className="w-full min-h-[42px] bg-[#0F172A] border border-[#334155] rounded-lg px-3 text-white"
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <textarea
+                      rows={2}
+                      value={anatSafetyRule}
+                      onChange={(e) => setAnatSafetyRule(e.target.value)}
+                      placeholder={lang === 'ar' ? 'قاعدة الأمان الجراحي' : 'Surgical Safety Rule'}
+                      className="w-full bg-[#0F172A] border border-[#334155] rounded-lg p-2.5 text-xs text-white"
+                    />
+                    <textarea
+                      rows={2}
+                      value={anatClinicalUsage}
+                      onChange={(e) => setAnatClinicalUsage(e.target.value)}
+                      placeholder={lang === 'ar' ? 'التطبيق السريري في الزراعة' : 'Clinical Implant Application'}
+                      className="w-full bg-[#0F172A] border border-[#334155] rounded-lg p-2.5 text-xs text-white"
+                    />
+                  </div>
+
+                  {/* ImageKit URL + Hotspot Placer */}
+                  <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-semibold text-white">
+                        {lang === 'ar'
+                          ? 'رابط صورة ImageKit وتحديد النقاط التفاعلية (Hotspots)'
+                          : 'ImageKit Diagram URL & Interactive Pin Placer'}
+                      </div>
+                      <span className="text-[11px] font-mono-num text-[#38BDF8]">
+                        {anatHotspots.length} {lang === 'ar' ? 'نقاط' : 'pins'}
+                      </span>
+                    </div>
+
+                    <input
+                      type="url"
+                      value={anatImageUrl}
+                      onChange={(e) => setAnatImageUrl(e.target.value)}
+                      placeholder="https://ik.imagekit.io/..."
+                      className="w-full min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-slate-200"
+                    />
+
+                    <div
+                      onClick={handleAnatImageClick}
+                      className="relative w-full max-w-md mx-auto rounded-lg overflow-hidden border border-[#334155] cursor-crosshair"
+                    >
+                      <img
+                        src={anatImageUrl || CLINICAL_ASSETS.cbctMandible}
+                        alt="Anatomy Diagram Preview"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-auto block select-none"
+                      />
+                      {anatHotspots.map((h, i) => (
+                        <div
+                          key={i}
+                          style={{ left: `${h.x_percent}%`, top: `${h.y_percent}%` }}
+                          className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#10B981] text-[#0F172A] text-[11px] font-bold flex items-center justify-center border border-white"
+                        >
+                          {i + 1}
+                        </div>
+                      ))}
+                      {anatPendingCoords && (
+                        <div
+                          style={{ left: `${anatPendingCoords.x}%`, top: `${anatPendingCoords.y}%` }}
+                          className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#38BDF8] text-[#0F172A] text-xs font-bold flex items-center justify-center border-2 border-white"
+                        >
+                          +
+                        </div>
+                      )}
+                    </div>
+
+                    {anatPendingCoords && (
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-[#334155]">
+                        <input
+                          type="text"
+                          value={anatHsTitle}
+                          onChange={(e) => setAnatHsTitle(e.target.value)}
+                          placeholder={`Pin Label (${anatPendingCoords.x}%, ${anatPendingCoords.y}%)`}
+                          className="sm:col-span-2 min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                        />
+                        <input
+                          type="text"
+                          value={anatHsMeasure}
+                          onChange={(e) => setAnatHsMeasure(e.target.value)}
+                          placeholder="≥ 2.0 mm"
+                          className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs font-mono-num text-white"
+                        />
+                        <select
+                          value={anatHsSeverity}
+                          onChange={(e) => setAnatHsSeverity(e.target.value as 'safe' | 'caution' | 'critical')}
+                          className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-2 text-xs text-white"
+                        >
+                          <option value="safe">Safe</option>
+                          <option value="caution">Caution</option>
+                          <option value="critical">Critical</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={anatHsNote}
+                          onChange={(e) => setAnatHsNote(e.target.value)}
+                          placeholder={lang === 'ar' ? 'الملاحظة التشريحية' : 'Anatomical Note'}
+                          className="sm:col-span-3 min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddAnatHotspot}
+                          className="btn-press min-h-[38px] rounded-lg bg-[#10B981] text-[#0F172A] font-bold text-xs"
+                        >
+                          {lang === 'ar' ? 'تثبيت الدبوس' : 'Attach Pin'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-press w-full min-h-[46px] rounded-xl bg-[#38BDF8] text-[#0F172A] font-bold text-sm hover:bg-[#7DD3FC] disabled:opacity-60"
+                  >
+                    {submitting
+                      ? lang === 'ar'
+                        ? 'جارٍ الحفظ في Supabase...'
+                        : 'Saving to Supabase...'
+                      : lang === 'ar'
+                        ? 'حفظ البطاقة التشريحية في Supabase'
+                        : 'Save Anatomy Card to Supabase'}
+                  </button>
+                </form>
+              )}
+
+              {/* Tab 3: Manage & Delete Lessons */}
               {activeTab === 'manage' && (
                 <div className="space-y-3">
                   {levels.map((lvl) => (

@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Layers } from 'lucide-react';
 import type { ImplantFlashcard, Lang, LocalizedText } from '../types/implant';
 import { pickText } from '../types/implant';
+import { AnatomyGallerySection } from './AnatomyGallerySection';
 import { FlipFlashcardsDeck } from './FlipFlashcardsDeck';
 
 interface VisualAtlasViewProps {
   flashcards: ImplantFlashcard[];
   lang: Lang;
+  focusedFlashcardId?: string | null;
+  onClearFocusedFlashcard?: () => void;
 }
 
 interface JawStructureInfo {
@@ -60,8 +63,13 @@ const JAW_STRUCTURES: JawStructureInfo[] = [
   },
 ];
 
-export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, lang }) => {
-  const [filter, setFilter] = useState<'all' | 'anatomy' | 'instruments'>('all');
+export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
+  flashcards,
+  lang,
+  focusedFlashcardId,
+  onClearFocusedFlashcard,
+}) => {
+  const [libraryScope, setLibraryScope] = useState<'all' | 'anatomy' | 'instruments'>('all');
   const [layers, setLayers] = useState({
     cortical: true,
     nerves: true,
@@ -70,7 +78,21 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, la
   });
   const [selectedStruct, setSelectedStruct] = useState<JawStructureInfo>(JAW_STRUCTURES[2]);
 
-  const filteredCards = flashcards.filter((c) => (filter === 'all' ? true : c.category === filter));
+  const anatomyCards = useMemo(
+    () => flashcards.filter((c) => c.category === 'anatomy'),
+    [flashcards]
+  );
+  const instrumentCards = useMemo(
+    () => flashcards.filter((c) => c.category === 'instruments'),
+    [flashcards]
+  );
+
+  // If Global Search selected an instrument card, ensure instruments section is visible
+  const focusedIsInstrument = useMemo(
+    () => !!focusedFlashcardId && instrumentCards.some((c) => c.id === focusedFlashcardId),
+    [focusedFlashcardId, instrumentCards]
+  );
+  const effectiveScope = focusedIsInstrument && libraryScope === 'anatomy' ? 'all' : libraryScope;
 
   const toggleLayer = (key: keyof typeof layers) => {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -278,8 +300,8 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, la
         </div>
       </section>
 
-      {/* Filterable Library: Anatomical Landmarks & Surgical Instruments */}
-      <section className="space-y-4">
+      {/* Filterable Library Header: Anatomy (3 Systems) & Surgical Instruments */}
+      <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-white">
@@ -289,8 +311,8 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, la
             </h2>
             <p className="text-xs text-slate-400">
               {lang === 'ar'
-                ? 'بطاقات مرجعية تفاعلية تتضمن الأقطار والسرعات والعزم'
-                : 'Filterable clinical reference deck with diameters, RPM, torque, and anatomical margins'}
+                ? 'تصنيف تشريحي ثلاثي (العظام، العضلات، الأوعية والأعصاب) مع عارض التكبير والتحريك التفاعلي'
+                : '3-system surgical anatomy gallery (Bones, Muscles, Vessels & Nerves) plus 3D instrument drill cards'}
             </p>
           </div>
 
@@ -298,16 +320,16 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, la
             {(
               [
                 { id: 'all', ar: 'الكل', en: 'All' },
-                { id: 'anatomy', ar: 'التشريح', en: 'Anatomy' },
+                { id: 'anatomy', ar: 'التشريح الجراحي', en: 'Anatomy' },
                 { id: 'instruments', ar: 'الأدوات والمثاقب', en: 'Instruments' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setFilter(tab.id)}
+                onClick={() => setLibraryScope(tab.id)}
                 className={`btn-press min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
-                  filter === tab.id
+                  effectiveScope === tab.id
                     ? 'bg-[#38BDF8] text-[#0F172A]'
                     : 'text-slate-300 hover:text-white'
                 }`}
@@ -318,7 +340,30 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({ flashcards, la
           </div>
         </div>
 
-        <FlipFlashcardsDeck cards={filteredCards} lang={lang} />
+        {(effectiveScope === 'all' || effectiveScope === 'anatomy') && (
+          <AnatomyGallerySection
+            cards={anatomyCards}
+            lang={lang}
+            focusedCardId={focusedFlashcardId}
+            onClearFocusedCard={onClearFocusedFlashcard}
+          />
+        )}
+
+        {(effectiveScope === 'all' || effectiveScope === 'instruments') && (
+          <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-4 sm:p-5">
+            <FlipFlashcardsDeck
+              cards={
+                focusedIsInstrument
+                  ? [
+                      ...instrumentCards.filter((c) => c.id === focusedFlashcardId),
+                      ...instrumentCards.filter((c) => c.id !== focusedFlashcardId),
+                    ]
+                  : instrumentCards
+              }
+              lang={lang}
+            />
+          </div>
+        )}
       </section>
     </div>
   );

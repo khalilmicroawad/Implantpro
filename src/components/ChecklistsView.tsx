@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertOctagon, CheckSquare, RotateCcw, Square } from 'lucide-react';
 import { EMERGENCY_SCENARIOS } from '../data/seedData';
 import type { Lang, SurgicalChecklist } from '../types/implant';
@@ -10,6 +10,8 @@ interface ChecklistsViewProps {
   onToggleItem: (itemId: string) => void;
   onResetChecklist: (itemIds: string[]) => void;
   lang: Lang;
+  focusedPhase?: 'preop' | 'intraop' | 'postop' | null;
+  focusedItemId?: string | null;
 }
 
 export const ChecklistsView: React.FC<ChecklistsViewProps> = ({
@@ -18,8 +20,26 @@ export const ChecklistsView: React.FC<ChecklistsViewProps> = ({
   onToggleItem,
   onResetChecklist,
   lang,
+  focusedPhase,
+  focusedItemId,
 }) => {
-  const [activePhase, setActivePhase] = useState<'preop' | 'intraop' | 'postop'>('preop');
+  const [activePhase, setActivePhase] = useState<'preop' | 'intraop' | 'postop'>(
+    focusedPhase ?? 'preop'
+  );
+
+  useEffect(() => {
+    if (focusedPhase) {
+      setActivePhase(focusedPhase);
+    }
+  }, [focusedPhase]);
+
+  useEffect(() => {
+    if (!focusedItemId) return;
+    const el = document.getElementById(`checklist-item-${focusedItemId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [focusedItemId, activePhase]);
 
   const activeChecklist =
     checklists.find((c) => c.phase === activePhase) ?? checklists[0];
@@ -104,15 +124,19 @@ export const ChecklistsView: React.FC<ChecklistsViewProps> = ({
           <div className="space-y-2.5">
             {activeChecklist.items.map((item) => {
               const checked = !!checkedIds[item.id];
+              const isFocused = focusedItemId === item.id;
               return (
                 <button
                   key={item.id}
+                  id={`checklist-item-${item.id}`}
                   type="button"
                   onClick={() => onToggleItem(item.id)}
                   className={`btn-press w-full min-h-[52px] text-start p-3.5 rounded-xl border flex items-start justify-between gap-3 ${
-                    checked
-                      ? 'bg-[#10B981]/10 border-[#10B981]/60 text-slate-300'
-                      : 'bg-[#0F172A] border-[#334155] text-slate-100 hover:border-[#38BDF8]'
+                    isFocused
+                      ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-white ring-2 ring-[#38BDF8]/40'
+                      : checked
+                        ? 'bg-[#10B981]/10 border-[#10B981]/60 text-slate-300'
+                        : 'bg-[#0F172A] border-[#334155] text-slate-100 hover:border-[#38BDF8]'
                   }`}
                 >
                   <div className="flex items-start gap-3">

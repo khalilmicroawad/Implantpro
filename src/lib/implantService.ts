@@ -7,6 +7,7 @@ import {
   SEED_LEVELS,
 } from '../data/seedData';
 import type {
+  AnatomySystem,
   ClinicalCase,
   ImplantFlashcard,
   ImplantLesson,
@@ -62,18 +63,70 @@ function normalizeHotspot(row: Record<string, unknown>): LessonHotspot {
   };
 }
 
+function inferAnatomySystem(
+  rawSystem: unknown,
+  iconType: ImplantFlashcard['iconType'],
+  titleText: string
+): AnatomySystem {
+  const s = String(rawSystem ?? '').toLowerCase().trim();
+  if (s === 'bones' || s === 'bone') return 'bones';
+  if (s === 'muscles' || s === 'muscle') return 'muscles';
+  if (s === 'neurovascular' || s === 'vessels' || s === 'nerves' || s === 'vascular') return 'neurovascular';
+  if (iconType === 'muscle') return 'muscles';
+  if (iconType === 'nerve' || iconType === 'vessel') return 'neurovascular';
+  const lower = titleText.toLowerCase();
+  if (lower.includes('muscle') || lower.includes('masseter') || lower.includes('عضل') || lower.includes('ماضغ')) {
+    return 'muscles';
+  }
+  if (lower.includes('nerve') || lower.includes('artery') || lower.includes('عصب') || lower.includes('شريان')) {
+    return 'neurovascular';
+  }
+  return 'bones';
+}
+
 function normalizeFlashcard(row: Record<string, unknown>): ImplantFlashcard {
   const rawCat = String(row.category ?? row.type ?? 'instruments').toLowerCase();
   const category: 'anatomy' | 'instruments' = rawCat.includes('anat') ? 'anatomy' : 'instruments';
   const rawIcon = String(row.icon_type ?? row.iconType ?? (category === 'anatomy' ? 'nerve' : 'pilot'));
-  const validIcons = ['pilot', 'twist', 'countersink', 'gauge', 'wrench', 'tap', 'nerve', 'sinus', 'bone', 'vessel'];
-  const iconType = (validIcons.includes(rawIcon) ? rawIcon : category === 'anatomy' ? 'nerve' : 'pilot') as ImplantFlashcard['iconType'];
+  const validIcons = [
+    'pilot',
+    'twist',
+    'countersink',
+    'gauge',
+    'wrench',
+    'tap',
+    'nerve',
+    'sinus',
+    'bone',
+    'vessel',
+    'muscle',
+  ];
+  const iconType = (validIcons.includes(rawIcon)
+    ? rawIcon
+    : category === 'anatomy'
+      ? 'nerve'
+      : 'pilot') as ImplantFlashcard['iconType'];
+
+  const title = toLocalized(row.title_ar ?? row.title ?? row.name, row.title_en ?? row.title ?? row.name);
+  const rawHotspots = parseJsonField<unknown[]>(row.hotspots, []);
+  const hotspots = rawHotspots.map((h, i) =>
+    normalizeHotspot({
+      id: `hs-fc-${row.id ?? 'new'}-${i}`,
+      ...(h as Record<string, unknown>),
+    })
+  );
 
   return {
     id: String(row.id ?? `fc-${Date.now()}`),
     lesson_id: row.lesson_id ? String(row.lesson_id) : undefined,
     category,
-    title: toLocalized(row.title_ar ?? row.title ?? row.name, row.title_en ?? row.title ?? row.name),
+    anatomy_system:
+      category === 'anatomy'
+        ? inferAnatomySystem(row.anatomy_system ?? row.anatomySystem, iconType, `${title.ar} ${title.en}`)
+        : undefined,
+    imageUrl: row.image_url ? String(row.image_url) : row.imageUrl ? String(row.imageUrl) : undefined,
+    hotspots: hotspots.length > 0 ? hotspots : undefined,
+    title,
     subtitle: toLocalized(row.subtitle_ar ?? row.subtitle, row.subtitle_en ?? row.subtitle),
     diameter: String(row.diameter ?? row.dimension ?? row.spec ?? 'Standard'),
     rpm: String(row.rpm ?? '800 RPM'),
@@ -82,7 +135,10 @@ function normalizeFlashcard(row: Record<string, unknown>): ImplantFlashcard {
       ar: 'تبريد مستمر بمحلول ملحي 0.9%',
       en: 'Continuous 0.9% sterile saline irrigation',
     }),
-    clinicalUsage: toLocalized(row.clinical_usage_ar ?? row.clinical_usage ?? row.usage ?? row.description, row.clinical_usage_en ?? row.clinical_usage ?? row.usage ?? row.description),
+    clinicalUsage: toLocalized(
+      row.clinical_usage_ar ?? row.clinical_usage ?? row.usage ?? row.description,
+      row.clinical_usage_en ?? row.clinical_usage ?? row.usage ?? row.description
+    ),
     iconType,
   };
 }
@@ -617,6 +673,81 @@ export async function insertClinicalCaseInSupabase(payload: {
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Unexpected error saving case',
+    };
+  }
+}
+
+export interface CreateAnatomyCardInput {
+  anatomySystem: AnatomySystem;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  safetyMetric: string;
+  irrigationAr: string;
+  clinicalUsageAr: string;
+  clinicalUsageEn: string;
+  iconType: 'bone' | 'muscle' | 'nerve' | 'vessel' | 'sinus';
+  imageUrl: string;
+  lessonId?: string;
+  hotspots: Array<{
+    x_percent: number;
+    y_percent: number;
+    title: LocalizedText;
+    measurement: string;
+    note: LocalizedText;
+    severity: 'safe' | 'caution' | 'critical';
+  }>;
+}
+
+export async function insertAnatomyCardInSupabase(
+  input: CreateAnatomyCardInput
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const lessonId = input.lessonId || 'lesson-1-1';
+    const hotspotsJson = input.hotspots.map((h, idx) => ({
+      id: `hs-anat-${Date.now()}-${idx}`,
+      lesson_id: lessonId,
+      x_percent: h.x_percent,
+      y_percent: h.y_percent,
+      title: h.title,
+      measurement: h.measurement,
+      note: h.note,
+      severity: h.severity,
+    }));
+
+    const { error } = await supabase.from('implant_flashcards').insert({
+      lesson_id: lessonId,
+      category: 'anatomy',
+      anatomy_system: input.anatomySystem,
+      title: input.titleAr || input.titleEn,
+      title_ar: input.titleAr || input.titleEn,
+      title_en: input.titleEn || input.titleAr,
+      subtitle: input.subtitleAr || input.subtitleEn,
+      subtitle_ar: input.subtitleAr || input.subtitleEn,
+      subtitle_en: input.subtitleEn || input.subtitleAr,
+      diameter: input.safetyMetric || 'Clinical Spec',
+      rpm: input.anatomySystem === 'bones' ? 'CBCT Cortical Map' : input.anatomySystem === 'muscles' ? 'Biomechanics' : 'Neurovascular Margin',
+      torque: input.anatomySystem === 'neurovascular' ? 'Zero Tolerance' : 'Surgical Reference',
+      irrigation: input.irrigationAr || input.clinicalUsageAr,
+      irrigation_ar: input.irrigationAr || input.clinicalUsageAr,
+      irrigation_en: input.clinicalUsageEn || input.irrigationAr,
+      clinical_usage: input.clinicalUsageAr || input.clinicalUsageEn,
+      clinical_usage_ar: input.clinicalUsageAr || input.clinicalUsageEn,
+      clinical_usage_en: input.clinicalUsageEn || input.clinicalUsageAr,
+      icon_type: input.iconType,
+      image_url: input.imageUrl || CLINICAL_ASSETS.cbctMandible,
+      hotspots: hotspotsJson,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Unexpected error saving anatomy card',
     };
   }
 }
