@@ -95,7 +95,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 className="btn-press min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#38BDF8] text-[#0F172A] text-xs font-extrabold hover:bg-[#7DD3FC] whitespace-nowrap shrink-0"
               >
                 <Scan className="w-4 h-4" />
-                <span>Anatomy</span>
+                <span>{lang === 'ar' ? 'التشريح' : 'Anatomy'}</span>
               </button>
             )}
 

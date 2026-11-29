@@ -3,7 +3,6 @@ import {
   Activity,
   CheckSquare,
   Compass,
-  Layers,
   Lock,
   Scan,
 } from 'lucide-react';
@@ -213,8 +212,7 @@ export default function App() {
     Icon: typeof Compass;
   }> = [
     { id: 'roadmap', ar: 'المنهج', en: 'Roadmap', Icon: Compass },
-    { id: 'anatomy', ar: 'Anatomy', en: 'Anatomy', Icon: Scan },
-    { id: 'atlas', ar: 'الأطلس', en: 'Atlas', Icon: Layers },
+    { id: 'anatomy', ar: 'التشريح', en: 'Anatomy', Icon: Scan },
     { id: 'simulator', ar: 'الحالات', en: 'Simulator', Icon: Activity },
     { id: 'checklists', ar: 'القوائم', en: 'Checklists', Icon: CheckSquare },
   ];
@@ -364,12 +362,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Fixed Bottom Navigation Bar (Solid #0F172A, zero backdrop-blur, 5 tabs, compact <= 64px) */}
+      {/* Fixed Bottom Navigation Bar (4 clear tabs, min-h-[48px] touch targets) */}
       <nav
         aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
-        className="fixed bottom-0 left-0 right-0 z-30 h-16 bg-[#0F172A] border-t border-[#334155]"
+        className="fixed bottom-0 left-0 right-0 z-30 h-[68px] bg-[#0F172A] border-t border-[#334155]"
       >
-        <div className="max-w-3xl mx-auto h-full grid grid-cols-5 items-center px-2">
+        <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center gap-1 px-2">
           {navItems.map(({ id, ar, en, Icon }) => {
             const isActive = activeTab === id && !selectedLesson;
             return (
@@ -377,12 +375,14 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => handleTabSwitch(id)}
-                className={`btn-press h-full min-h-[44px] flex flex-col items-center justify-center gap-1 rounded-lg transition-colors ${
-                  isActive ? 'text-[#38BDF8]' : 'text-slate-400 hover:text-slate-200'
+                className={`btn-press min-h-[48px] h-full flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                  isActive
+                    ? 'text-[#38BDF8] bg-[#1E293B]/60'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-[11px] font-semibold whitespace-nowrap">
+                <span className="text-xs font-semibold whitespace-nowrap">
                   {lang === 'ar' ? ar : en}
                 </span>
               </button>
