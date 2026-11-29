@@ -216,3 +216,27 @@ export interface AnatomyLoadError {
   details?: string;
   rawError?: string;
 }
+
+export type ImplantModuleCategory =
+  | 'implant_dimensions'
+  | 'flap_designs'
+  | 'suturing'
+  | 'drilling_protocols';
+
+export interface ImplantModuleSection {
+  heading: string;
+  key_points: string[];
+  clinical_tip?: string;
+  measurements?: string;
+}
+
+export interface ImplantModule {
+  id: string;
+  category: ImplantModuleCategory;
+  title_en: string;
+  raw_text?: string;
+  structured_content: ImplantModuleSection[];
+  created_at?: string;
+  source?: 'supabase' | 'local' | 'seed';
+}
+

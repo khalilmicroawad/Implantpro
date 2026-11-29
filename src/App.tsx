@@ -16,8 +16,10 @@ import {
   fetchAnatomyDiagrams,
   fetchAtlasFlashcards,
   fetchClinicalCases,
+  fetchImplantModules,
   fetchRoadmapData,
   fetchSurgicalChecklists,
+  SEED_IMPLANT_MODULES,
 } from './lib/implantService';
 import type {
   AnatomyDiagram,
@@ -26,6 +28,7 @@ import type {
   ImplantFlashcard,
   ImplantLesson,
   ImplantLevel,
+  ImplantModule,
   Lang,
   SurgicalChecklist,
   TabId,
@@ -67,6 +70,7 @@ export default function App() {
 
   // Domain Data State (Hydrated from Supabase with graceful Local Mode fallback)
   const [levels, setLevels] = useState<ImplantLevel[]>(SEED_LEVELS);
+  const [implantModules, setImplantModules] = useState<ImplantModule[]>(SEED_IMPLANT_MODULES);
   const [flashcards, setFlashcards] = useState<ImplantFlashcard[]>(SEED_FLASHCARDS);
   const [anatomyDiagrams, setAnatomyDiagrams] = useState<AnatomyDiagram[]>([]);
   const [anatomyLoading, setAnatomyLoading] = useState<boolean>(true);
@@ -117,14 +121,16 @@ export default function App() {
 
   const loadAllSupabaseData = useCallback(async () => {
     setAnatomyLoading(true);
-    const [roadmapRes, atlasRes, diagramsRes, casesRes, checklistsRes] = await Promise.all([
+    const [roadmapRes, modulesRes, atlasRes, diagramsRes, casesRes, checklistsRes] = await Promise.all([
       fetchRoadmapData(),
+      fetchImplantModules(),
       fetchAtlasFlashcards(),
       fetchAnatomyDiagrams(),
       fetchClinicalCases(),
       fetchSurgicalChecklists(),
     ]);
     setLevels(roadmapRes.levels);
+    setImplantModules(modulesRes.modules);
     setFlashcards(atlasRes.flashcards);
     setAnatomyDiagrams(diagramsRes.diagrams);
     setAnatomyLocalMode(Boolean(diagramsRes.localMode));
@@ -307,6 +313,7 @@ export default function App() {
         ) : activeTab === 'roadmap' ? (
           <RoadmapView
             levels={levels}
+            implantModules={implantModules}
             completedLessonIds={completedLessonIds}
             unlockAllMode={unlockAllMode}
             onToggleUnlockAll={handleToggleUnlockAll}
@@ -397,10 +404,17 @@ export default function App() {
         open={showAdminModal}
         onClose={() => setShowAdminModal(false)}
         anatomyDiagrams={anatomyDiagrams}
+        implantModules={implantModules}
         onDiagramsSynced={(synced) => {
           setAnatomyDiagrams(synced);
           setAnatomyError(null);
           setAnatomyLoading(false);
+        }}
+        onModulePublished={(mod) => {
+          setImplantModules((prev) => [mod, ...prev.filter((m) => m.id !== mod.id)]);
+        }}
+        onModuleDeleted={(id) => {
+          setImplantModules((prev) => prev.filter((m) => m.id !== id));
         }}
         onRefreshData={loadAllSupabaseData}
         lang={lang}

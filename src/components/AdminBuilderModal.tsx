@@ -1,21 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Database,
+  FileText,
   Lock,
   RefreshCw,
+  Sparkles,
   Tag,
+  Trash2,
   WifiOff,
   X,
 } from 'lucide-react';
+import {
+  IMPLANT_MODULE_CATEGORIES,
+  extractClinicalMeasurements,
+  parseTextbookToClinicalCards,
+} from '../lib/clinicalTextParser';
 import { buildAnatomyImageUrl } from '../lib/imagekit';
 import {
+  deleteImplantModule,
+  saveImplantModule,
   syncAllAnatomyDiagrams,
   testSupabaseConnection,
   type SyncAnatomyResult,
 } from '../lib/implantService';
 import type {
   AnatomyDiagram,
+  ImplantModule,
+  ImplantModuleCategory,
   Lang,
   SupabaseConnectionStatus,
 } from '../types/implant';
@@ -25,6 +37,9 @@ interface AdminBuilderModalProps {
   onClose: () => void;
   anatomyDiagrams: AnatomyDiagram[];
   onDiagramsSynced: (diagrams: AnatomyDiagram[]) => void;
+  implantModules: ImplantModule[];
+  onModulePublished: (module: ImplantModule) => void;
+  onModuleDeleted: (moduleId: string) => void;
   onRefreshData: () => Promise<void>;
   lang: Lang;
 }
@@ -36,12 +51,16 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   onClose,
   anatomyDiagrams,
   onDiagramsSynced,
+  implantModules,
+  onModulePublished,
+  onModuleDeleted,
   onRefreshData,
   lang,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
+  const [adminTab, setAdminTab] = useState<'paste' | 'anatomy'>('paste');
 
   const [connStatus, setConnStatus] = useState<SupabaseConnectionStatus>({
     checked: false,
@@ -50,6 +69,20 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     anatomyCount: 0,
   });
 
+  // Smart Paste & Auto-Structure State
+  const [moduleCategory, setModuleCategory] =
+    useState<ImplantModuleCategory>('implant_dimensions');
+  const [moduleTitleEn, setModuleTitleEn] = useState('');
+  const [rawBookText, setRawBookText] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [publishStatus, setPublishStatus] = useState<{
+    message: string;
+    sectionCount: number;
+    measurementCount: number;
+  } | null>(null);
+  const [publishError, setPublishError] = useState('');
+
+  // Anatomy 1-Click Sync State
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncAnatomyResult | null>(null);
 
@@ -63,6 +96,17 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     runConnectionCheck();
   }, [open]);
 
+  const parsedPreview = useMemo(() => {
+    if (!rawBookText.trim()) return { sections: [], measurements: [] };
+    const sections = parseTextbookToClinicalCards(
+      rawBookText,
+      moduleCategory,
+      moduleTitleEn
+    );
+    const measurements = extractClinicalMeasurements(rawBookText);
+    return { sections, measurements };
+  }, [rawBookText, moduleCategory, moduleTitleEn]);
+
   if (!open) return null;
 
   const handlePinSubmit = (e: React.FormEvent) => {
@@ -73,6 +117,76 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     } else {
       setPinError(lang === 'ar' ? 'رمز PIN غير صحيح (الافتراضي: 1234)' : 'Invalid PIN (Default: 1234)');
     }
+  };
+
+  const handleParseAndPublish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPublishError('');
+    setPublishStatus(null);
+
+    if (!moduleTitleEn.trim()) {
+      setPublishError(
+        lang === 'ar'
+          ? 'يرجى كتابة عنوان البطاقة بالإنجليزية (title_en).'
+          : 'Please enter an English card title (title_en).'
+      );
+      return;
+    }
+
+    if (!rawBookText.trim()) {
+      setPublishError(
+        lang === 'ar'
+          ? 'يرجى لصق النص المنسوخ من الكتاب أولاً.'
+          : 'Please paste textbook text first.'
+      );
+      return;
+    }
+
+    const structured = parseTextbookToClinicalCards(
+      rawBookText,
+      moduleCategory,
+      moduleTitleEn
+    );
+    if (structured.length === 0) {
+      setPublishError(
+        lang === 'ar'
+          ? 'تعذر استخراج نقاط سريرية من النص، تأكد من وجود جمل أو نقاط واضحة.'
+          : 'Could not extract structured clinical points from the text.'
+      );
+      return;
+    }
+
+    setPublishing(true);
+    const res = await saveImplantModule({
+      category: moduleCategory,
+      title_en: moduleTitleEn.trim(),
+      raw_text: rawBookText.trim(),
+      structured_content: structured,
+    });
+    setPublishing(false);
+
+    if (res.success) {
+      onModulePublished(res.module);
+      setPublishStatus({
+        message:
+          res.savedTo === 'supabase'
+            ? lang === 'ar'
+              ? 'تم تحويل النص وحفظه في Supabase (implant_modules) بنجاح!'
+              : 'Parsed and published to Supabase implant_modules!'
+            : lang === 'ar'
+              ? 'تم تحويل النص وحفظه محلياً في التطبيق بنجاح (وضع الأوفلاين).'
+              : 'Parsed and published locally in the app (Local Mode).',
+        sectionCount: structured.length,
+        measurementCount: extractClinicalMeasurements(rawBookText).length,
+      });
+      setModuleTitleEn('');
+      setRawBookText('');
+    }
+  };
+
+  const handleDeleteModule = async (id: string) => {
+    await deleteImplantModule(id);
+    onModuleDeleted(id);
   };
 
   const handleSyncAllDiagrams = async () => {
@@ -90,6 +204,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   };
 
   const totalCurrentLabels = anatomyDiagrams.reduce((sum, d) => sum + d.labels.length, 0);
+  const customModules = implantModules.filter((m) => m.source !== 'seed');
 
   return (
     <div
@@ -103,22 +218,19 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Lock className="w-4 h-4 text-[#38BDF8]" />
-              <span>{lang === 'ar' ? 'لوحة المزامنة والإدارة' : 'Admin Sync Panel'}</span>
+              <span>{lang === 'ar' ? 'لوحة المزامنة والإدارة' : 'Admin Content Studio'}</span>
             </h2>
 
-            {/* Connection Status Badge */}
             {!connStatus.checked ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                 <Database className="w-3.5 h-3.5" />
-                {lang === 'ar' ? 'جارٍ فحص جدول anatomy_diagrams...' : 'Querying anatomy_diagrams...'}
+                {lang === 'ar' ? 'جارٍ فحص الاتصال...' : 'Checking connection...'}
               </span>
             ) : connStatus.connected ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] text-xs font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  {lang === 'ar'
-                    ? `متصل بـ anatomy_diagrams (${connStatus.anatomyCount} صف)`
-                    : `Connected: anatomy_diagrams (${connStatus.anatomyCount} rows)`}
+                  {lang === 'ar' ? 'متصل بـ Supabase' : 'Supabase Connected'}
                 </span>
               </span>
             ) : (
@@ -127,16 +239,6 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 <span>وضع الأوفلاين (Local Mode)</span>
               </span>
             )}
-
-            <button
-              type="button"
-              onClick={runConnectionCheck}
-              title={lang === 'ar' ? 'إعادة فحص الاتصال' : 'Re-test Supabase connection'}
-              className="btn-press min-h-[30px] px-2 py-1 rounded-md bg-[#0F172A] border border-[#334155] text-[11px] text-slate-300 hover:border-[#38BDF8] inline-flex items-center gap-1"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>{lang === 'ar' ? 'فحص' : 'Test'}</span>
-            </button>
           </div>
 
           <button
@@ -148,20 +250,6 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
-
-        {/* Subtle Local Mode Info Strip (Zero-Crash Graceful Fallback) */}
-        {connStatus.checked && !connStatus.connected && (
-          <div className="px-5 py-2 bg-[#0F172A] border-b border-[#334155] text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              {lang === 'ar'
-                ? 'وضع الأوفلاين (Local Mode): تم تفعيل مجموعة الـ 20 لوحة تشريحية المدمجة مع ImageKit تلقائياً.'
-                : 'وضع الأوفلاين (Local Mode): Built-in 20 ImageKit anatomy diagrams loaded automatically.'}
-            </span>
-            <span className="font-mono-num text-amber-300/90">
-              {connStatus.anatomyCount} Diagrams Ready
-            </span>
-          </div>
-        )}
 
         {/* Body */}
         <div className="p-5 overflow-y-auto flex-1">
@@ -194,146 +282,331 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
             </form>
           ) : (
             <div className="space-y-5">
-              {/* 1-Click Sync All 20 Anatomy Diagrams */}
-              <div className="bg-[#0F172A] border border-[#334155] rounded-2xl p-5 space-y-4">
-                <div className="space-y-1">
-                  <h3 className="text-sm sm:text-base font-bold text-white">
-                    {lang === 'ar'
-                      ? 'المزامنة السريعة لجميع لوحات التشريح'
-                      : '1-Click Anatomy Diagrams Sync'}
-                  </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    {lang === 'ar'
-                      ? 'يجلب جميع اللوحات من جدول anatomy_diagrams في Supabase ويتحقق من روابط ImageKit (وإذا كان الجدول فارغاً يقوم بتعبئة اللوحات القياسية الـ 20 تلقائياً).'
-                      : 'Fetches all records from Supabase anatomy_diagrams, verifies ImageKit URLs, and auto-seeds the 20 standard anatomical slugs if the table is empty.'}
-                  </p>
-                </div>
+              {/* Segmented Switch: Smart Book Text Parser vs Anatomy Sync */}
+              <div className="grid grid-cols-2 gap-2 p-1 bg-[#0F172A] border border-[#334155] rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('paste')}
+                  className={`btn-press min-h-[42px] px-3 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                    adminTab === 'paste'
+                      ? 'bg-[#38BDF8] text-[#0F172A]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span>إضافة محتوى من نص منسوخ</span>
+                </button>
 
                 <button
                   type="button"
-                  disabled={syncing}
-                  onClick={handleSyncAllDiagrams}
-                  className="btn-press w-full min-h-[52px] px-5 py-3 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0F172A] font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 disabled:opacity-60"
+                  onClick={() => setAdminTab('anatomy')}
+                  className={`btn-press min-h-[42px] px-3 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                    adminTab === 'anatomy'
+                      ? 'bg-[#38BDF8] text-[#0F172A]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
                 >
-                  <RefreshCw className={`w-5 h-5 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
-                  <span>
-                    {syncing
-                      ? lang === 'ar'
-                        ? 'جارٍ المزامنة والتحقق من روابط ImageKit...'
-                        : 'Syncing & Verifying ImageKit URLs...'
-                      : 'مزامنة وتحميل جميع صور التشريح دفعة واحدة (Sync All 20 Anatomy Diagrams)'}
-                  </span>
+                  <RefreshCw className="w-4 h-4 shrink-0" />
+                  <span>مزامنة لوحات التشريح (20)</span>
                 </button>
-
-                {/* Status Badge */}
-                {syncResult ? (
-                  syncResult.success ? (
-                    <div className="bg-[#064E3B]/45 border border-[#10B981] rounded-xl p-4 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-[#10B981]">
-                          {syncResult.localMode
-                            ? `وضع الأوفلاين (Local Mode) · ✅ ${syncResult.diagrams.length} Diagrams Ready`
-                            : `✅ ${syncResult.diagrams.length} Diagrams Synced & Ready`}
-                        </span>
-                        <span className="font-mono-num text-xs text-emerald-200">
-                          {syncResult.totalLabels} {lang === 'ar' ? 'تسمية تفاعلية' : 'Interactive Labels'} · ImageKit{' '}
-                          {syncResult.verifiedImageKitCount}/{syncResult.diagrams.length} OK
-                        </span>
-                      </div>
-                      {syncResult.seeded && (
-                        <div className="text-xs text-emerald-100">
-                          {lang === 'ar'
-                            ? 'تمت تعبئة الـ 20 لوحة القياسية في Supabase تلقائياً لأن الجدول كان فارغاً.'
-                            : 'Auto-seeded the 20 standard slugs into Supabase anatomy_diagrams.'}
-                        </div>
-                      )}
-                      {syncResult.failedUrls.length > 0 && (
-                        <div dir="ltr" className="text-[11px] font-mono-num text-amber-300 space-y-0.5 pt-1">
-                          <div>Unreachable ImageKit URLs ({syncResult.failedUrls.length}):</div>
-                          {syncResult.failedUrls.map((u) => (
-                            <div key={u} className="truncate">
-                              • {u}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div
-                      dir="ltr"
-                      className="bg-[#450A0A]/50 border border-[#EF4444] rounded-xl p-4 text-xs font-mono-num text-red-100 break-all"
-                    >
-                      ❌ Sync failed: {syncResult.error}
-                    </div>
-                  )
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E293B] border border-[#334155] rounded-xl px-4 py-3 text-xs">
-                    <span className="text-slate-300">
-                      {lang === 'ar' ? 'الحالة الحالية في التطبيق:' : 'Currently Loaded:'}
-                    </span>
-                    <span className="font-mono-num font-bold text-[#38BDF8]">
-                      {anatomyDiagrams.length} {lang === 'ar' ? 'لوحة' : 'Diagrams'} · {totalCurrentLabels}{' '}
-                      {lang === 'ar' ? 'تسمية لعبة' : 'Game Labels'}
-                    </span>
-                  </div>
-                )}
               </div>
 
-              {/* Clean Read-Only Synced Inventory */}
-              {anatomyDiagrams.length > 0 && (
-                <div className="bg-[#0F172A] border border-[#334155] rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-white">
-                    <span>
-                      {connStatus.checked && !connStatus.connected
-                        ? lang === 'ar'
-                          ? `اللوحات المحملة محلياً (${anatomyDiagrams.length})`
-                          : `Local Anatomy Diagrams (${anatomyDiagrams.length})`
-                        : lang === 'ar'
-                          ? `اللوحات المحملة من Supabase (${anatomyDiagrams.length})`
-                          : `Synced Anatomy Diagrams (${anatomyDiagrams.length})`}
-                    </span>
-                    <span className="font-mono-num text-slate-400">ImageKit Verified</span>
-                  </div>
+              {adminTab === 'paste' ? (
+                <div className="space-y-5">
+                  <form
+                    onSubmit={handleParseAndPublish}
+                    className="bg-[#0F172A] border border-[#334155] rounded-2xl p-5 space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[#38BDF8]" />
+                        <span>إضافة محتوى من نص منسوخ (Paste Book Text)</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        {lang === 'ar'
+                          ? 'الصق أي نص مباشر من كتب زراعة الأسنان وسيتم تقسيمه تلقائياً إلى عناوين ونقاط مركّزة مع استخراج القياسات (mm / RPM / Ncm) وإتاحتها مع النطق الصوتي.'
+                          : 'Paste raw dental textbook text to automatically structure headings, concise bullet points, and highlighted clinical measurements.'}
+                      </p>
+                    </div>
 
-                  <div className="divide-y divide-[#334155] max-h-[280px] overflow-y-auto">
-                    {anatomyDiagrams.map((diag) => {
-                      const thumbUrl = buildAnatomyImageUrl(diag.slug, 'thumb');
-                      const isFailed = syncResult?.failedUrls.includes(thumbUrl) ?? false;
-                      return (
-                        <div
-                          key={diag.id}
-                          className="py-2.5 flex items-center justify-between gap-3 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-semibold text-white truncate">
-                              <span className="font-mono-num text-[#38BDF8] me-2">
-                                #{diag.order_index}
-                              </span>
-                              {diag.title_ar} ·{' '}
-                              <span className="text-slate-400 font-normal">{diag.title_en}</span>
-                            </div>
-                            <div dir="ltr" className="text-[11px] font-mono-num text-slate-500 truncate mt-0.5">
-                              {thumbUrl}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1E293B] border border-[#334155] font-mono-num text-[11px] text-slate-200">
-                              <Tag className="w-3 h-3 text-[#38BDF8]" />
-                              {diag.labels.length}
-                            </span>
-                            <span
-                              className={`text-[11px] font-mono-num font-semibold ${
-                                isFailed ? 'text-[#EF4444]' : 'text-[#10B981]'
+                    {/* Category Selector */}
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold text-slate-300">
+                        {lang === 'ar' ? 'تصنيف الموضوع السريري:' : 'Clinical Category:'}
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {IMPLANT_MODULE_CATEGORIES.map((cat) => {
+                          const selected = moduleCategory === cat.id;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setModuleCategory(cat.id)}
+                              className={`btn-press text-start px-3.5 py-2.5 rounded-xl border transition-colors ${
+                                selected
+                                  ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-white'
+                                  : 'bg-[#1E293B] border-[#334155] text-slate-300 hover:border-slate-500'
                               }`}
                             >
-                              {isFailed ? 'ERR' : 'OK'}
+                              <div dir="ltr" className="text-xs font-bold text-white">
+                                {cat.titleEn}
+                              </div>
+                              <div className="text-[11px] text-[#38BDF8] mt-0.5">
+                                {cat.titleAr}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Title Input */}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="module-title-en"
+                        className="block text-xs font-semibold text-slate-300"
+                      >
+                        {lang === 'ar' ? 'عنوان البطاقة (English Title):' : 'Card Title (title_en):'}
+                      </label>
+                      <input
+                        id="module-title-en"
+                        type="text"
+                        dir="ltr"
+                        value={moduleTitleEn}
+                        onChange={(e) => setModuleTitleEn(e.target.value)}
+                        placeholder="e.g., Buser 3D Implant Comfort Zones & Spacing"
+                        className="w-full min-h-[44px] bg-[#1E293B] border border-[#334155] focus:border-[#38BDF8] rounded-xl px-3.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* Large Paste Textarea */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="raw-book-text"
+                          className="block text-xs font-semibold text-slate-300"
+                        >
+                          {lang === 'ar'
+                            ? 'الصق نص الكتاب هنا (Raw Textbook Text):'
+                            : 'Paste Raw Textbook Text:'}
+                        </label>
+                        {rawBookText.trim() && (
+                          <span className="font-mono-num text-[11px] text-[#38BDF8]">
+                            {parsedPreview.sections.length} sections ·{' '}
+                            {parsedPreview.measurements.length} measurements
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        id="raw-book-text"
+                        dir="ltr"
+                        rows={7}
+                        value={rawBookText}
+                        onChange={(e) => setRawBookText(e.target.value)}
+                        placeholder={`Example:\nSafe Inter-Implant & Tooth Clearances:\n- Leave at least 1.5 mm between implant and adjacent natural tooth.\n- Maintain 3.0 mm minimum spacing between two adjacent implants.\n- Keep 2.0 mm buccal bone thickness and stay 2.0 mm above IAN.\nTip: Drilling speed 800 rpm with 35 Ncm final insertion torque.`}
+                        className="w-full bg-[#1E293B] border border-[#334155] focus:border-[#38BDF8] rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none leading-relaxed"
+                      />
+                    </div>
+
+                    {/* Detected Measurements Preview */}
+                    {parsedPreview.measurements.length > 0 && (
+                      <div dir="ltr" className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-slate-400 me-1">Auto-detected:</span>
+                        {parsedPreview.measurements.slice(0, 8).map((m) => (
+                          <span
+                            key={m}
+                            className="px-2 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-[#38BDF8] font-mono-num text-[11px] font-semibold"
+                          >
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {publishError && (
+                      <div className="rounded-xl bg-[#450A0A]/60 border border-[#EF4444]/60 px-3.5 py-2.5 text-xs text-red-100">
+                        {publishError}
+                      </div>
+                    )}
+
+                    {publishStatus && (
+                      <div className="rounded-xl bg-[#064E3B]/45 border border-[#10B981] px-4 py-3 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-[#10B981]">{publishStatus.message}</span>
+                        <span className="font-mono-num">
+                          {publishStatus.sectionCount} Sections · {publishStatus.measurementCount} Measurements
+                        </span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={publishing}
+                      className="btn-press w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-400 text-[#0F172A] font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                    >
+                      <Sparkles className="w-4 h-4 shrink-0" />
+                      <span>
+                        {publishing
+                          ? lang === 'ar'
+                            ? 'جارٍ التحويل والحفظ...'
+                            : 'Parsing & Publishing...'
+                          : 'تحويل وحفظ في التطبيق (Parse & Publish)'}
+                      </span>
+                    </button>
+                  </form>
+
+                  {/* Custom Published Modules List */}
+                  {customModules.length > 0 && (
+                    <div className="bg-[#0F172A] border border-[#334155] rounded-2xl p-4 space-y-2.5">
+                      <div className="text-xs font-bold text-white">
+                        {lang === 'ar'
+                          ? `البطاقات المنشورة من النصوص (${customModules.length})`
+                          : `Published Text Modules (${customModules.length})`}
+                      </div>
+                      <div className="divide-y divide-[#334155] max-h-[220px] overflow-y-auto">
+                        {customModules.map((mod) => (
+                          <div
+                            key={mod.id}
+                            className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div dir="ltr" className="min-w-0">
+                              <div className="font-semibold text-white truncate">
+                                {mod.title_en}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {mod.category} · {mod.structured_content.length} sections
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteModule(mod.id)}
+                              aria-label={`Delete ${mod.title_en}`}
+                              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-slate-300 hover:border-[#EF4444] hover:text-[#EF4444]"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {/* 1-Click Sync All 20 Anatomy Diagrams */}
+                  <div className="bg-[#0F172A] border border-[#334155] rounded-2xl p-5 space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-white">
+                        {lang === 'ar'
+                          ? 'المزامنة السريعة لجميع لوحات التشريح'
+                          : '1-Click Anatomy Diagrams Sync'}
+                      </h3>
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        {lang === 'ar'
+                          ? 'يجلب جميع اللوحات من جدول anatomy_diagrams في Supabase ويتحقق من روابط ImageKit.'
+                          : 'Fetches all records from Supabase anatomy_diagrams and verifies ImageKit URLs.'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={syncing}
+                      onClick={handleSyncAllDiagrams}
+                      className="btn-press w-full min-h-[52px] px-5 py-3 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0F172A] font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-5 h-5 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
+                      <span>
+                        {syncing
+                          ? lang === 'ar'
+                            ? 'جارٍ المزامنة والتحقق...'
+                            : 'Syncing & Verifying...'
+                          : 'مزامنة وتحميل جميع صور التشريح دفعة واحدة (Sync All 20 Anatomy Diagrams)'}
+                      </span>
+                    </button>
+
+                    {syncResult ? (
+                      syncResult.success ? (
+                        <div className="bg-[#064E3B]/45 border border-[#10B981] rounded-xl p-4 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-[#10B981]">
+                              {syncResult.localMode
+                                ? `وضع الأوفلاين (Local Mode) · ✅ ${syncResult.diagrams.length} Diagrams Ready`
+                                : `✅ ${syncResult.diagrams.length} Diagrams Synced & Ready`}
+                            </span>
+                            <span className="font-mono-num text-xs text-emerald-200">
+                              {syncResult.totalLabels} Labels · ImageKit{' '}
+                              {syncResult.verifiedImageKitCount}/{syncResult.diagrams.length} OK
                             </span>
                           </div>
                         </div>
-                      );
-                    })}
+                      ) : (
+                        <div
+                          dir="ltr"
+                          className="bg-[#450A0A]/50 border border-[#EF4444] rounded-xl p-4 text-xs font-mono-num text-red-100 break-all"
+                        >
+                          Sync failed: {syncResult.error}
+                        </div>
+                      )
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E293B] border border-[#334155] rounded-xl px-4 py-3 text-xs">
+                        <span className="text-slate-300">
+                          {lang === 'ar' ? 'الحالة الحالية في التطبيق:' : 'Currently Loaded:'}
+                        </span>
+                        <span className="font-mono-num font-bold text-[#38BDF8]">
+                          {anatomyDiagrams.length} Diagrams · {totalCurrentLabels} Labels
+                        </span>
+                      </div>
+                    )}
                   </div>
+
+                  {/* Read-Only Synced Inventory */}
+                  {anatomyDiagrams.length > 0 && (
+                    <div className="bg-[#0F172A] border border-[#334155] rounded-2xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-white">
+                        <span>
+                          {lang === 'ar'
+                            ? `لوحات التشريح المحملة (${anatomyDiagrams.length})`
+                            : `Loaded Anatomy Diagrams (${anatomyDiagrams.length})`}
+                        </span>
+                        <span className="font-mono-num text-slate-400">ImageKit Verified</span>
+                      </div>
+
+                      <div className="divide-y divide-[#334155] max-h-[240px] overflow-y-auto">
+                        {anatomyDiagrams.map((diag) => {
+                          const thumbUrl = buildAnatomyImageUrl(diag.slug, 'thumb');
+                          const isFailed = syncResult?.failedUrls.includes(thumbUrl) ?? false;
+                          return (
+                            <div
+                              key={diag.id}
+                              className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                            >
+                              <div dir="ltr" className="min-w-0">
+                                <div className="font-semibold text-white truncate">
+                                  <span className="font-mono-num text-[#38BDF8] me-2">
+                                    #{diag.order_index}
+                                  </span>
+                                  {diag.title_en}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1E293B] border border-[#334155] font-mono-num text-[11px] text-slate-200">
+                                  <Tag className="w-3 h-3 text-[#38BDF8]" />
+                                  {diag.labels.length}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-mono-num font-semibold ${
+                                    isFailed ? 'text-[#EF4444]' : 'text-[#10B981]'
+                                  }`}
+                                >
+                                  {isFailed ? 'ERR' : 'OK'}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -343,3 +616,4 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     </div>
   );
 };
+

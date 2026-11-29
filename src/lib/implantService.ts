@@ -15,6 +15,9 @@ import type {
   ImplantFlashcard,
   ImplantLesson,
   ImplantLevel,
+  ImplantModule,
+  ImplantModuleCategory,
+  ImplantModuleSection,
   LessonHotspot,
   LessonQuiz,
   LocalizedText,
@@ -1418,3 +1421,335 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
     failedUrls,
   };
 }
+
+const LOCAL_MODULES_STORAGE_KEY = 'implantpro_local_modules_v1';
+
+export const SEED_IMPLANT_MODULES: ImplantModule[] = [
+  {
+    id: 'seed-mod-dimensions',
+    category: 'implant_dimensions',
+    title_en: '3D Implant Positioning & Critical Safety Clearances',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Mesiodistal & Buccolingual Spacing',
+        measurements: '1.5 mm tooth-to-implant · 3.0 mm inter-implant · 2.0 mm buccal plate',
+        key_points: [
+          'Maintain >= 1.5 mm horizontal distance from adjacent natural tooth roots to preserve interproximal bone peak and papilla.',
+          'Keep >= 3.0 mm inter-implant distance between two adjacent implants to prevent lateral bone loss.',
+          'Preserve >= 2.0 mm intact facial (buccal) cortical bone plate in the aesthetic zone.',
+        ],
+        clinical_tip:
+          'Select fixture diameter based on mesiodistal space minus 3.0 mm (e.g., 7.0 mm gap accepts a 4.0 mm implant).',
+      },
+      {
+        heading: 'Apicocoronal Depth & Vital Structures',
+        measurements: '3.0 mm subcrestal/CEJ · 2.0 mm above IAN',
+        key_points: [
+          'Position implant platform 3.0 mm apical to the prospective gingival margin in anterior aesthetic sites.',
+          'Stop osteotomy >= 2.0 mm superior to the inferior alveolar nerve (IAN) canal roof.',
+          'Leave >= 1.0 mm clearance below the nasal floor or maxillary sinus floor unless performing sinus elevation.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-flap',
+    category: 'flap_designs',
+    title_en: 'Surgical Flap Designs & Mucoperiosteal Incisions',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Mid-Crestal & Sulcular Envelope Flap',
+        measurements: '15C blade · 1–2 teeth extension',
+        key_points: [
+          'Indicated when ridge width is adequate and minimal vertical visualization is required.',
+          'Extend sulcular incisions 1–2 teeth mesially and distally to gain tension-free reflection without vertical cuts.',
+          'Preserves blood supply and eliminates vertical scar lines in the aesthetic zone.',
+        ],
+        clinical_tip:
+          'Avoid vertical releasing incisions on the lingual aspect of the mandible to protect the lingual nerve and sublingual vessels.',
+      },
+      {
+        heading: 'Trapezoidal (Three-Cornered) Flap & Periosteal Release',
+        measurements: '45° divergent base · 1.5 mm from papilla',
+        key_points: [
+          'Indicated for GBR bone grafting, simultaneous sinus lift, or deep apically positioned access.',
+          'Place vertical releasing incisions at line angles, never bisecting an interdental papilla.',
+          'Score the periosteum 1.0 mm deep apical to the mucogingival junction for passive tension-free primary closure.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-suturing',
+    category: 'suturing',
+    title_en: 'Suture Materials & Tension-Free Closure Techniques',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Suture Selection by Surgical Phase',
+        measurements: '4-0 PTFE · 5-0 Monofilament · 7–14 days removal',
+        key_points: [
+          'Use non-resorbable 4-0 or 5-0 PTFE / monofilament nylon for GBR and guided soft tissue healing to minimize plaque wicking.',
+          'Use resorbable 4-0 PGA or Chromic Gut for simple submerged or healing-abutment closures.',
+          'Avoid braided silk intraorally for > 7 days due to bacterial wicking along multifilament fibers.',
+        ],
+      },
+      {
+        heading: 'Horizontal Mattress & Interrupted Closure Protocol',
+        measurements: '3.0 mm bite · 4.0 mm spacing',
+        key_points: [
+          'Step 1: Anchor flap edges first using horizontal mattress sutures placed 3–4 mm from the incision line to evert connective tissue.',
+          'Step 2: Close papillae and crestal margins with simple interrupted sutures spaced 3–4 mm apart.',
+          'Step 3: Tie surgeon knots off-center away from the incision line to prevent food trapping.',
+          'Step 4: Confirm zero blanching of the flap margins before releasing cheek retraction.',
+        ],
+        clinical_tip:
+          'Remember: Horizontal mattress resists tension and prevents membrane exposure; interrupted sutures approximate wound edges.',
+      },
+    ],
+  },
+  {
+    id: 'seed-mod-drilling',
+    category: 'drilling_protocols',
+    title_en: 'Sequential Osteotomy Drilling & Bone Density Protocols',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Standard Sequential Drilling Steps',
+        measurements: '800–1,200 RPM · 35 Ncm · 0.9% saline',
+        key_points: [
+          'Step 1: Mark osteotomy entry point with a precision Lance / Round bur at 800–1,000 RPM.',
+          'Step 2: Advance the 2.0 mm Pilot drill to final working depth and insert a paralleling pin to verify 3D angulation.',
+          'Step 3: Enlarge sequentially (2.8 mm -> 3.2 mm -> 3.5 mm) using an up-and-down pumping motion under copious chilled saline.',
+          'Step 4: Seat fixture at 20–25 RPM targeting 30–45 Ncm primary insertion torque.',
+        ],
+        clinical_tip:
+          'Never exceed 47°C bone temperature; pause every 3–4 seconds so chilled 0.9% sterile saline flushes the osteotomy.',
+      },
+      {
+        heading: 'Bone Density Adjustments (Misch D1–D4)',
+        measurements: 'D1 Cortical Tap · D4 Undersize 0.5 mm',
+        key_points: [
+          'D1 Dense Cortical Bone: Use countersink and bone tap before insertion to avoid pressure necrosis > 50 Ncm.',
+          'D2–D3 Ideal Bone: Follow standard manufacturer sequential drill diameter.',
+          'D4 Soft Trabecular Bone: Undersize final osteotomy by 0.5 mm or use osseodensification (CCW) to boost primary stability.',
+        ],
+      },
+    ],
+  },
+];
+
+function normalizeModuleCategory(raw: unknown): ImplantModuleCategory {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s === 'flap_designs' || s.includes('flap')) return 'flap_designs';
+  if (s === 'suturing' || s.includes('sutur')) return 'suturing';
+  if (s === 'drilling_protocols' || s.includes('drill')) return 'drilling_protocols';
+  return 'implant_dimensions';
+}
+
+function normalizeStructuredSections(raw: unknown): ImplantModuleSection[] {
+  const parsed = parseJsonField<unknown[]>(raw, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((item) => {
+      const obj = (item ?? {}) as Record<string, unknown>;
+      const keyPointsRaw = parseJsonField<unknown[]>(obj.key_points ?? obj.keyPoints, []);
+      const key_points = Array.isArray(keyPointsRaw)
+        ? keyPointsRaw.map((p) => String(p).trim()).filter(Boolean)
+        : [];
+      return {
+        heading: String(obj.heading ?? 'Clinical Protocol').trim(),
+        key_points,
+        ...(obj.clinical_tip ? { clinical_tip: String(obj.clinical_tip).trim() } : {}),
+        ...(obj.measurements ? { measurements: String(obj.measurements).trim() } : {}),
+      };
+    })
+    .filter((s) => s.heading || s.key_points.length > 0);
+}
+
+function readLocalModules(): ImplantModule[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_MODULES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((row, idx) => {
+      const r = (row ?? {}) as Record<string, unknown>;
+      return {
+        id: String(r.id ?? `local-mod-${idx}`),
+        category: normalizeModuleCategory(r.category),
+        title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
+        raw_text: r.raw_text ? String(r.raw_text) : undefined,
+        structured_content: normalizeStructuredSections(r.structured_content),
+        created_at: r.created_at ? String(r.created_at) : undefined,
+        source: 'local',
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalModules(modules: ImplantModule[]): void {
+  try {
+    localStorage.setItem(LOCAL_MODULES_STORAGE_KEY, JSON.stringify(modules));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function fetchImplantModules(): Promise<{
+  modules: ImplantModule[];
+  fromSupabase: boolean;
+}> {
+  const localModules = readLocalModules();
+
+  try {
+    const { data, error } = await supabase
+      .from('implant_modules')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error || !data) {
+      return {
+        modules: [...localModules, ...SEED_IMPLANT_MODULES],
+        fromSupabase: false,
+      };
+    }
+
+    const remoteModules: ImplantModule[] = data.map((raw, idx) => {
+      const r = raw as Record<string, unknown>;
+      return {
+        id: String(r.id ?? `sb-mod-${idx}`),
+        category: normalizeModuleCategory(r.category),
+        title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
+        raw_text: r.raw_text ? String(r.raw_text) : undefined,
+        structured_content: normalizeStructuredSections(r.structured_content),
+        created_at: r.created_at ? String(r.created_at) : undefined,
+        source: 'supabase',
+      };
+    });
+
+    const seenIds = new Set(remoteModules.map((m) => m.id));
+    const unsyncedLocal = localModules.filter((m) => !seenIds.has(m.id));
+    const combined = [...unsyncedLocal, ...remoteModules];
+
+    // If Supabase table is empty and no local custom cards exist yet, show built-in clinical starters
+    if (combined.length === 0) {
+      return { modules: SEED_IMPLANT_MODULES, fromSupabase: true };
+    }
+
+    // Keep any categories not yet covered by remote modules supplemented with starters if remote has fewer than 4
+    const coveredCats = new Set(combined.map((m) => m.category));
+    const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredCats.has(s.category));
+
+    return {
+      modules: [...combined, ...supplementalSeeds],
+      fromSupabase: true,
+    };
+  } catch {
+    return {
+      modules: [...localModules, ...SEED_IMPLANT_MODULES],
+      fromSupabase: false,
+    };
+  }
+}
+
+export async function saveImplantModule(input: {
+  category: ImplantModuleCategory;
+  title_en: string;
+  raw_text: string;
+  structured_content: ImplantModuleSection[];
+}): Promise<{
+  success: boolean;
+  module: ImplantModule;
+  savedTo: 'supabase' | 'local';
+  warning?: string;
+}> {
+  const cleanTitle = input.title_en.trim();
+  const payload = {
+    category: input.category,
+    title_en: cleanTitle,
+    raw_text: input.raw_text.trim(),
+    structured_content: input.structured_content,
+  };
+
+  try {
+    const { data, error } = await supabase
+      .from('implant_modules')
+      .insert(payload)
+      .select()
+      .single();
+
+    if (!error && data) {
+      const r = data as Record<string, unknown>;
+      const saved: ImplantModule = {
+        id: String(r.id ?? `sb-mod-${Date.now()}`),
+        category: normalizeModuleCategory(r.category),
+        title_en: String(r.title_en ?? cleanTitle),
+        raw_text: r.raw_text ? String(r.raw_text) : input.raw_text,
+        structured_content: normalizeStructuredSections(
+          r.structured_content ?? input.structured_content
+        ),
+        created_at: r.created_at ? String(r.created_at) : new Date().toISOString(),
+        source: 'supabase',
+      };
+      return { success: true, module: saved, savedTo: 'supabase' };
+    }
+
+    // Fallback to persistent localStorage if Supabase table isn't provisioned or unreachable
+    const localMod: ImplantModule = {
+      id: `local-mod-${Date.now()}`,
+      category: input.category,
+      title_en: cleanTitle,
+      raw_text: input.raw_text.trim(),
+      structured_content: input.structured_content,
+      created_at: new Date().toISOString(),
+      source: 'local',
+    };
+    const existing = readLocalModules();
+    writeLocalModules([localMod, ...existing]);
+    return {
+      success: true,
+      module: localMod,
+      savedTo: 'local',
+      warning: error?.message,
+    };
+  } catch (err) {
+    const localMod: ImplantModule = {
+      id: `local-mod-${Date.now()}`,
+      category: input.category,
+      title_en: cleanTitle,
+      raw_text: input.raw_text.trim(),
+      structured_content: input.structured_content,
+      created_at: new Date().toISOString(),
+      source: 'local',
+    };
+    const existing = readLocalModules();
+    writeLocalModules([localMod, ...existing]);
+    return {
+      success: true,
+      module: localMod,
+      savedTo: 'local',
+      warning: err instanceof Error ? err.message : undefined,
+    };
+  }
+}
+
+export async function deleteImplantModule(moduleId: string): Promise<{ success: boolean }> {
+  const existing = readLocalModules();
+  if (existing.some((m) => m.id === moduleId)) {
+    writeLocalModules(existing.filter((m) => m.id !== moduleId));
+  }
+  if (!moduleId.startsWith('local-') && !moduleId.startsWith('seed-')) {
+    try {
+      await supabase.from('implant_modules').delete().eq('id', moduleId);
+    } catch {
+      // Ignore network errors on remote delete
+    }
+  }
+  return { success: true };
+}
+

@@ -1,10 +1,12 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Scan, Unlock } from 'lucide-react';
-import type { ImplantLesson, ImplantLevel, Lang } from '../types/implant';
+import type { ImplantLesson, ImplantLevel, ImplantModule, Lang } from '../types/implant';
 import { pickText } from '../types/implant';
+import { ClinicalModulesSection } from './ClinicalModulesSection';
 
 interface RoadmapViewProps {
   levels: ImplantLevel[];
+  implantModules: ImplantModule[];
   completedLessonIds: string[];
   unlockAllMode: boolean;
   onToggleUnlockAll: () => void;
@@ -15,6 +17,7 @@ interface RoadmapViewProps {
 
 export const RoadmapView: React.FC<RoadmapViewProps> = ({
   levels,
+  implantModules,
   completedLessonIds,
   unlockAllMode,
   onToggleUnlockAll,
@@ -122,6 +125,9 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Interactive Clinical Reference Modules (Text-to-Card + Checklist + Audio) */}
+      <ClinicalModulesSection modules={implantModules} lang={lang} />
 
       {/* 6-Level Vertical Skill Tree */}
       <div className="relative space-y-4">
