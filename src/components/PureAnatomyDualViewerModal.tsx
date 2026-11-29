@@ -21,7 +21,8 @@ interface PureAnatomyDualViewerModalProps {
 
 type ViewerMode = 'study' | 'game';
 
-const ZOOM_STEPS = [1, 1.5, 2.2, 3] as const;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3.5;
 
 function shufflePins(pins: AnatomyLabelPin[]): AnatomyLabelPin[] {
   const copy = [...pins];
@@ -32,13 +33,19 @@ function shufflePins(pins: AnatomyLabelPin[]): AnatomyLabelPin[] {
   return copy;
 }
 
+function getTouchDistance(touches: React.TouchList): number {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
+
 export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProps> = ({
   diagram,
   onClose,
   lang,
 }) => {
   const [mode, setMode] = useState<ViewerMode>('study');
-  const [zoomIdx, setZoomIdx] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [draggingCanvas, setDraggingCanvas] = useState(false);
 
@@ -57,8 +64,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const dragOrigin = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(
     null
   );
+  const pinchState = useRef<{ startDist: number; startZoom: number } | null>(null);
 
-  const zoom = ZOOM_STEPS[zoomIdx];
   const labels = useMemo(() => diagram?.labels ?? [], [diagram]);
 
   const initGame = (pins: AnatomyLabelPin[]) => {
@@ -74,7 +81,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   useEffect(() => {
     if (!diagram) return;
     setMode('study');
-    setZoomIdx(0);
+    setZoom(1);
     setPan({ x: 0, y: 0 });
     setActiveStudyPinId(diagram.labels[0]?.id ?? null);
     initGame(diagram.labels);
@@ -135,9 +142,53 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     setSelectedBoxId((prev) => (prev === boxId ? null : boxId));
   };
 
+  const applyZoom = (nextZoom: number) => {
+    const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
+    setZoom(clamped);
+    if (clamped <= 1.02) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2) {
+      pinchState.current = {
+        startDist: getTouchDistance(e.touches),
+        startZoom: zoom,
+      };
+      setDraggingCanvas(false);
+      dragOrigin.current = null;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchState.current) {
+      const dist = getTouchDistance(e.touches);
+      if (pinchState.current.startDist > 0) {
+        const scaleRatio = dist / pinchState.current.startDist;
+        applyZoom(pinchState.current.startZoom * scaleRatio);
+      }
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length < 2) {
+      pinchState.current = null;
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) > 0) {
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      applyZoom(zoom + delta);
+    }
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    if (zoom === 1) return;
+    if (pinchState.current) return;
+    if (zoom <= 1) return;
     dragOrigin.current = {
       clientX: e.clientX,
       clientY: e.clientY,
@@ -149,6 +200,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pinchState.current) return;
     if (!draggingCanvas || !dragOrigin.current) return;
     const dx = e.clientX - dragOrigin.current.clientX;
     const dy = e.clientY - dragOrigin.current.clientY;
@@ -228,7 +280,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               }`}
             >
               <Gamepad2 className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'وضع اللعبة 🎮' : 'Game Mode 🎮'}</span>
+              <span>{lang === 'ar' ? 'وضع اللعبة التفاعلية 🎮' : 'Interactive Game 🎮'}</span>
             </button>
           </div>
 
@@ -263,28 +315,22 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() =>
-              setZoomIdx((i) => {
-                const next = Math.max(0, i - 1);
-                if (next === 0) setPan({ x: 0, y: 0 });
-                return next;
-              })
-            }
-            disabled={zoomIdx === 0}
+            onClick={() => applyZoom(zoom - 0.5)}
+            disabled={zoom <= MIN_ZOOM}
             aria-label={lang === 'ar' ? 'تصغير' : 'Zoom Out'}
             className="btn-press min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-[#0F172A] border border-[#334155] text-slate-200 hover:border-[#38BDF8] disabled:opacity-40"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
 
-          <span className="font-mono-num text-xs font-bold text-[#38BDF8] px-1 min-w-[40px] text-center">
-            {zoom}x
+          <span className="font-mono-num text-xs font-bold text-[#38BDF8] px-1 min-w-[44px] text-center">
+            {zoom.toFixed(1).replace(/\.0$/, '')}x
           </span>
 
           <button
             type="button"
-            onClick={() => setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
-            disabled={zoomIdx === ZOOM_STEPS.length - 1}
+            onClick={() => applyZoom(zoom + 0.5)}
+            disabled={zoom >= MAX_ZOOM}
             aria-label={lang === 'ar' ? 'تكبير' : 'Zoom In'}
             className="btn-press min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-[#0F172A] border border-[#334155] text-slate-200 hover:border-[#38BDF8] disabled:opacity-40"
           >
@@ -293,10 +339,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
           <button
             type="button"
-            onClick={() => {
-              setZoomIdx(0);
-              setPan({ x: 0, y: 0 });
-            }}
+            onClick={() => applyZoom(1)}
             aria-label={lang === 'ar' ? 'إعادة ضبط التكبير' : 'Reset Zoom'}
             className="btn-press min-h-[36px] px-2.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-semibold text-slate-300 hover:border-[#38BDF8] hidden sm:inline-flex items-center gap-1"
           >
@@ -315,13 +358,17 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         </div>
       </header>
 
-      {/* Main Pan & Zoom Anatomical Canvas */}
+      {/* Main Pinch/Pan & Zoom Anatomical Canvas */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`flex-1 min-h-0 relative bg-[#0B1120] overflow-hidden flex items-center justify-center p-4 sm:p-6 select-none ${
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onWheel={handleWheel}
+        className={`flex-1 min-h-0 relative bg-[#0B1120] overflow-hidden flex items-center justify-center p-4 sm:p-6 touch-none select-none ${
           zoom > 1 ? (draggingCanvas ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >

@@ -318,8 +318,8 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
             </h2>
             <p className="text-xs text-slate-400">
               {lang === 'ar'
-                ? 'تصنيف تشريحي ثلاثي (العظام، العضلات، الأوعية والأعصاب) مع عارض التكبير والتحريك التفاعلي'
-                : '3-system surgical anatomy gallery (Bones, Muscles, Vessels & Nerves) plus 3D instrument drill cards'}
+                ? 'تشريح الرأس التفاعلي (وضع الدراسة واللعبة) مع البطاقات الجراحية وأدوات الغرس'
+                : 'Anatomy of Head (Study & Game Viewer), clinical landmarks, and surgical drill cards'}
             </p>
           </div>
 
