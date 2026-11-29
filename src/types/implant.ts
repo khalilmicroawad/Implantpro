@@ -1,0 +1,164 @@
+export type Lang = 'ar' | 'en';
+
+export type TabId = 'roadmap' | 'atlas' | 'simulator' | 'checklists';
+
+export interface LocalizedText {
+  ar: string;
+  en: string;
+}
+
+export function pickText(text: LocalizedText | string | undefined | null, lang: Lang): string {
+  if (!text) return '';
+  if (typeof text === 'string') return text;
+  return text[lang] || text.ar || text.en || '';
+}
+
+export interface VideoChapter {
+  timeSeconds: number;
+  timeLabel: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  stepType: 'flap' | 'pilot' | 'twist' | 'depth' | 'implant' | 'suture';
+}
+
+export interface LessonHotspot {
+  id: string;
+  lesson_id: string;
+  x_percent: number;
+  y_percent: number;
+  title: LocalizedText;
+  measurement: string;
+  note: LocalizedText;
+  severity: 'safe' | 'caution' | 'critical';
+}
+
+export interface ImplantFlashcard {
+  id: string;
+  lesson_id?: string;
+  category: 'anatomy' | 'instruments';
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  diameter: string;
+  rpm: string;
+  torque: string;
+  irrigation: LocalizedText;
+  clinicalUsage: LocalizedText;
+  iconType: 'pilot' | 'twist' | 'countersink' | 'gauge' | 'wrench' | 'tap' | 'nerve' | 'sinus' | 'bone' | 'vessel';
+}
+
+export interface LessonQuiz {
+  id: string;
+  lesson_id: string;
+  question: LocalizedText;
+  options: LocalizedText[];
+  correctIndex: number;
+  explanation: LocalizedText;
+}
+
+export interface PocketProtocol {
+  rpmRange: string;
+  insertionTorque: string;
+  safetyDistances: LocalizedText[];
+  irrigationRule: LocalizedText;
+  drillingSequence: LocalizedText;
+}
+
+export interface ImplantLesson {
+  id: string;
+  level_id: string;
+  level_number: number;
+  order_index: number;
+  title: LocalizedText;
+  summary: LocalizedText;
+  durationMinutes: number;
+  videoUrl?: string;
+  videoThumbnailUrl: string;
+  chapters: VideoChapter[];
+  hotspotImageUrl: string;
+  hotspots: LessonHotspot[];
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  beforeLabel: LocalizedText;
+  afterLabel: LocalizedText;
+  flashcards: ImplantFlashcard[];
+  pearls: LocalizedText[];
+  redFlags: LocalizedText[];
+  quizzes: LessonQuiz[];
+  pocketProtocol: PocketProtocol;
+  source?: 'supabase' | 'seed';
+}
+
+export interface ImplantLevel {
+  id: string;
+  level_number: number;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  description: LocalizedText;
+  lessons: ImplantLesson[];
+}
+
+export interface CaseOption {
+  id: string;
+  label: LocalizedText;
+  isCorrect: boolean;
+  feedback: LocalizedText;
+  alertType: 'success' | 'danger' | 'warning';
+}
+
+export interface ClinicalCase {
+  id: string;
+  title: LocalizedText;
+  patientProfile: LocalizedText;
+  medicalHistory: LocalizedText;
+  chiefComplaint: LocalizedText;
+  cbctImageUrl: string;
+  siteTooth: string;
+  boneHeightMm: number;
+  boneWidthMm: number;
+  boneDensity: 'D1' | 'D2' | 'D3' | 'D4';
+  vitalStructure: LocalizedText;
+  step1Eligibility: {
+    prompt: LocalizedText;
+    options: CaseOption[];
+  };
+  step2Dimensions: {
+    prompt: LocalizedText;
+    options: CaseOption[];
+  };
+  step3Protocol: {
+    prompt: LocalizedText;
+    options: CaseOption[];
+  };
+  masteryPoints: number;
+  source?: 'supabase' | 'seed';
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: LocalizedText;
+  criticalSpec?: string;
+}
+
+export interface SurgicalChecklist {
+  id: string;
+  phase: 'preop' | 'intraop' | 'postop';
+  order_index: number;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  items: ChecklistItem[];
+}
+
+export interface EmergencyScenario {
+  id: string;
+  title: LocalizedText;
+  trigger: LocalizedText;
+  immediateActions: LocalizedText[];
+  redFlagWarning: LocalizedText;
+}
+
+export interface SupabaseConnectionStatus {
+  checked: boolean;
+  connected: boolean;
+  levelCount: number;
+  error?: string;
+}

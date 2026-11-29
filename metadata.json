@@ -1,0 +1,8 @@
+{
+  "name": "ImplantPro",
+  "description": "What every dentist wishes to make implants should know! essential techniques for precise placement and long-term success.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

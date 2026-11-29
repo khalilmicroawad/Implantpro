@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="108" fill="#0F172A" />
+  <rect x="16" y="16" width="480" height="480" rx="96" stroke="#334155" stroke-width="4" />
+  <!-- Crown / Prosthetic superstructure -->
+  <path d="M198 112C198 98 214 90 256 90C298 90 314 98 314 112L306 164C304 176 294 184 282 184H230C218 184 208 176 206 164L198 112Z" fill="#E2E8F0" />
+  <!-- Abutment collar -->
+  <rect x="220" y="192" width="72" height="24" rx="6" fill="#38BDF8" />
+  <!-- Titanium threaded implant fixture -->
+  <path d="M214 226H298L286 382C284 402 271 416 256 416C241 416 228 402 226 382L214 226Z" fill="#1E293B" stroke="#38BDF8" stroke-width="6" />
+  <line x1="216" y1="258" x2="296" y2="250" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
+  <line x1="219" y1="292" x2="293" y2="284" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
+  <line x1="222" y1="326" x2="290" y2="318" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
+  <line x1="225" y1="360" x2="287" y2="352" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
+  <!-- Safety clearance measurement arc -->
+  <path d="M168 432H344" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 10" />
+</svg>

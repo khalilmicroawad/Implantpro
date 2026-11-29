@@ -1,0 +1,311 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Activity,
+  CheckSquare,
+  Compass,
+  Layers,
+  Lock,
+} from 'lucide-react';
+import {
+  SEED_CASES,
+  SEED_CHECKLISTS,
+  SEED_FLASHCARDS,
+  SEED_LEVELS,
+} from './data/seedData';
+import {
+  fetchAtlasFlashcards,
+  fetchClinicalCases,
+  fetchRoadmapData,
+  fetchSurgicalChecklists,
+} from './lib/implantService';
+import type {
+  ClinicalCase,
+  ImplantFlashcard,
+  ImplantLesson,
+  ImplantLevel,
+  Lang,
+  SurgicalChecklist,
+  TabId,
+} from './types/implant';
+import { AdminBuilderModal } from './components/AdminBuilderModal';
+import { CaseSimulatorView } from './components/CaseSimulatorView';
+import { ChecklistsView } from './components/ChecklistsView';
+import { LessonViewer } from './components/LessonViewer';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
+import { RoadmapView } from './components/RoadmapView';
+import { VisualAtlasView } from './components/VisualAtlasView';
+
+const STORAGE_KEYS = {
+  lang: 'implantpro_lang',
+  completedLessons: 'implantpro_completed_lessons',
+  completedCases: 'implantpro_completed_cases',
+  masteryPoints: 'implantpro_mastery_points',
+  checklistState: 'implantpro_checklist_state',
+  unlockAll: 'implantpro_unlock_all',
+};
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.lang);
+    return saved === 'en' ? 'en' : 'ar';
+  });
+
+  const [activeTab, setActiveTab] = useState<TabId>('roadmap');
+  const [selectedLesson, setSelectedLesson] = useState<ImplantLesson | null>(null);
+  const [showAdminModal, setShowAdminModal] = useState(false);
+
+  // Domain Data State (Hydrated from Supabase with automatic seed fallback)
+  const [levels, setLevels] = useState<ImplantLevel[]>(SEED_LEVELS);
+  const [flashcards, setFlashcards] = useState<ImplantFlashcard[]>(SEED_FLASHCARDS);
+  const [cases, setCases] = useState<ClinicalCase[]>(SEED_CASES);
+  const [checklists, setChecklists] = useState<SurgicalChecklist[]>(SEED_CHECKLISTS);
+
+  // Progress & Persistence
+  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.completedLessons) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const [completedCaseIds, setCompletedCaseIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.completedCases) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const [masteryPoints, setMasteryPoints] = useState<number>(() => {
+    return Number(localStorage.getItem(STORAGE_KEYS.masteryPoints) || '0');
+  });
+
+  const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.checklistState) || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  const [unlockAllMode, setUnlockAllMode] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_KEYS.unlockAll) === 'true';
+  });
+
+  // Sync HTML lang and dir attributes dynamically for Arabic RTL / English LTR
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    localStorage.setItem(STORAGE_KEYS.lang, lang);
+  }, [lang]);
+
+  const loadAllSupabaseData = useCallback(async () => {
+    const [roadmapRes, atlasRes, casesRes, checklistsRes] = await Promise.all([
+      fetchRoadmapData(),
+      fetchAtlasFlashcards(),
+      fetchClinicalCases(),
+      fetchSurgicalChecklists(),
+    ]);
+    setLevels(roadmapRes.levels);
+    setFlashcards(atlasRes.flashcards);
+    setCases(casesRes.cases);
+    setChecklists(checklistsRes.checklists);
+  }, []);
+
+  useEffect(() => {
+    loadAllSupabaseData();
+  }, [loadAllSupabaseData]);
+
+  const handleMarkLessonComplete = (lessonId: string) => {
+    setCompletedLessonIds((prev) => {
+      const next = prev.includes(lessonId) ? prev : [...prev, lessonId];
+      localStorage.setItem(STORAGE_KEYS.completedLessons, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleEarnCasePoints = (caseId: string, points: number) => {
+    setCompletedCaseIds((prev) => {
+      if (prev.includes(caseId)) return prev;
+      const next = [...prev, caseId];
+      localStorage.setItem(STORAGE_KEYS.completedCases, JSON.stringify(next));
+      setMasteryPoints((pts) => {
+        const updated = pts + points;
+        localStorage.setItem(STORAGE_KEYS.masteryPoints, String(updated));
+        return updated;
+      });
+      return next;
+    });
+  };
+
+  const handleToggleChecklistItem = (itemId: string) => {
+    setCheckedIds((prev) => {
+      const next = { ...prev, [itemId]: !prev[itemId] };
+      localStorage.setItem(STORAGE_KEYS.checklistState, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleResetChecklist = (itemIds: string[]) => {
+    setCheckedIds((prev) => {
+      const next = { ...prev };
+      for (const id of itemIds) {
+        delete next[id];
+      }
+      localStorage.setItem(STORAGE_KEYS.checklistState, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleToggleUnlockAll = () => {
+    setUnlockAllMode((prev) => {
+      const next = !prev;
+      localStorage.setItem(STORAGE_KEYS.unlockAll, String(next));
+      return next;
+    });
+  };
+
+  const handleTabSwitch = (tab: TabId) => {
+    setSelectedLesson(null);
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const navItems: Array<{
+    id: TabId;
+    ar: string;
+    en: string;
+    Icon: typeof Compass;
+  }> = [
+    { id: 'roadmap', ar: 'المنهج', en: 'Roadmap', Icon: Compass },
+    { id: 'atlas', ar: 'الأطلس', en: 'Atlas', Icon: Layers },
+    { id: 'simulator', ar: 'الحالات', en: 'Simulator', Icon: Activity },
+    { id: 'checklists', ar: 'القوائم', en: 'Checklists', Icon: CheckSquare },
+  ];
+
+  return (
+    <div className="min-h-dvh bg-[#0F172A] text-slate-100 flex flex-col">
+      {/* Clean Minimal Top Header (Strictly Dentist Focus: App Title + Language Toggle + PWA Install + Admin Lock) */}
+      <header className="sticky top-0 z-30 h-14 bg-[#0F172A] border-b border-[#334155]">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => handleTabSwitch('roadmap')}
+            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded-md"
+          >
+            <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
+              <rect width="28" height="28" rx="6" fill="#1E293B" stroke="#334155" strokeWidth="1.5" />
+              <path d="M10 6H18L17 10H11L10 6Z" fill="#E2E8F0" />
+              <rect x="11" y="11" width="6" height="2" fill="#38BDF8" />
+              <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#38BDF8" />
+            </svg>
+            <span>ImplantPro</span>
+          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton lang={lang} />
+
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+              className="btn-press min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1E293B] border border-[#334155] text-xs font-bold text-slate-100 hover:border-[#38BDF8] whitespace-nowrap shrink-0"
+            >
+              {lang === 'ar' ? 'EN / عربي' : 'عربي / EN'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAdminModal(true)}
+              aria-label={lang === 'ar' ? 'منشئ المحتوى الجراحي' : 'Admin Content Builder'}
+              className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-slate-300 hover:text-white hover:border-[#38BDF8] shrink-0"
+            >
+              <Lock className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Lazy-Loaded Tab Content (Inactive tabs unmount cleanly) */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24">
+        {selectedLesson ? (
+          <LessonViewer
+            lesson={selectedLesson}
+            isCompleted={completedLessonIds.includes(selectedLesson.id)}
+            onMarkComplete={handleMarkLessonComplete}
+            onBack={() => setSelectedLesson(null)}
+            lang={lang}
+          />
+        ) : activeTab === 'roadmap' ? (
+          <RoadmapView
+            levels={levels}
+            completedLessonIds={completedLessonIds}
+            unlockAllMode={unlockAllMode}
+            onToggleUnlockAll={handleToggleUnlockAll}
+            onSelectLesson={(lesson) => {
+              setSelectedLesson(lesson);
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
+            lang={lang}
+          />
+        ) : activeTab === 'atlas' ? (
+          <VisualAtlasView flashcards={flashcards} lang={lang} />
+        ) : activeTab === 'simulator' ? (
+          <CaseSimulatorView
+            cases={cases}
+            masteryPoints={masteryPoints}
+            onEarnPoints={handleEarnCasePoints}
+            completedCaseIds={completedCaseIds}
+            lang={lang}
+          />
+        ) : (
+          <ChecklistsView
+            checklists={checklists}
+            checkedIds={checkedIds}
+            onToggleItem={handleToggleChecklistItem}
+            onResetChecklist={handleResetChecklist}
+            lang={lang}
+          />
+        )}
+      </main>
+
+      {/* Fixed Bottom Navigation Bar (Solid #0F172A, zero backdrop-blur, 4 tabs, compact <= 64px) */}
+      <nav
+        aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
+        className="fixed bottom-0 left-0 right-0 z-30 h-16 bg-[#0F172A] border-t border-[#334155]"
+      >
+        <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center px-2">
+          {navItems.map(({ id, ar, en, Icon }) => {
+            const isActive = activeTab === id && !selectedLesson;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleTabSwitch(id)}
+                className={`btn-press h-full min-h-[44px] flex flex-col items-center justify-center gap-1 rounded-lg transition-colors ${
+                  isActive ? 'text-[#38BDF8]' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[11px] font-semibold whitespace-nowrap">
+                  {lang === 'ar' ? ar : en}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <OfflineIndicator lang={lang} />
+
+      <AdminBuilderModal
+        open={showAdminModal}
+        onClose={() => setShowAdminModal(false)}
+        levels={levels}
+        onRefreshData={loadAllSupabaseData}
+        onImportJsonLevels={(imported) => setLevels(imported)}
+        lang={lang}
+      />
+    </div>
+  );
+}
