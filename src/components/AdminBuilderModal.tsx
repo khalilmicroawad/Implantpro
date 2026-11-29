@@ -137,8 +137,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   const [diagLabels, setDiagLabels] = useState<AnatomyLabelPin[]>([]);
   const [builderStage, setBuilderStage] = useState<
     | { step: 'idle' }
-    | { step: 'await_box'; targetX: number; targetY: number }
-    | { step: 'await_text'; targetX: number; targetY: number; boxX: number; boxY: number }
+    | { step: 'await_corner2'; x1: number; y1: number }
+    | { step: 'await_text'; boxX: number; boxY: number; width: number; height: number }
   >({ step: 'idle' });
   const [newLblAr, setNewLblAr] = useState('');
   const [newLblEn, setNewLblEn] = useState('');
@@ -427,18 +427,22 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     if (rect.width === 0 || rect.height === 0) return;
     const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-    const cx = Math.max(2, Math.min(98, x));
-    const cy = Math.max(2, Math.min(98, y));
+    const cx = Math.max(0, Math.min(98, x));
+    const cy = Math.max(0, Math.min(98, y));
 
     if (builderStage.step === 'idle') {
-      setBuilderStage({ step: 'await_box', targetX: cx, targetY: cy });
-    } else if (builderStage.step === 'await_box') {
+      setBuilderStage({ step: 'await_corner2', x1: cx, y1: cy });
+    } else if (builderStage.step === 'await_corner2') {
+      const boxX = Math.min(builderStage.x1, cx);
+      const boxY = Math.min(builderStage.y1, cy);
+      const width = Math.max(4, Math.abs(cx - builderStage.x1));
+      const height = Math.max(3, Math.abs(cy - builderStage.y1));
       setBuilderStage({
         step: 'await_text',
-        targetX: builderStage.targetX,
-        targetY: builderStage.targetY,
-        boxX: cx,
-        boxY: cy,
+        boxX,
+        boxY,
+        width: Math.min(100 - boxX, width),
+        height: Math.min(100 - boxY, height),
       });
     }
   };
@@ -450,10 +454,10 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       ...prev,
       {
         id: `lbl-${Date.now()}-${prev.length}`,
-        target_x: builderStage.targetX,
-        target_y: builderStage.targetY,
         box_x: builderStage.boxX,
         box_y: builderStage.boxY,
+        width: builderStage.width,
+        height: builderStage.height,
         label_ar: newLblAr.trim() || newLblEn.trim(),
         label_en: newLblEn.trim() || newLblAr.trim(),
       },
@@ -1162,22 +1166,22 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Visual 2-Click Leader-Line Builder Canvas */}
+                    {/* Smart Text-Mask Drop Zone Builder Canvas */}
                     <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-bold text-white">
                             {builderStage.step === 'idle'
                               ? lang === 'ar'
-                                ? 'الخطوة 1: انقر على الصورة لتحديد النقطة التشريحية (target_x, target_y)'
-                                : 'Step 1: Click on the anatomical structure to set Target Dot'
-                              : builderStage.step === 'await_box'
+                                ? 'الخطوة 1: انقر على الزاوية العلوية اليسرى لصندوق النص المراد إخفاؤه (box_x, box_y)'
+                                : 'Step 1: Click Top-Left corner of the printed text label (box_x, box_y)'
+                              : builderStage.step === 'await_corner2'
                                 ? lang === 'ar'
-                                  ? 'الخطوة 2: انقر في موضع صندوق التسمية لرسم خط التوصيل (box_x, box_y)'
-                                  : 'Step 2: Click where you want the Label Box & Leader Line'
+                                  ? 'الخطوة 2: انقر على الزاوية السفلية اليمنى لتحديد العرض والارتفاع (width, height)'
+                                  : 'Step 2: Click Bottom-Right corner to size the mask box (width, height)'
                                 : lang === 'ar'
-                                  ? 'الخطوة 3: أدخل التسمية بالعربية والإنجليزية ثم اضغط تثبيت'
-                                  : 'Step 3: Enter Arabic & English labels and confirm'}
+                                  ? 'الخطوة 3: اضبط الأبعاد إن لزم وأدخل التسمية بالعربية والإنجليزية'
+                                  : 'Step 3: Fine-tune box dimensions and enter Arabic & English labels'}
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5 font-mono-num" dir="ltr">
                             https://ik.imagekit.io/Belahda/implantium/anatomy/{diagSlug || '...'}
@@ -1189,7 +1193,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                             onClick={() => setBuilderStage({ step: 'idle' })}
                             className="btn-press px-2.5 py-1 rounded-lg bg-[#1E293B] border border-[#334155] text-xs text-slate-300 hover:border-[#EF4444]"
                           >
-                            {lang === 'ar' ? 'إلغاء النقطة الحالية' : 'Cancel Pin'}
+                            {lang === 'ar' ? 'إلغاء الصندوق الحالي' : 'Cancel Box'}
                           </button>
                         )}
                       </div>
@@ -1207,73 +1211,47 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                               className="max-h-[360px] w-auto max-w-full object-contain block rounded"
                             />
 
-                            {/* Live SVG Leader Lines */}
-                            <svg
-                              viewBox="0 0 100 100"
-                              preserveAspectRatio="none"
-                              className="absolute inset-0 w-full h-full pointer-events-none"
-                            >
-                              {diagLabels.map((lbl) => (
-                                <line
-                                  key={`b-line-${lbl.id}`}
-                                  x1={lbl.target_x}
-                                  y1={lbl.target_y}
-                                  x2={lbl.box_x}
-                                  y2={lbl.box_y}
-                                  stroke="#10B981"
-                                  strokeWidth="0.6"
-                                />
-                              ))}
-                              {builderStage.step === 'await_text' && (
-                                <line
-                                  x1={builderStage.targetX}
-                                  y1={builderStage.targetY}
-                                  x2={builderStage.boxX}
-                                  y2={builderStage.boxY}
-                                  stroke="#38BDF8"
-                                  strokeWidth="0.7"
-                                  strokeDasharray="1.5 1"
-                                />
-                              )}
-                            </svg>
-
-                            {/* Placed Labels */}
+                            {/* Placed Smart Text-Mask Boxes */}
                             {diagLabels.map((lbl, i) => (
-                              <React.Fragment key={lbl.id}>
-                                <div
-                                  style={{ left: `${lbl.target_x}%`, top: `${lbl.target_y}%` }}
-                                  className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#10B981] border border-white pointer-events-none"
-                                />
-                                <div
-                                  style={{ left: `${lbl.box_x}%`, top: `${lbl.box_y}%` }}
-                                  className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#1E293B] border border-[#10B981] text-[10px] text-white pointer-events-none whitespace-nowrap"
-                                >
+                              <div
+                                key={lbl.id}
+                                style={{
+                                  left: `${lbl.box_x}%`,
+                                  top: `${lbl.box_y}%`,
+                                  width: `${lbl.width ?? 18}%`,
+                                  height: `${lbl.height ?? 7}%`,
+                                }}
+                                className="absolute bg-[#1E293B] border-2 border-dashed border-[#10B981] rounded flex items-center justify-center px-1 text-[9px] font-bold text-white pointer-events-none overflow-hidden"
+                              >
+                                <span className="truncate">
                                   #{i + 1} {lbl.label_ar}
-                                </div>
-                              </React.Fragment>
+                                </span>
+                              </div>
                             ))}
 
-                            {/* Pending Target Dot */}
-                            {(builderStage.step === 'await_box' || builderStage.step === 'await_text') && (
+                            {/* Pending Corner 1 Dot */}
+                            {builderStage.step === 'await_corner2' && (
                               <div
                                 style={{
-                                  left: `${builderStage.targetX}%`,
-                                  top: `${builderStage.targetY}%`,
+                                  left: `${builderStage.x1}%`,
+                                  top: `${builderStage.y1}%`,
                                 }}
-                                className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#38BDF8] border-2 border-white pointer-events-none"
+                                className="absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#38BDF8] border-2 border-white pointer-events-none"
                               />
                             )}
 
-                            {/* Pending Box Position */}
+                            {/* Pending Smart Mask Box Preview */}
                             {builderStage.step === 'await_text' && (
                               <div
                                 style={{
                                   left: `${builderStage.boxX}%`,
                                   top: `${builderStage.boxY}%`,
+                                  width: `${builderStage.width}%`,
+                                  height: `${builderStage.height}%`,
                                 }}
-                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#0F172A] border-2 border-dashed border-[#38BDF8] text-[10px] text-[#38BDF8] pointer-events-none"
+                                className="absolute bg-[#1E293B]/95 border-2 border-dashed border-[#38BDF8] rounded flex items-center justify-center text-[10px] font-mono-num text-[#38BDF8] pointer-events-none"
                               >
-                                New Label
+                                {builderStage.width}% × {builderStage.height}%
                               </div>
                             )}
                           </div>
@@ -1286,31 +1264,100 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                         </div>
                       )}
 
-                      {/* Prompt for label_ar and label_en after second click */}
+                      {/* Prompt for coordinates + label_ar and label_en after second corner click */}
                       {builderStage.step === 'await_text' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#334155]">
-                          <input
-                            type="text"
-                            value={newLblAr}
-                            onChange={(e) => setNewLblAr(e.target.value)}
-                            placeholder="التسمية بالعربية (label_ar)"
-                            className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
-                          />
-                          <input
-                            type="text"
-                            value={newLblEn}
-                            onChange={(e) => setNewLblEn(e.target.value)}
-                            placeholder="English Label (label_en)"
-                            dir="ltr"
-                            className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleConfirmDiagramLabel}
-                            className="btn-press min-h-[38px] rounded-lg bg-[#10B981] text-[#0F172A] font-bold text-xs"
-                          >
-                            {lang === 'ar' ? 'تثبيت التسمية والخط' : 'Attach Label & Line'}
-                          </button>
+                        <div className="space-y-2 pt-2 border-t border-[#334155]">
+                          <div className="grid grid-cols-4 gap-2" dir="ltr">
+                            <label className="text-[10px] text-slate-400">
+                              box_x %
+                              <input
+                                type="number"
+                                min={0}
+                                max={98}
+                                value={builderStage.boxX}
+                                onChange={(e) =>
+                                  setBuilderStage({
+                                    ...builderStage,
+                                    boxX: Math.max(0, Math.min(98, Number(e.target.value) || 0)),
+                                  })
+                                }
+                                className="mt-0.5 w-full min-h-[34px] bg-[#1E293B] border border-[#334155] rounded px-2 font-mono-num text-xs text-white"
+                              />
+                            </label>
+                            <label className="text-[10px] text-slate-400">
+                              box_y %
+                              <input
+                                type="number"
+                                min={0}
+                                max={98}
+                                value={builderStage.boxY}
+                                onChange={(e) =>
+                                  setBuilderStage({
+                                    ...builderStage,
+                                    boxY: Math.max(0, Math.min(98, Number(e.target.value) || 0)),
+                                  })
+                                }
+                                className="mt-0.5 w-full min-h-[34px] bg-[#1E293B] border border-[#334155] rounded px-2 font-mono-num text-xs text-white"
+                              />
+                            </label>
+                            <label className="text-[10px] text-slate-400">
+                              width %
+                              <input
+                                type="number"
+                                min={3}
+                                max={98}
+                                value={builderStage.width}
+                                onChange={(e) =>
+                                  setBuilderStage({
+                                    ...builderStage,
+                                    width: Math.max(3, Math.min(98, Number(e.target.value) || 4)),
+                                  })
+                                }
+                                className="mt-0.5 w-full min-h-[34px] bg-[#1E293B] border border-[#334155] rounded px-2 font-mono-num text-xs text-white"
+                              />
+                            </label>
+                            <label className="text-[10px] text-slate-400">
+                              height %
+                              <input
+                                type="number"
+                                min={2.5}
+                                max={98}
+                                value={builderStage.height}
+                                onChange={(e) =>
+                                  setBuilderStage({
+                                    ...builderStage,
+                                    height: Math.max(2.5, Math.min(98, Number(e.target.value) || 3)),
+                                  })
+                                }
+                                className="mt-0.5 w-full min-h-[34px] bg-[#1E293B] border border-[#334155] rounded px-2 font-mono-num text-xs text-white"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              value={newLblAr}
+                              onChange={(e) => setNewLblAr(e.target.value)}
+                              placeholder="التسمية بالعربية (label_ar)"
+                              className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                            />
+                            <input
+                              type="text"
+                              value={newLblEn}
+                              onChange={(e) => setNewLblEn(e.target.value)}
+                              placeholder="English Label (label_en)"
+                              dir="ltr"
+                              className="min-h-[38px] bg-[#1E293B] border border-[#334155] rounded-lg px-3 text-xs text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleConfirmDiagramLabel}
+                              className="btn-press min-h-[38px] rounded-lg bg-[#10B981] text-[#0F172A] font-bold text-xs"
+                            >
+                              {lang === 'ar' ? 'تثبيت صندوق الإخفاء' : 'Attach Mask Box'}
+                            </button>
+                          </div>
                         </div>
                       )}
 
@@ -1318,7 +1365,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       {diagLabels.length > 0 && (
                         <div className="space-y-1.5 pt-2 border-t border-[#334155]">
                           <div className="text-[11px] font-semibold text-slate-400">
-                            {lang === 'ar' ? `التسميات المضافة (${diagLabels.length}):` : `Attached Labels (${diagLabels.length}):`}
+                            {lang === 'ar' ? `صناديق الإخفاء المضافة (${diagLabels.length}):` : `Attached Mask Boxes (${diagLabels.length}):`}
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {diagLabels.map((lbl, idx) => (
@@ -1330,6 +1377,9 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                 <span>{lbl.label_ar}</span>
                                 <span className="text-slate-500">·</span>
                                 <span className="text-slate-400">{lbl.label_en}</span>
+                                <span className="text-[10px] font-mono-num text-[#38BDF8]" dir="ltr">
+                                  ({lbl.box_x}%,{lbl.box_y}% {lbl.width ?? 18}×{lbl.height ?? 7})
+                                </span>
                                 <button
                                   type="button"
                                   onClick={() =>

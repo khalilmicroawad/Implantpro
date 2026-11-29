@@ -790,19 +790,29 @@ function normalizePureAnatomyCategory(raw: unknown): PureAnatomyCategory {
 
 function normalizeAnatomyLabelPin(raw: unknown, idx: number): AnatomyLabelPin {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const targetX = Number(r.target_x ?? r.targetX ?? r.x ?? 50);
-  const targetY = Number(r.target_y ?? r.targetY ?? r.y ?? 50);
-  const boxX = Number(r.box_x ?? r.boxX ?? Math.max(12, Math.min(88, targetX + (targetX > 50 ? -22 : 22))));
-  const boxY = Number(r.box_y ?? r.boxY ?? Math.max(12, Math.min(88, targetY - 12)));
+  const boxX = Number(r.box_x ?? r.boxX ?? r.x ?? 10);
+  const boxY = Number(r.box_y ?? r.boxY ?? r.y ?? 10);
+  const rawWidth = r.width !== undefined && r.width !== null && r.width !== '' ? Number(r.width) : 18;
+  const rawHeight = r.height !== undefined && r.height !== null && r.height !== '' ? Number(r.height) : 7;
+
+  const hasTarget = r.target_x !== undefined || r.targetX !== undefined;
+  const targetX = hasTarget ? Number(r.target_x ?? r.targetX) : undefined;
+  const targetY = hasTarget ? Number(r.target_y ?? r.targetY ?? 50) : undefined;
 
   return {
     id: String(r.id ?? `lbl-${idx}-${Date.now()}`),
-    target_x: Math.max(2, Math.min(98, targetX)),
-    target_y: Math.max(2, Math.min(98, targetY)),
-    box_x: Math.max(5, Math.min(95, boxX)),
-    box_y: Math.max(5, Math.min(95, boxY)),
+    box_x: Math.max(0, Math.min(98, Number.isFinite(boxX) ? boxX : 10)),
+    box_y: Math.max(0, Math.min(98, Number.isFinite(boxY) ? boxY : 10)),
+    width: Math.max(3, Math.min(98, Number.isFinite(rawWidth) ? rawWidth : 18)),
+    height: Math.max(2.5, Math.min(98, Number.isFinite(rawHeight) ? rawHeight : 7)),
     label_ar: String(r.label_ar ?? r.labelAr ?? r.label ?? r.label_en ?? ''),
     label_en: String(r.label_en ?? r.labelEn ?? r.label ?? r.label_ar ?? ''),
+    ...(targetX !== undefined && targetY !== undefined && Number.isFinite(targetX) && Number.isFinite(targetY)
+      ? {
+          target_x: Math.max(0, Math.min(100, targetX)),
+          target_y: Math.max(0, Math.min(100, targetY)),
+        }
+      : {}),
   };
 }
 

@@ -49,10 +49,10 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [draggingCanvas, setDraggingCanvas] = useState(false);
 
-  // Study Mode selection
+  // Study Mode optional highlight pin (null by default so original diagram stays untouched)
   const [activeStudyPinId, setActiveStudyPinId] = useState<string | null>(null);
 
-  // Game Mode state
+  // Pin & Drag Game Mode state
   const [shuffledTray, setShuffledTray] = useState<AnatomyLabelPin[]>([]);
   const [matchedIds, setMatchedIds] = useState<Record<string, boolean>>({});
   const [selectedPillId, setSelectedPillId] = useState<string | null>(null);
@@ -60,6 +60,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   const [draggedPillId, setDraggedPillId] = useState<string | null>(null);
   const [dragOverBoxId, setDragOverBoxId] = useState<string | null>(null);
   const [wrongFlashBoxId, setWrongFlashBoxId] = useState<string | null>(null);
+  const [inspectedMatchedId, setInspectedMatchedId] = useState<string | null>(null);
 
   const dragOrigin = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(
     null
@@ -76,6 +77,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     setDraggedPillId(null);
     setDragOverBoxId(null);
     setWrongFlashBoxId(null);
+    setInspectedMatchedId(null);
   };
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     setMode('study');
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setActiveStudyPinId(diagram.labels[0]?.id ?? null);
+    setActiveStudyPinId(null);
     initGame(diagram.labels);
   }, [diagram]);
 
@@ -104,11 +106,13 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
   const remainingTrayPills = shuffledTray.filter((p) => !matchedIds[p.id]);
   const activeStudyPin = labels.find((l) => l.id === activeStudyPinId) ?? null;
+  const inspectedMatchedPin = labels.find((l) => l.id === inspectedMatchedId) ?? null;
 
   const attemptMatch = (pillId: string, boxId: string) => {
     if (matchedIds[boxId]) return;
     if (pillId === boxId) {
       setMatchedIds((prev) => ({ ...prev, [boxId]: true }));
+      setInspectedMatchedId(boxId);
       setSelectedPillId(null);
       setSelectedBoxId(null);
       setDraggedPillId(null);
@@ -134,7 +138,10 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
   };
 
   const handleDropZoneTap = (boxId: string) => {
-    if (matchedIds[boxId]) return;
+    if (matchedIds[boxId]) {
+      setInspectedMatchedId((prev) => (prev === boxId ? null : boxId));
+      return;
+    }
     if (selectedPillId) {
       attemptMatch(selectedPillId, boxId);
       return;
@@ -226,6 +233,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     setMode(nextMode);
     if (nextMode === 'game') {
       initGame(labels);
+    } else {
+      setActiveStudyPinId(null);
     }
   };
 
@@ -280,7 +289,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               }`}
             >
               <Gamepad2 className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'وضع اللعبة التفاعلية 🎮' : 'Interactive Game 🎮'}</span>
+              <span>{lang === 'ar' ? 'Pin & Drag 🎮' : 'Pin & Drag Mode 🎮'}</span>
             </button>
           </div>
 
@@ -372,25 +381,21 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
           zoom > 1 ? (draggingCanvas ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >
-        {/* Instruction Bar */}
+        {/* Instruction Pill */}
         <div className="absolute top-3 start-3 z-20 px-2.5 py-1 rounded-md bg-[#1E293B] border border-[#334155] text-[11px] text-slate-300 inline-flex items-center gap-1.5 pointer-events-none">
           <Move className="w-3.5 h-3.5 text-[#38BDF8]" />
           <span>
             {mode === 'study'
-              ? zoom > 1
-                ? lang === 'ar'
-                  ? 'اسحب للتحريك · انقر أي تسمية لإبراز النقطة'
-                  : 'Drag to pan · Tap any label to highlight target'
-                : lang === 'ar'
-                  ? 'انقر أي صندوق تسمية لتحديد المعلم التشريحي'
-                  : 'Tap any label box to highlight its anatomical dot'
+              ? lang === 'ar'
+                ? 'الصورة الأصلية النظيفة · انقر أي معلم أو بطاقة للتمييز'
+                : 'Clean original diagram · Tap any region or chip to highlight'
               : lang === 'ar'
-                ? 'اسحب التسمية إلى الصندوق المتقطع أو انقر التسمية ثم الصندوق'
-                : 'Drag a pill onto a dashed box, or tap pill then tap target box'}
+                ? 'اسحب التسمية إلى الصندوق الداكن أو انقر التسمية ثم الصندوق'
+                : 'Drag a label chip onto a dashed mask box, or tap chip then tap box'}
           </span>
         </div>
 
-        {/* Transformed Image + Exact Percentage SVG Leader Lines + Label Boxes */}
+        {/* Transformed Image + Smart Text-Mask Drop Zones (percentage coordinates 0-100 relative to image) */}
         <div
           className="relative inline-block max-w-full max-h-full transition-transform duration-150 ease-out"
           style={{
@@ -402,217 +407,201 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             slug={diagram.slug}
             mode="highres"
             alt={lang === 'ar' ? diagram.title_ar : diagram.title_en}
-            className="max-h-[58dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-lg border border-[#334155]/60 select-none"
+            className="max-h-[56dvh] sm:max-h-[66dvh] w-auto max-w-full object-contain block rounded-lg border border-[#334155]/60 select-none"
           />
 
-          {/* SVG Leader Lines Overlay */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 w-full h-full pointer-events-none z-10"
-            aria-hidden="true"
-          >
-            {labels.map((pin) => {
-              const isStudyHighlighted = mode === 'study' && activeStudyPinId === pin.id;
-              const isMatched = mode === 'game' && !!matchedIds[pin.id];
-              const isWrong = mode === 'game' && wrongFlashBoxId === pin.id;
-              const isTargetSelected = mode === 'game' && selectedBoxId === pin.id;
+          {/* STUDY MODE: Clean untouched diagram with optional interactive highlight regions on tap */}
+          {mode === 'study' &&
+            labels.map((pin) => {
+              const boxW = pin.width ?? 18;
+              const boxH = pin.height ?? 7;
+              const isHighlighted = activeStudyPinId === pin.id;
 
-              const stroke = isWrong
-                ? '#EF4444'
-                : isMatched
-                  ? '#10B981'
-                  : isStudyHighlighted || isTargetSelected
-                    ? '#38BDF8'
-                    : '#94A3B8';
-
-              return (
-                <line
-                  key={`line-${pin.id}`}
-                  x1={pin.target_x}
-                  y1={pin.target_y}
-                  x2={pin.box_x}
-                  y2={pin.box_y}
-                  stroke={stroke}
-                  strokeWidth={isStudyHighlighted || isMatched || isWrong ? 0.65 : 0.45}
-                  strokeDasharray={mode === 'game' && !isMatched ? '1.2 1' : undefined}
-                  strokeLinecap="round"
-                />
-              );
-            })}
-          </svg>
-
-          {/* Anatomical Target Dots (at target_x%, target_y%) */}
-          {labels.map((pin) => {
-            const isStudyHighlighted = mode === 'study' && activeStudyPinId === pin.id;
-            const isMatched = mode === 'game' && !!matchedIds[pin.id];
-            const isWrong = mode === 'game' && wrongFlashBoxId === pin.id;
-            const isTargetSelected = mode === 'game' && selectedBoxId === pin.id;
-
-            return (
-              <button
-                key={`dot-${pin.id}`}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (mode === 'study') {
-                    setActiveStudyPinId(pin.id);
-                  } else {
-                    handleDropZoneTap(pin.id);
-                  }
-                }}
-                aria-label={pin.label_en}
-                style={{
-                  left: `${pin.target_x}%`,
-                  top: `${pin.target_y}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / Math.sqrt(zoom)})`,
-                }}
-                className={`absolute z-20 w-3.5 h-3.5 rounded-full border-2 border-white transition-transform ${
-                  isWrong
-                    ? 'bg-[#EF4444] scale-125'
-                    : isMatched
-                      ? 'bg-[#10B981] scale-125'
-                      : isStudyHighlighted || isTargetSelected
-                        ? 'bg-[#38BDF8] scale-150 ring-4 ring-[#38BDF8]/40'
-                        : 'bg-[#F59E0B]'
-                }`}
-              />
-            );
-          })}
-
-          {/* Label Boxes / Drop-Zones (at box_x%, box_y%) */}
-          {labels.map((pin, idx) => {
-            const isStudyHighlighted = mode === 'study' && activeStudyPinId === pin.id;
-            const isMatched = mode === 'game' && !!matchedIds[pin.id];
-            const isWrong = mode === 'game' && wrongFlashBoxId === pin.id;
-            const isBoxSelected = mode === 'game' && selectedBoxId === pin.id;
-            const isDragOver = mode === 'game' && dragOverBoxId === pin.id;
-
-            if (mode === 'study') {
               return (
                 <button
-                  key={`box-${pin.id}`}
+                  key={`study-region-${pin.id}`}
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveStudyPinId(pin.id);
+                    setActiveStudyPinId((prev) => (prev === pin.id ? null : pin.id));
                   }}
+                  aria-label={`${pin.label_en} (${pin.label_ar})`}
                   style={{
                     left: `${pin.box_x}%`,
                     top: `${pin.box_y}%`,
-                    transform: `translate(-50%, -50%) scale(${1 / Math.sqrt(zoom)})`,
+                    width: `${boxW}%`,
+                    height: `${boxH}%`,
                   }}
-                  className={`btn-press absolute z-20 px-2.5 py-1.5 rounded-lg border text-start max-w-[165px] shadow-md transition-colors ${
-                    isStudyHighlighted
-                      ? 'bg-[#0F172A] border-[#38BDF8] ring-2 ring-[#38BDF8]/40 text-white'
-                      : 'bg-[#1E293B] border-[#334155] text-slate-100 hover:border-[#38BDF8]'
+                  className={`absolute z-20 rounded-md transition-colors focus:outline-none ${
+                    isHighlighted
+                      ? 'border-2 border-[#38BDF8] bg-[#38BDF8]/15 ring-2 ring-[#38BDF8]/40'
+                      : 'border border-transparent hover:border-[#38BDF8]/50 bg-transparent'
+                  }`}
+                />
+              );
+            })}
+
+          {/* PIN & DRAG GAME MODE: Solid dark-slate mask boxes covering printed labels */}
+          {mode === 'game' &&
+            labels.map((pin, idx) => {
+              const boxW = pin.width ?? 18;
+              const boxH = pin.height ?? 7;
+              const isMatched = !!matchedIds[pin.id];
+              const isWrong = wrongFlashBoxId === pin.id;
+              const isBoxSelected = selectedBoxId === pin.id;
+              const isDragOver = dragOverBoxId === pin.id;
+
+              if (isMatched) {
+                return (
+                  <button
+                    key={`mask-matched-${pin.id}`}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDropZoneTap(pin.id);
+                    }}
+                    title={`${pin.label_ar} · ${pin.label_en}`}
+                    style={{
+                      left: `${pin.box_x}%`,
+                      top: `${pin.box_y}%`,
+                      width: `${boxW}%`,
+                      height: `${boxH}%`,
+                    }}
+                    className="absolute z-20 rounded-md bg-[#10B981] border-2 border-emerald-200 px-1 flex flex-col items-center justify-center text-center overflow-hidden shadow-md"
+                  >
+                    <span className="text-[9px] sm:text-[11px] font-bold text-[#0F172A] leading-tight line-clamp-1 w-full">
+                      {lang === 'ar' ? pin.label_ar : pin.label_en}
+                    </span>
+                    <span className="hidden sm:block text-[8px] sm:text-[9px] font-semibold text-[#064E3B] leading-tight line-clamp-1 w-full">
+                      {lang === 'ar' ? pin.label_en : pin.label_ar}
+                    </span>
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={`mask-zone-${pin.id}`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDropZoneTap(pin.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverBoxId(pin.id);
+                  }}
+                  onDragLeave={() => {
+                    setDragOverBoxId((curr) => (curr === pin.id ? null : curr));
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const droppedId = e.dataTransfer.getData('text/plain') || draggedPillId;
+                    if (droppedId) {
+                      attemptMatch(droppedId, pin.id);
+                    }
+                    setDragOverBoxId(null);
+                  }}
+                  aria-label={`Drop Zone ${idx + 1}`}
+                  style={{
+                    left: `${pin.box_x}%`,
+                    top: `${pin.box_y}%`,
+                    width: `${boxW}%`,
+                    height: `${boxH}%`,
+                  }}
+                  className={`absolute z-20 rounded-md border-2 border-dashed flex items-center justify-center transition-colors shadow-md overflow-hidden ${
+                    isWrong
+                      ? 'bg-[#EF4444] border-red-200 text-white'
+                      : isDragOver || isBoxSelected
+                        ? 'bg-[#1E293B] border-[#38BDF8] text-[#38BDF8] ring-2 ring-[#38BDF8]/50'
+                        : 'bg-[#1E293B] border-[#38BDF8]/85 text-[#38BDF8] hover:border-white'
                   }`}
                 >
-                  <div className="text-[11px] font-bold leading-tight text-white">
-                    {pin.label_ar}
-                  </div>
-                  <div className="text-[10px] text-[#38BDF8] leading-tight mt-0.5">
-                    {pin.label_en}
-                  </div>
+                  <span className="font-mono-num text-[10px] sm:text-xs font-bold leading-none select-none">
+                    {isWrong ? '✕' : `#${idx + 1}`}
+                  </span>
                 </button>
               );
-            }
-
-            // GAME MODE: Locked Matched Box vs Dashed Drop-Zone
-            if (isMatched) {
-              return (
-                <div
-                  key={`box-${pin.id}`}
-                  style={{
-                    left: `${pin.box_x}%`,
-                    top: `${pin.box_y}%`,
-                    transform: `translate(-50%, -50%) scale(${1 / Math.sqrt(zoom)})`,
-                  }}
-                  className="absolute z-20 px-2.5 py-1.5 rounded-lg bg-[#064E3B] border-2 border-[#10B981] text-start max-w-[165px] shadow-md"
-                >
-                  <div className="text-[11px] font-bold leading-tight text-white">
-                    {pin.label_ar}
-                  </div>
-                  <div className="text-[10px] text-emerald-200 leading-tight mt-0.5">
-                    {pin.label_en}
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <button
-                key={`box-${pin.id}`}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDropZoneTap(pin.id);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOverBoxId(pin.id);
-                }}
-                onDragLeave={() => {
-                  setDragOverBoxId((curr) => (curr === pin.id ? null : curr));
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const droppedId = e.dataTransfer.getData('text/plain') || draggedPillId;
-                  if (droppedId) {
-                    attemptMatch(droppedId, pin.id);
-                  }
-                  setDragOverBoxId(null);
-                }}
-                style={{
-                  left: `${pin.box_x}%`,
-                  top: `${pin.box_y}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / Math.sqrt(zoom)})`,
-                }}
-                className={`btn-press absolute z-20 min-w-[84px] min-h-[34px] px-2.5 py-1 rounded-lg border-2 border-dashed text-xs font-mono-num font-bold flex items-center justify-center transition-colors shadow-md ${
-                  isWrong
-                    ? 'bg-[#450A0A] border-[#EF4444] text-red-200'
-                    : isDragOver || isBoxSelected
-                      ? 'bg-[#0F172A] border-[#38BDF8] text-[#38BDF8] ring-2 ring-[#38BDF8]/40'
-                      : 'bg-[#0F172A]/90 border-slate-400 text-slate-300 hover:border-[#38BDF8]'
-                }`}
-              >
-                {isWrong ? '✕' : `#${idx + 1} · ?`}
-              </button>
-            );
-          })}
+            })}
         </div>
       </div>
 
-      {/* Bottom Bar: Study Callout OR Game Draggable/Tappable Pill Tray */}
+      {/* Bottom Bar: Study Reference Chips OR Pin & Drag Tray */}
       <footer className="shrink-0 bg-[#1E293B] border-t border-[#334155] px-4 sm:px-6 py-3">
         {mode === 'study' ? (
-          activeStudyPin ? (
-            <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-semibold text-[#38BDF8]">
-                  {lang === 'ar' ? 'المعلم التشريحي المحدد' : 'Highlighted Anatomical Landmark'}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                  <span className="text-sm sm:text-base font-bold text-white">
+          <div className="max-w-6xl mx-auto space-y-2">
+            {activeStudyPin ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#334155]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-[#38BDF8]">
+                    {lang === 'ar' ? 'المعلم المحدد:' : 'Highlighted:'}
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-white">
                     {activeStudyPin.label_ar}
                   </span>
                   <span aria-hidden="true" className="text-slate-500">·</span>
-                  <span className="text-xs sm:text-sm font-medium text-slate-300">
+                  <span className="text-xs font-medium text-slate-300">
                     {activeStudyPin.label_en}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveStudyPinId(null)}
+                  className="text-[11px] text-slate-400 hover:text-white"
+                >
+                  {lang === 'ar' ? 'إلغاء التمييز' : 'Clear highlight'}
+                </button>
               </div>
-              <div className="text-xs text-slate-400 font-mono-num">
-                {labels.length} {lang === 'ar' ? 'معالم تشريحية' : 'landmarks'}
+            ) : (
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>
+                  {labels.length > 0
+                    ? lang === 'ar'
+                      ? 'انقر على أي تسمية أدناه لتمييز موقعها على اللوحة النظيفة:'
+                      : 'Tap any label chip below to highlight its location on the untouched diagram:'
+                    : lang === 'ar'
+                      ? 'لا توجد تسميات مضافة لهذه اللوحة بعد.'
+                      : 'No labels defined for this diagram yet.'}
+                </span>
+                <span className="font-mono-num text-[#38BDF8]">
+                  {labels.length} {lang === 'ar' ? 'معالم' : 'labels'}
+                </span>
               </div>
-            </div>
-          ) : (
-            <div className="text-xs text-slate-400 text-center">
-              {lang === 'ar'
-                ? 'لا توجد نقاط تسمية مضافة لهذه الصورة بعد — يمكنك إضافتها من لوحة الإدارة.'
-                : 'No anatomical labels attached yet — add labels in the Admin Anatomy Builder.'}
-            </div>
-          )
+            )}
+
+            {labels.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pb-0.5">
+                {labels.map((pin) => {
+                  const isHighlighted = activeStudyPinId === pin.id;
+                  return (
+                    <button
+                      key={`study-chip-${pin.id}`}
+                      type="button"
+                      onClick={() =>
+                        setActiveStudyPinId((prev) => (prev === pin.id ? null : pin.id))
+                      }
+                      className={`btn-press px-2.5 py-1 rounded-lg border text-start transition-colors ${
+                        isHighlighted
+                          ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
+                          : 'bg-[#0F172A] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold block leading-tight">
+                        {pin.label_ar}
+                      </span>
+                      <span
+                        className={`text-[10px] block leading-tight ${
+                          isHighlighted ? 'text-[#0F172A]/80 font-semibold' : 'text-slate-400'
+                        }`}
+                      >
+                        {pin.label_en}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : gameCompleted ? (
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#064E3B]/50 border border-[#10B981] rounded-xl px-4 py-3">
             <div className="flex items-center gap-3">
@@ -628,7 +617,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                 <div className="text-xs text-emerald-200">
                   {lang === 'ar'
                     ? 'تم تثبيت جميع المعالم التشريحية بدقة 100%.'
-                    : 'All anatomical landmarks matched accurately.'}
+                    : 'All anatomical text-mask zones matched accurately.'}
                 </div>
               </div>
             </div>
@@ -644,24 +633,30 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         ) : totalLabels === 0 ? (
           <div className="text-xs text-slate-400 text-center">
             {lang === 'ar'
-              ? 'أضف تسميات تشريحية لهذه الصورة من لوحة الإدارة لتفعيل وضع اللعبة.'
-              : 'Add anatomical labels in the Admin Anatomy Builder to play on this diagram.'}
+              ? 'أضف تسميات تشريحية لهذه الصورة من لوحة الإدارة لتفعيل وضع Pin & Drag.'
+              : 'Add Smart Text-Mask label boxes in Admin → Anatomy Builder to play.'}
           </div>
         ) : (
           <div className="max-w-6xl mx-auto space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
               <span>
-                {selectedPillId
-                  ? lang === 'ar'
-                    ? 'الآن انقر على الصندوق المتقطع المطابق على الصورة'
-                    : 'Now tap the matching dashed box on the diagram'
-                  : selectedBoxId
-                    ? lang === 'ar'
-                      ? 'الآن انقر على التسمية المطابقة من الشريط أدناه'
-                      : 'Now tap the matching label pill below'
-                    : lang === 'ar'
-                      ? 'اسحب البطاقة إلى الصندوق، أو انقر البطاقة ثم الصندوق:'
-                      : 'Drag a pill onto a box, or tap pill then tap target box:'}
+                {inspectedMatchedPin ? (
+                  <span className="text-[#10B981] font-bold">
+                    ✓ {inspectedMatchedPin.label_ar} · {inspectedMatchedPin.label_en}
+                  </span>
+                ) : selectedPillId ? (
+                  lang === 'ar'
+                    ? 'الآن انقر على الصندوق الداكن المتقطع المطابق على الصورة'
+                    : 'Now tap the matching dark mask box on the diagram'
+                ) : selectedBoxId ? (
+                  lang === 'ar'
+                    ? 'الآن انقر على التسمية المطابقة من الشريط أدناه'
+                    : 'Now tap the matching label chip below'
+                ) : lang === 'ar' ? (
+                  'اسحب البطاقة إلى الصندوق الداكن، أو انقر البطاقة ثم الصندوق:'
+                ) : (
+                  'Drag a chip onto a mask box, or tap chip then tap mask box:'
+                )}
               </span>
               <span className="font-mono-num text-[#38BDF8] font-bold">
                 {remainingTrayPills.length} {lang === 'ar' ? 'متبقية' : 'left'}

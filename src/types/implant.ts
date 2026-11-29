@@ -8,12 +8,14 @@ export type PureAnatomyCategory = 'bones' | 'muscles' | 'nerves_vessels' | 'teet
 
 export interface AnatomyLabelPin {
   id: string;
-  target_x: number;
-  target_y: number;
   box_x: number;
   box_y: number;
+  width?: number;
+  height?: number;
   label_ar: string;
   label_en: string;
+  target_x?: number;
+  target_y?: number;
 }
 
 export interface AnatomyDiagram {
