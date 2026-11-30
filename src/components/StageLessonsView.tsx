@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BrainCircuit,
   CheckCircle2,
   CheckSquare,
   Info,
+  Layers,
   Lightbulb,
   ListChecks,
   Maximize2,
@@ -38,6 +40,7 @@ import {
   Lesson3CbctBoneDensityWidget,
   Lesson4PreopProtocolWidget,
 } from './Stage2InteractiveWidgets';
+import { Stage2MindMap } from './Stage2MindMap';
 
 interface StageLessonsViewProps {
   stageNumber: ClinicalStageNumber;
@@ -69,6 +72,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
       .sort((a, b) => a.order_index - b.order_index);
   }, [modules, stageNumber]);
 
+  const [stage2Mode, setStage2Mode] = useState<'mindmap' | 'lessons'>('mindmap');
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const [checklistMode, setChecklistMode] = useState(false);
   const [activeDetail, setActiveDetail] = useState<ClinicalDetailPayload | null>(null);
@@ -83,6 +87,9 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
   useEffect(() => {
     setActiveLessonIndex(0);
     setActiveDetail(null);
+    if (stageNumber === 2) {
+      setStage2Mode('mindmap');
+    }
   }, [stageNumber]);
 
   const safeIndex =
@@ -216,8 +223,44 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
           </p>
         </div>
 
+        {/* Stage 2 Mode Switcher: Interactive Mind Map vs Step-by-Step Lessons */}
+        {stageNumber === 2 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setStage2Mode('mindmap');
+                setActiveDetail(null);
+              }}
+              className={`btn-press min-h-[40px] px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 transition-colors ${
+                stage2Mode === 'mindmap'
+                  ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
+                  : 'bg-[#0F172A] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
+              }`}
+            >
+              <BrainCircuit className="w-4 h-4 shrink-0" />
+              <span>Interactive Mind Map</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStage2Mode('lessons');
+                setActiveDetail(null);
+              }}
+              className={`btn-press min-h-[40px] px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 transition-colors ${
+                stage2Mode === 'lessons'
+                  ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
+                  : 'bg-[#0F172A] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
+              }`}
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>Lesson Cards &amp; Checklist ({stageLessons.length})</span>
+            </button>
+          </div>
+        )}
+
         {/* Step-by-Step Lesson Tabs within this Stage */}
-        {stageLessons.length > 0 && (
+        {stageLessons.length > 0 && (stageNumber !== 2 || stage2Mode === 'lessons') && (
           <div className="flex flex-wrap gap-2 pt-1">
             {stageLessons.map((lesson, idx) => {
               const isSelected = idx === safeIndex;
@@ -249,8 +292,40 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
         )}
       </div>
 
-      {/* Active Clinical Lesson Workspace */}
-      {!activeLesson ? (
+      {/* Stage 2 Interactive Clinical Mind Map View */}
+      {stageNumber === 2 && stage2Mode === 'mindmap' ? (
+        <div className="space-y-5">
+          <Stage2MindMap onInspectDetail={setActiveDetail} />
+
+          <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setStage2Mode('lessons');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="btn-press min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2"
+            >
+              <Layers className="w-4 h-4 text-[#38BDF8]" />
+              <span>Open Lesson Cards &amp; Checklist ({stageLessons.length})</span>
+            </button>
+
+            {nextStageMeta && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectStage(nextStageMeta.stage_number);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="btn-press min-h-[48px] px-6 py-2.5 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0F172A] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2"
+              >
+                <span>Next Stage: Stage {nextStageMeta.stage_number}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            )}
+          </div>
+        </div>
+      ) : !activeLesson ? (
         <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-8 text-center text-sm text-slate-400">
           No clinical lessons in this stage yet. Use the Admin Panel to paste and publish textbook lessons for this stage.
         </div>

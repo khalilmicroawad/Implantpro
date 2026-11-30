@@ -148,6 +148,46 @@
   animation: check-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes ecgMove {
+  0% {
+    stroke-dashoffset: 400;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes laserScan {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(115px);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-ecg {
+  stroke-dasharray: 400;
+  animation: ecgMove 2.8s linear infinite;
+}
+
+.animate-laser {
+  animation: laserScan 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: floatSlow 3.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-press,
   .card-flip-inner {
@@ -156,7 +196,10 @@
   .animate-shield-pulse,
   .animate-safety-pulse,
   .animate-glow-dash,
-  .animate-check-pop {
+  .animate-check-pop,
+  .animate-ecg,
+  .animate-laser,
+  .animate-float {
     animation: none !important;
   }
 }
