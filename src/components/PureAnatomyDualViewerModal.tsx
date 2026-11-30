@@ -13,7 +13,12 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { speakAnatomyTerm, stopAnatomySpeech } from '../lib/speech';
-import type { AnatomyDiagram, AnatomyLabelPin, Lang } from '../types/implant';
+import {
+  getDiagramTitle,
+  type AnatomyDiagram,
+  type AnatomyLabelPin,
+  type Lang,
+} from '../types/implant';
 import { PureAnatomyImage } from './PureAnatomyImage';
 
 interface PureAnatomyDualViewerModalProps {
@@ -342,18 +347,20 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
     }
   };
 
+  const displayTitle = getDiagramTitle(diagram);
+
   return (
     <div
       className="fixed inset-0 z-50 bg-[#0F172A] flex flex-col"
       role="dialog"
       aria-modal="true"
-      aria-label={diagram.title_en}
+      aria-label={displayTitle}
     >
       {/* Top Full-Screen Viewer Header — English Anatomy Title */}
       <header className="shrink-0 bg-[#1E293B] border-b border-[#334155] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div dir="ltr" className="min-w-0">
           <h2 className="text-sm sm:text-base font-bold text-white truncate">
-            {diagram.title_en}
+            {displayTitle}
           </h2>
         </div>
 
@@ -495,9 +502,9 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
           }}
         >
           <PureAnatomyImage
-            slug={diagram.slug}
+            diagram={diagram}
             mode="highres"
-            alt={diagram.title_en}
+            alt={displayTitle}
             className="max-h-[58dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-xl select-none"
           />
 
@@ -630,7 +637,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                     <span>{studyHighlightedPin.label_en}</span>
                   </span>
                 ) : (
-                  <span>{diagram.title_en}</span>
+                  <span>{displayTitle}</span>
                 )}
               </div>
               <div className="text-xs text-slate-400 font-mono-num mt-0.5">
@@ -661,7 +668,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                     : `All ${matchedCount}/${totalLabels} Labels Matched`}
                 </div>
                 <div dir="ltr" className="text-xs text-emerald-200">
-                  {diagram.title_en}
+                  {displayTitle}
                 </div>
               </div>
             </div>

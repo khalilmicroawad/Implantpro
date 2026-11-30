@@ -8,7 +8,7 @@ import type {
   Lang,
   SurgicalChecklist,
 } from '../types/implant';
-import { pickText } from '../types/implant';
+import { getDiagramTitle, pickText } from '../types/implant';
 
 interface GlobalSearchBarProps {
   levels: ImplantLevel[];
@@ -241,7 +241,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                   >
                     <div dir="ltr" className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
-                        {diag.title_en}
+                        {getDiagramTitle(diag)}
                       </div>
                     </div>
                     <span className="font-mono-num text-[11px] text-[#10B981] shrink-0">

@@ -30,14 +30,16 @@ import {
   upsertAnatomyDiagramInSupabase,
   type SyncAnatomyResult,
 } from '../lib/implantService';
-import type {
-  AnatomyDiagram,
-  AnatomyLabelPin,
-  ClinicalStageNumber,
-  ImplantModule,
-  ImplantModuleCategory,
-  Lang,
-  SupabaseConnectionStatus,
+import {
+  getDiagramFilename,
+  getDiagramTitle,
+  type AnatomyDiagram,
+  type AnatomyLabelPin,
+  type ClinicalStageNumber,
+  type ImplantModule,
+  type ImplantModuleCategory,
+  type Lang,
+  type SupabaseConnectionStatus,
 } from '../types/implant';
 import { PureAnatomyImage } from './PureAnatomyImage';
 
@@ -741,7 +743,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       >
                         {anatomyDiagrams.map((d) => (
                           <option key={d.id} value={d.id}>
-                            #{d.order_index} — {d.title_en} ({d.labels.length} pins)
+                            #{d.order_index} — {getDiagramTitle(d)} ({d.labels.length} pins)
                           </option>
                         ))}
                       </select>
@@ -757,9 +759,9 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                             className="relative inline-block w-full cursor-crosshair select-none overflow-hidden rounded-lg"
                           >
                             <PureAnatomyImage
-                              slug={selectedDiagram.slug}
+                              diagram={selectedDiagram}
                               mode="highres"
-                              alt={selectedDiagram.title_en}
+                              alt={getDiagramTitle(selectedDiagram)}
                               className="w-full h-auto block"
                             />
                             {editablePins.map((pin, idx) => {
@@ -1019,7 +1021,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
 
                       <div className="divide-y divide-[#334155] max-h-[200px] overflow-y-auto">
                         {anatomyDiagrams.map((diag) => {
-                          const thumbUrl = buildAnatomyImageUrl(diag.slug, 'thumb');
+                          const thumbUrl = buildAnatomyImageUrl(getDiagramFilename(diag), 'thumb');
                           const isFailed = syncResult?.failedUrls.includes(thumbUrl) ?? false;
                           return (
                             <div
@@ -1031,7 +1033,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                   <span className="font-mono-num text-[#38BDF8] me-2">
                                     #{diag.order_index}
                                   </span>
-                                  {diag.title_en}
+                                  {getDiagramTitle(diag)}
                                 </div>
                               </div>
 

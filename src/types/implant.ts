@@ -21,12 +21,29 @@ export interface AnatomyLabelPin {
 export interface AnatomyDiagram {
   id: string;
   slug: string;
+  image_filename?: string;
+  image_path?: string;
   category: PureAnatomyCategory;
+  title?: string;
   title_ar: string;
   title_en: string;
   order_index: number;
   labels: AnatomyLabelPin[];
   source?: 'supabase' | 'seed';
+}
+
+export function getDiagramFilename(
+  diagram: Pick<AnatomyDiagram, 'image_filename' | 'image_path' | 'slug'>
+): string {
+  return (diagram.image_filename || diagram.image_path || diagram.slug || '').trim();
+}
+
+export function getDiagramTitle(
+  diagram: Pick<AnatomyDiagram, 'title' | 'title_en' | 'title_ar'>
+): string {
+  const candidate = (diagram.title || diagram.title_en || diagram.title_ar || '').trim();
+  // Never leak raw filenames with extensions if title was accidentally populated with one
+  return candidate.replace(/\.(webp|png|jpe?g|svg|avif)$/i, '').replace(/_/g, ' ').trim();
 }
 
 export interface LocalizedText {

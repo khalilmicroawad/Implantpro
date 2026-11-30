@@ -6,7 +6,12 @@ import {
   CheckCircle2,
   Gamepad2,
 } from 'lucide-react';
-import type { AnatomyDiagram, AnatomyLoadError, Lang } from '../types/implant';
+import {
+  getDiagramTitle,
+  type AnatomyDiagram,
+  type AnatomyLoadError,
+  type Lang,
+} from '../types/implant';
 import { PureAnatomyDualViewerModal } from './PureAnatomyDualViewerModal';
 import { PureAnatomyImage } from './PureAnatomyImage';
 
@@ -139,6 +144,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {sortedDiagrams.map((diagram) => {
             const isCompleted = completedSet.has(diagram.id);
+            const displayTitle = getDiagramTitle(diagram);
             return (
               <article
                 key={diagram.id}
@@ -153,12 +159,12 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                   type="button"
                   onClick={() => setViewerState({ diagram, mode: 'study' })}
                   className="group relative w-full aspect-[16/10] bg-[#0F172A] overflow-hidden focus:outline-none"
-                  aria-label={`Study ${diagram.title_en}`}
+                  aria-label={`Study ${displayTitle}`}
                 >
                   <PureAnatomyImage
-                    slug={diagram.slug}
+                    diagram={diagram}
                     mode="thumb"
-                    alt={diagram.title_en}
+                    alt={displayTitle}
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                 </button>
@@ -168,7 +174,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                   <div dir="ltr" className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
-                        {diagram.title_en}
+                        {displayTitle}
                       </h3>
                       <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#0F172A] text-[11px] font-mono-num font-medium text-slate-300">
                         {diagram.labels.length} Labels

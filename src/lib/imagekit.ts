@@ -1,91 +1,88 @@
 export const IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/Belahda';
 export const IMAGEKIT_ANATOMY_FOLDER = 'Implantium/Anatomy';
+export const IMAGEKIT_ANATOMY_BASE = `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/`;
 
-function sanitizeSlug(rawSlug: string): string {
-  let clean = rawSlug.trim();
-  // Strip accidental bracketed or full ImageKit prefix if pasted
-  clean = clean.replace(/^\[?https?:\/\/ik\.imagekit\.io\/Belahda\]?\/?/i, '');
+const FALLBACK_EXTENSIONS = ['webp', 'png', 'jpg'] as const;
+
+function sanitizeRelativeFilename(rawFilename: string): string {
+  let clean = rawFilename.trim();
   clean = clean.replace(/^\/?implantium\/anatomy\/?/i, '');
   clean = clean.replace(/^\/+/, '');
-  // Strip any accidental query string if the user typed it
-  const qIdx = clean.indexOf('?');
-  if (qIdx !== -1) {
-    clean = clean.slice(0, qIdx);
-  }
   return clean;
 }
 
+function swapFileExtension(nameOrUrl: string, newExt?: string): string {
+  if (!newExt) return nameOrUrl;
+  const qIdx = nameOrUrl.indexOf('?');
+  const pathPart = qIdx === -1 ? nameOrUrl : nameOrUrl.slice(0, qIdx);
+  const queryPart = qIdx === -1 ? '' : nameOrUrl.slice(qIdx);
+
+  if (/\.(webp|png|jpe?g|svg|avif)$/i.test(pathPart)) {
+    return `${pathPart.replace(/\.(webp|png|jpe?g|svg|avif)$/i, `.${newExt}`)}${queryPart}`;
+  }
+  return `${pathPart}.${newExt}${queryPart}`;
+}
+
 export function buildAnatomyImageUrl(
-  slug: string,
-  mode: 'thumb' | 'highres' = 'highres',
+  rawFilename: string,
+  _mode: 'thumb' | 'highres' = 'highres',
   extensionOverride?: string
 ): string {
-  const trimmed = slug.trim();
-  // Support bundled fallback assets for offline/empty-table seed demos
+  const trimmed = rawFilename.trim();
+  if (!trimmed) return '';
+
   if (trimmed.startsWith('/src/') || trimmed.startsWith('data:')) {
     return trimmed;
   }
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    const base = trimmed
-      .split('?')[0]
-      .replace(
-        /^https?:\/\/ik\.imagekit\.io\/belahda\/implantium\/anatomy\//i,
-        `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/`
-      );
-    const tr = mode === 'thumb' ? 'tr=w-400,f-auto,q-80' : 'tr=f-auto,q-95';
-    return `${base}?${tr}`;
+
+  // If the value already starts with http, use it directly (with optional extension swap on fallback)
+  if (/^https?:\/\//i.test(trimmed)) {
+    return swapFileExtension(trimmed, extensionOverride);
   }
 
-  let cleanSlug = sanitizeSlug(trimmed);
-  if (!cleanSlug) return '';
+  const cleanName = sanitizeRelativeFilename(trimmed);
+  if (!cleanName) return '';
 
-  const hasExt = /\.(webp|png|jpe?g|svg|avif)$/i.test(cleanSlug);
-  if (!hasExt && extensionOverride) {
-    cleanSlug = `${cleanSlug}.${extensionOverride}`;
-  }
-
-  const tr = mode === 'thumb' ? 'tr=w-400,f-auto,q-80' : 'tr=f-auto,q-95';
-  return `${IMAGEKIT_ENDPOINT}/${IMAGEKIT_ANATOMY_FOLDER}/${encodeURIComponent(cleanSlug)}?${tr}`;
+  const finalName = swapFileExtension(cleanName, extensionOverride);
+  return `${IMAGEKIT_ANATOMY_BASE}${encodeURIComponent(finalName)}`;
 }
 
 export function getAnatomyImageCandidates(
-  slug: string,
-  mode: 'thumb' | 'highres'
+  rawFilename: string,
+  mode: 'thumb' | 'highres' = 'highres'
 ): string[] {
-  const trimmed = slug.trim();
+  const trimmed = rawFilename.trim();
   if (!trimmed) return [];
+
   if (trimmed.startsWith('/src/') || trimmed.startsWith('data:')) {
     return [trimmed];
   }
-  const isExternalNonImageKit =
-    (trimmed.startsWith('http://') || trimmed.startsWith('https://')) &&
-    !/^https?:\/\/ik\.imagekit\.io\/belahda\/implantium\/anatomy\//i.test(trimmed);
-
-  if (isExternalNonImageKit) {
-    return [buildAnatomyImageUrl(trimmed, mode)];
-  }
-
-  const clean = sanitizeSlug(trimmed);
-  if (!clean) return [];
-
-  const variants = [
-    clean,
-    clean.replace(/_/g, ' '),
-    clean.replace(/_/g, '-'),
-  ];
-
-  const hasExt = /\.(webp|png|jpe?g|svg|avif)$/i.test(clean);
-  const extensions: Array<string | undefined> = hasExt ? [undefined] : [undefined, 'webp', 'png', 'jpg'];
 
   const urls: string[] = [];
   const seen = new Set<string>();
+  const addUrl = (url: string) => {
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      urls.push(url);
+    }
+  };
 
-  for (const variant of variants) {
-    for (const ext of extensions) {
-      const url = buildAnatomyImageUrl(variant, mode, ext);
-      if (url && !seen.has(url)) {
-        seen.add(url);
-        urls.push(url);
+  // 1. Exact direct URL first
+  addUrl(buildAnatomyImageUrl(trimmed, mode));
+
+  // 2. Replace file extension (.webp -> .png -> .jpg)
+  for (const ext of FALLBACK_EXTENSIONS) {
+    addUrl(buildAnatomyImageUrl(trimmed, mode, ext));
+  }
+
+  // 3. If relative filename has underscores, also try space & hyphen filename variants across extensions
+  if (!/^https?:\/\//i.test(trimmed)) {
+    const clean = sanitizeRelativeFilename(trimmed);
+    const separatorVariants = [clean.replace(/_/g, ' '), clean.replace(/_/g, '-')];
+    for (const variant of separatorVariants) {
+      addUrl(buildAnatomyImageUrl(variant, mode));
+      for (const ext of FALLBACK_EXTENSIONS) {
+        addUrl(buildAnatomyImageUrl(variant, mode, ext));
       }
     }
   }

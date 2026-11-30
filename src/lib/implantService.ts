@@ -8,25 +8,26 @@ import {
   SEED_LEVELS,
 } from '../data/seedData';
 import { inferStageFromCategory } from './clinicalTextParser';
-import type {
-  AnatomyDiagram,
-  AnatomyLabelPin,
-  AnatomySystem,
-  ClinicalCase,
-  ClinicalStageNumber,
-  ImplantFlashcard,
-  ImplantLesson,
-  ImplantLevel,
-  ImplantModule,
-  ImplantModuleCategory,
-  ImplantModuleSection,
-  LessonHotspot,
-  LessonQuiz,
-  LocalizedText,
-  PureAnatomyCategory,
-  SupabaseConnectionStatus,
-  SurgicalChecklist,
-  VideoChapter,
+import {
+  getDiagramFilename,
+  type AnatomyDiagram,
+  type AnatomyLabelPin,
+  type AnatomySystem,
+  type ClinicalCase,
+  type ClinicalStageNumber,
+  type ImplantFlashcard,
+  type ImplantLesson,
+  type ImplantLevel,
+  type ImplantModule,
+  type ImplantModuleCategory,
+  type ImplantModuleSection,
+  type LessonHotspot,
+  type LessonQuiz,
+  type LocalizedText,
+  type PureAnatomyCategory,
+  type SupabaseConnectionStatus,
+  type SurgicalChecklist,
+  type VideoChapter,
 } from '../types/implant';
 
 function toLocalized(arVal: unknown, enVal?: unknown, fallback?: LocalizedText): LocalizedText {
@@ -913,12 +914,22 @@ export async function fetchAnatomyDiagrams(): Promise<{
     const mapped: AnatomyDiagram[] = data.map((raw, idx) => {
       const r = raw as Record<string, unknown>;
       const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
+      const imageFilename = r.image_filename ? String(r.image_filename).trim() : undefined;
+      const imagePath = r.image_path ? String(r.image_path).trim() : undefined;
+      const slug = String(
+        imageFilename || imagePath || r.slug || r.image_slug || r.filename || r.image_url || ''
+      ).trim();
+      const rawTitle = r.title ? String(r.title).trim() : undefined;
+      const rawTitleEn = String(r.title_en ?? r.title ?? r.title_ar ?? '').trim();
       return {
         id: String(r.id ?? `anat-sb-${idx}`),
-        slug: String(r.image_filename ?? r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+        slug,
+        ...(imageFilename ? { image_filename: imageFilename } : {}),
+        ...(imagePath ? { image_path: imagePath } : {}),
         category: normalizePureAnatomyCategory(r.category),
+        ...(rawTitle ? { title: rawTitle } : {}),
         title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
-        title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
+        title_en: rawTitleEn,
         order_index: Number(r.order_index ?? idx + 1),
         labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
         source: 'supabase',
@@ -1379,7 +1390,12 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
 
       // Automatically seed/upsert any missing slugs out of the 20 standard diagrams
       const existingKeys = new Set(
-        rows.map((r) => normalizeSlugKey(String((r as Record<string, unknown>).slug ?? '')))
+        rows.map((raw) => {
+          const r = raw as Record<string, unknown>;
+          return normalizeSlugKey(
+            String(r.image_filename ?? r.image_path ?? r.slug ?? '')
+          );
+        })
       );
       const missingItems = STANDARD_20_ANATOMY_DIAGRAMS.filter(
         (item) => !existingKeys.has(normalizeSlugKey(item.slug))
@@ -1423,12 +1439,22 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
       const remoteMapped = rows.map((raw, idx) => {
         const r = raw as Record<string, unknown>;
         const rawLabels = parseJsonField<unknown[]>(r.labels ?? r.pins ?? r.hotspots, []);
+        const imageFilename = r.image_filename ? String(r.image_filename).trim() : undefined;
+        const imagePath = r.image_path ? String(r.image_path).trim() : undefined;
+        const slug = String(
+          imageFilename || imagePath || r.slug || r.image_slug || r.filename || r.image_url || ''
+        ).trim();
+        const rawTitle = r.title ? String(r.title).trim() : undefined;
+        const rawTitleEn = String(r.title_en ?? r.title ?? r.title_ar ?? '').trim();
         return {
           id: String(r.id ?? `anat-sb-${idx}`),
-          slug: String(r.slug ?? r.image_slug ?? r.filename ?? r.image_url ?? ''),
+          slug,
+          ...(imageFilename ? { image_filename: imageFilename } : {}),
+          ...(imagePath ? { image_path: imagePath } : {}),
           category: normalizePureAnatomyCategory(r.category),
+          ...(rawTitle ? { title: rawTitle } : {}),
           title_ar: String(r.title_ar ?? r.title ?? r.title_en ?? ''),
-          title_en: String(r.title_en ?? r.title ?? r.title_ar ?? ''),
+          title_en: rawTitleEn,
           order_index: Number(r.order_index ?? idx + 1),
           labels: rawLabels.map((lbl, lIdx) => normalizeAnatomyLabelPin(lbl, lIdx)),
           source: 'supabase' as const,
@@ -1443,17 +1469,17 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
     mapped = buildLocal20AnatomyDiagrams();
   }
 
-  // Verify ImageKit URLs concurrently (including space/hyphen fallbacks)
+  // Verify ImageKit URLs concurrently (including .webp/.png/.jpg & space/hyphen fallbacks)
   const verificationResults = await Promise.all(
     mapped.map(async (diag) => {
-      const candidates = getAnatomyImageCandidates(diag.slug, 'thumb');
+      const candidates = getAnatomyImageCandidates(getDiagramFilename(diag), 'thumb');
       for (const candidateUrl of candidates) {
         const ok = await verifyImageUrlInBrowser(candidateUrl);
         if (ok) {
           return { url: candidateUrl, ok: true };
         }
       }
-      return { url: candidates[0] ?? diag.slug, ok: false };
+      return { url: candidates[0] ?? getDiagramFilename(diag), ok: false };
     })
   );
 
