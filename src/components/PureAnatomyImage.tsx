@@ -54,10 +54,10 @@ export const PureAnatomyImage: React.FC<PureAnatomyImageProps> = ({
   if (!src || failedAll) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#0F172A] text-slate-400 p-4 text-center gap-2 ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#1D2733] text-white/75 p-4 text-center gap-2 ${className}`}
       >
-        <ImageOff className="w-6 h-6 text-slate-500 shrink-0" />
-        <span dir="ltr" className="text-xs font-semibold text-slate-300 max-w-full truncate">
+        <ImageOff className="w-6 h-6 text-[#FBB836] shrink-0" />
+        <span dir="ltr" className="text-xs font-semibold text-white max-w-full truncate">
           {cleanLabel}
         </span>
       </div>

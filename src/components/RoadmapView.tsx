@@ -122,10 +122,10 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Compact Clinical Curriculum Banner + Overall Progress Ring */}
-      <section className="bg-[#1E293B] border border-[#334155] rounded-2xl p-5 sm:p-6">
+      <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FBB836]">
               <Compass className="w-3.5 h-3.5" />
               <span>
                 {lang === 'ar'
@@ -140,7 +140,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 : 'Clinical Dental Implantology Roadmap'}
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
               {lang === 'ar'
                 ? 'مسار تعليمي عملي خطوة بخطوة للأطباء: يبدأ بالتشريح الجراحي الأساسي ثم التخطيط ثلاثي الأبعاد والأدوات والحفر والتثبيت والتركيبات.'
                 : 'Step-by-step surgical learning pathway from foundation head anatomy to 3D CBCT planning, drilling protocols, insertion, and prosthetics.'}
@@ -148,14 +148,14 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3.5 shrink-0">
-            <div className="flex items-center gap-3 bg-[#0F172A] border border-[#334155] rounded-xl px-4 py-3">
+            <div className="flex items-center gap-3 bg-[#1D2733] border border-white/15 rounded-xl px-4 py-3">
               <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="20" stroke="#334155" strokeWidth="4" fill="none" />
+                <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.15)" strokeWidth="4" fill="none" />
                 <circle
                   cx="24"
                   cy="24"
                   r="20"
-                  stroke="#10B981"
+                  stroke="#FBB836"
                   strokeWidth="4"
                   fill="none"
                   strokeDasharray={125.6}
@@ -167,7 +167,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 <div className="text-lg font-mono-num font-bold text-white tabular-nums">
                   {overallPercent}%
                 </div>
-                <div className="text-xs text-slate-400 tabular-nums">
+                <div className="text-xs text-white/80 tabular-nums">
                   {totalCompleted}/{totalItems}{' '}
                   {lang === 'ar' ? 'مكتمل' : 'Completed'}
                 </div>
@@ -177,7 +177,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectStage(1)}
-              className="btn-press min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0F172A] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0"
+              className="btn-press min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0"
             >
               <Scan className="w-4 h-4" />
               <span>{lang === 'ar' ? 'ابدأ من المرحلة 1: التشريح' : 'Start Stage 1: Anatomy'}</span>
@@ -204,11 +204,9 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     onClick={() => onSelectStage(stage.stage_number)}
                     aria-label={`Open Stage ${stage.stage_number}`}
                     className={`btn-press w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 font-mono-num text-sm font-extrabold flex items-center justify-center z-10 transition-colors ${
-                      isCompleted
-                        ? 'bg-[#10B981] border-[#10B981] text-[#0F172A]'
-                        : isStage1
-                          ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
-                          : 'bg-[#1E293B] border-[#38BDF8]/70 text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0F172A]'
+                      isCompleted || isStage1
+                        ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
+                        : 'bg-[#0A4366] border-white/25 text-white hover:border-[#FBB836] hover:text-[#FBB836]'
                     }`}
                   >
                     {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : stage.stage_number}
@@ -218,13 +216,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     <div
                       aria-hidden="true"
                       className={`w-0.5 flex-1 my-1.5 rounded-full ${
-                        isCompleted ? 'bg-[#10B981]/60' : 'bg-[#334155]'
+                        isCompleted ? 'bg-[#FBB836]/70' : 'bg-white/15'
                       }`}
                     />
                   )}
                 </div>
 
-                {/* Stage Progression Card (Always Unlocked for Free Navigation) */}
+                {/* Stage Progression Card */}
                 <div
                   onClick={() => onSelectStage(stage.stage_number)}
                   role="button"
@@ -235,29 +233,27 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                       onSelectStage(stage.stage_number);
                     }
                   }}
-                  className={`flex-1 bg-[#1E293B] border rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors ${
-                    isCompleted
-                      ? 'border-[#10B981]/60 hover:border-[#10B981]'
-                      : isStage1
-                        ? 'border-[#38BDF8]/60 hover:border-[#38BDF8]'
-                        : 'border-[#334155] hover:border-[#38BDF8]'
+                  className={`flex-1 bg-[#0A4366] border rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors ${
+                    isCompleted || isStage1
+                      ? 'border-[#FBB836]/60 hover:border-[#FBB836]'
+                      : 'border-white/15 hover:border-[#FBB836]'
                   }`}
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-2 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-num text-xs font-bold text-[#38BDF8]">
+                        <span className="font-mono-num text-xs font-bold text-[#FBB836]">
                           Stage {stage.stage_number}
                         </span>
 
                         {stage.badge_ar && stage.badge_en && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[11px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#FBB836] text-[#1D2733] text-[11px] font-bold">
                             {stage.badge_ar} / {stage.badge_en}
                           </span>
                         )}
 
                         {isCompleted && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] text-[11px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#FBB836] text-[#1D2733] text-[11px] font-bold">
                             {lang === 'ar' ? 'مكتمل ✓' : 'Completed ✓'}
                           </span>
                         )}
@@ -268,13 +264,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                           {isStage1 ? (lang === 'ar' ? stage.title_ar : stage.title_en) : stage.title_en}
                         </h2>
                         {isStage1 && (
-                          <p dir="ltr" className="text-xs font-semibold text-slate-300 mt-0.5">
+                          <p dir="ltr" className="text-xs font-semibold text-white/80 mt-0.5">
                             {stage.title_en}
                           </p>
                         )}
                       </div>
 
-                      <p dir={isStage1 ? undefined : 'ltr'} className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      <p dir={isStage1 ? undefined : 'ltr'} className="text-xs sm:text-sm text-white/80 leading-relaxed">
                         {isStage1 ? (lang === 'ar' ? stage.subtitle_ar : stage.subtitle_en) : stage.subtitle_en}
                       </p>
 
@@ -283,7 +279,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                         {stage.topics_en.map((topic) => (
                           <span
                             key={topic}
-                            className="px-2.5 py-0.5 rounded-lg bg-[#0F172A] border border-[#334155] text-[11px] font-medium text-slate-300"
+                            className="px-2.5 py-0.5 rounded-lg bg-[#1D2733] border border-white/15 text-[11px] font-medium text-white/85"
                           >
                             {topic}
                           </span>
@@ -293,13 +289,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 
                     {/* Stage Completion Progress Bar & Action CTA */}
                     <div className="md:w-[220px] shrink-0 flex flex-col gap-3">
-                      <div className="bg-[#0F172A] border border-[#334155] rounded-xl p-3 space-y-1.5">
+                      <div className="bg-[#1D2733] border border-white/15 rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-mono-num">
-                          <span className="text-slate-300 inline-flex items-center gap-1">
+                          <span className="text-white/80 inline-flex items-center gap-1">
                             {isStage1 ? (
-                              <Scan className="w-3.5 h-3.5 text-[#38BDF8]" />
+                              <Scan className="w-3.5 h-3.5 text-[#FBB836]" />
                             ) : (
-                              <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
+                              <Layers className="w-3.5 h-3.5 text-[#FBB836]" />
                             )}
                             <span>
                               {stat.completed} / {stat.total}{' '}
@@ -312,19 +308,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                                   : 'Lessons'}
                             </span>
                           </span>
-                          <span className="font-bold text-[#10B981]">{stat.pct}%</span>
+                          <span className="font-bold text-[#FBB836]">{stat.pct}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-[#1E293B] overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-[#0A4366] overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isCompleted ? 'bg-[#10B981]' : 'bg-[#38BDF8]'
-                            }`}
+                            className="h-full rounded-full bg-[#FBB836] transition-all duration-300"
                             style={{ width: `${stat.pct}%` }}
                           />
                         </div>
                       </div>
 
-                      <div className="min-h-[44px] px-4 rounded-xl bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] text-xs font-bold text-white flex items-center justify-between gap-2">
+                      <div className="min-h-[44px] px-4 rounded-xl bg-[#1D2733] border border-white/15 hover:border-[#FBB836] text-xs font-bold text-white flex items-center justify-between gap-2">
                         <span>
                           {isStage1
                             ? lang === 'ar'
@@ -334,7 +328,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                               ? 'بدء المرحلة'
                               : 'Open Stage'}
                         </span>
-                        <ArrowIcon className="w-4 h-4 text-[#38BDF8]" />
+                        <ArrowIcon className="w-4 h-4 text-[#FBB836]" />
                       </div>
                     </div>
                   </div>

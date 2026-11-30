@@ -20,11 +20,11 @@ export const CLINICAL_ROADMAP_STAGES: StageDefinition[] = [
   },
   {
     stage_number: 2,
-    title_ar: 'تقييم المريض والتخطيط قبل الجراحة',
-    title_en: 'Patient Selection & Pre-op Assessment',
-    subtitle_ar: 'تصنيف موانع الزراعة، قواعد المسافات السريرية، هوامش الأمان في CBCT وكثافة العظم D1–D4، وبروتوكول ما قبل الجراحة',
-    subtitle_en: 'Contraindications & Triage, Clinical Space Rules, CBCT Safety Margins & D1–D4 Bone Density, and Pre-op Protocol.',
-    topics_en: ['Contraindications & Triage', 'Clinical Space Rules', 'CBCT & D1–D4', 'Pre-op Protocol'],
+    title_ar: 'التقييم قبل العلاج والتخطيط',
+    title_en: 'Pretreatment Evaluation',
+    subtitle_ar: 'الفحص الجهازي، العلامات الحيوية، قواعد المسافات السريرية، وتقييم CBCT قبل الزراعة',
+    subtitle_en: 'Systemic screening, vital signs, CBCT evaluation, and chairside safety benchmarks.',
+    topics_en: ['Systemic Gate', 'Vital Signs', 'CBCT Evaluation', 'Risk Benchmarks'],
   },
   {
     stage_number: 3,

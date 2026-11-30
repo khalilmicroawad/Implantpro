@@ -272,20 +272,20 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-dvh bg-[#0F172A] text-slate-100 flex flex-col">
-      {/* Clean Minimal Top Header (Strictly Dentist Focus: App Title + Language Toggle + PWA Install + Admin Lock) */}
-      <header className="sticky top-0 z-30 h-14 bg-[#0F172A] border-b border-[#334155]">
+    <div className="min-h-dvh bg-[#1D2733] text-white flex flex-col">
+      {/* Clean Minimal Top Header */}
+      <header className="sticky top-0 z-30 h-14 bg-[#1D2733] border-b border-white/15">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => handleTabSwitch('roadmap')}
-            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded-md"
+            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB836] rounded-md"
           >
             <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
-              <rect width="28" height="28" rx="6" fill="#1E293B" stroke="#334155" strokeWidth="1.5" />
-              <path d="M10 6H18L17 10H11L10 6Z" fill="#E2E8F0" />
-              <rect x="11" y="11" width="6" height="2" fill="#38BDF8" />
-              <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#38BDF8" />
+              <rect width="28" height="28" rx="6" fill="#0A4366" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
+              <path d="M10 6H18L17 10H11L10 6Z" fill="#FFFFFF" />
+              <rect x="11" y="11" width="6" height="2" fill="#FBB836" />
+              <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#FBB836" />
             </svg>
             <span>ImplantPro</span>
           </button>
@@ -327,7 +327,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
-              className="btn-press min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1E293B] border border-[#334155] text-xs font-bold text-slate-100 hover:border-[#38BDF8] whitespace-nowrap shrink-0"
+              className="btn-press min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A4366] border border-white/15 text-xs font-bold text-white hover:border-[#FBB836] whitespace-nowrap shrink-0"
             >
               {lang === 'ar' ? 'EN / عربي' : 'عربي / EN'}
             </button>
@@ -336,7 +336,7 @@ export default function App() {
               type="button"
               onClick={() => setShowAdminModal(true)}
               aria-label={lang === 'ar' ? 'منشئ المحتوى الجراحي' : 'Admin Content Builder'}
-              className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-slate-300 hover:text-white hover:border-[#38BDF8] shrink-0"
+              className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-white/80 hover:text-[#FBB836] hover:border-[#FBB836] shrink-0"
             >
               <Lock className="w-4 h-4" />
             </button>
@@ -433,12 +433,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Fixed Bottom Navigation Bar (4 clear tabs, min-h-[48px] touch targets) */}
+      {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
-        className="fixed bottom-0 left-0 right-0 z-30 h-[68px] bg-[#0F172A] border-t border-[#334155]"
+        className="fixed bottom-0 left-0 right-0 z-30 h-[68px] bg-[#1D2733] border-t border-white/15 px-2 py-1.5"
       >
-        <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center gap-1 px-2">
+        <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center gap-1.5">
           {navItems.map(({ id, ar, en, Icon }) => {
             const isActive = activeTab === id && !selectedLesson;
             return (
@@ -446,14 +446,14 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => handleTabSwitch(id)}
-                className={`btn-press min-h-[48px] h-full flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                className={`btn-press min-h-[48px] h-full flex flex-col items-center justify-center gap-1 rounded-xl border transition-colors ${
                   isActive
-                    ? 'text-[#38BDF8] bg-[#1E293B]/60'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
+                    : 'bg-[#0A4366] border-white/15 text-white hover:border-[#FBB836]/70'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-xs font-semibold whitespace-nowrap">
+                <span className="text-xs font-bold whitespace-nowrap">
                   {lang === 'ar' ? ar : en}
                 </span>
               </button>

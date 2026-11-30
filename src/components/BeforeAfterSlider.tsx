@@ -33,12 +33,12 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   };
 
   return (
-    <div className="bg-[#1E293B] border border-[#334155] rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#334155]">
+    <div className="bg-[#0A4366] border border-white/15 rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/15">
         <h4 className="text-sm font-semibold text-white">
           {lang === 'ar' ? 'مقارنة سريرية: قبل وبعد الإجراء' : 'Clinical Comparison: Pre-Op vs. Post-Op'}
         </h4>
-        <span className="text-xs font-mono-num text-slate-400 tabular-nums">
+        <span className="text-xs font-mono-num text-white/75 tabular-nums">
           {Math.round(position)}%
         </span>
       </div>
@@ -63,7 +63,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         onPointerCancel={() => {
           draggingRef.current = false;
         }}
-        className="relative w-full aspect-[4/3] max-h-[380px] bg-[#0B1120] select-none touch-none cursor-ew-resize overflow-hidden"
+        className="relative w-full aspect-[4/3] max-h-[380px] bg-[#1D2733] select-none touch-none cursor-ew-resize overflow-hidden"
       >
         {/* Base Layer: After */}
         <img
@@ -89,27 +89,27 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         </div>
 
         {/* Scrim Labels */}
-        <div className="absolute top-3 left-3 bg-[#0F172A]/90 border border-[#334155] rounded-md px-2.5 py-1 text-xs font-medium text-slate-200 pointer-events-none">
+        <div className="absolute top-3 left-3 bg-[#1D2733]/90 border border-white/15 rounded-md px-2.5 py-1 text-xs font-medium text-white pointer-events-none">
           {pickText(beforeLabel, lang)}
         </div>
-        <div className="absolute top-3 right-3 bg-[#0F172A]/90 border border-[#334155] rounded-md px-2.5 py-1 text-xs font-medium text-[#10B981] pointer-events-none">
+        <div className="absolute top-3 right-3 bg-[#1D2733]/90 border border-[#FBB836]/60 rounded-md px-2.5 py-1 text-xs font-medium text-[#FBB836] pointer-events-none">
           {pickText(afterLabel, lang)}
         </div>
 
         {/* Divider Handle */}
         <div
-          className="absolute top-0 bottom-0 w-0.5 bg-[#38BDF8] pointer-events-none"
+          className="absolute top-0 bottom-0 w-0.5 bg-[#FBB836] pointer-events-none"
           style={{ left: `${position}%` }}
         >
-          <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A] border-2 border-[#38BDF8] text-[#38BDF8] flex items-center justify-center shadow-lg">
+          <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#1D2733] border-2 border-[#FBB836] text-[#FBB836] flex items-center justify-center shadow-lg">
             <MoveHorizontal className="w-4 h-4" />
           </div>
         </div>
       </div>
 
       {/* Accessible Slider Bar */}
-      <div className="px-4 py-2.5 bg-[#0F172A] border-t border-[#334155] flex items-center gap-3" dir="ltr">
-        <span className="text-[11px] text-slate-400 whitespace-nowrap">Pre-Op</span>
+      <div className="px-4 py-2.5 bg-[#1D2733] border-t border-white/15 flex items-center gap-3" dir="ltr">
+        <span className="text-[11px] text-white/75 whitespace-nowrap">Pre-Op</span>
         <input
           type="range"
           min={5}
@@ -117,9 +117,9 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
           value={Math.round(position)}
           onChange={(e) => setPosition(Number(e.target.value))}
           aria-label="Comparison slider"
-          className="w-full accent-[#38BDF8] cursor-pointer"
+          className="w-full accent-[#FBB836] cursor-pointer"
         />
-        <span className="text-[11px] text-[#10B981] whitespace-nowrap">Post-Op</span>
+        <span className="text-[11px] text-[#FBB836] whitespace-nowrap">Post-Op</span>
       </div>
     </div>
   );

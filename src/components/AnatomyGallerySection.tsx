@@ -108,13 +108,13 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
   };
 
   return (
-    <section className="bg-[#1E293B] border border-[#334155] rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#334155]">
+    <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/15">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-white">
             {lang === 'ar' ? titleAr : titleEn}
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-white/75 mt-0.5">
             {lang === 'ar'
               ? 'اختر التصنيف التشريحي ثم انقر على أي بطاقة لفتح العارض التفاعلي المكبر والدبابيس المرقمة'
               : 'Filter by anatomical system and tap any card to open the full-screen Pan & Zoom hotspot inspector'}
@@ -136,17 +136,17 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveSystem(tab.id)}
-                className={`btn-press min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                className={`btn-press min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
-                    : 'bg-[#0F172A] border-[#334155] text-slate-300 hover:border-[#38BDF8] hover:text-white'
+                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
+                    : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
                 }`}
               >
                 {tab.emoji && <span aria-hidden="true">{tab.emoji}</span>}
                 <span>{lang === 'ar' ? tab.ar : tab.en}</span>
                 <span
                   className={`font-mono-num text-[11px] ${
-                    active ? 'text-[#0F172A]/80' : 'text-slate-400'
+                    active ? 'text-[#1D2733]/80' : 'text-white/70'
                   }`}
                 >
                   ({tab.count})
@@ -166,39 +166,39 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
               key={card.id}
               type="button"
               onClick={() => setInspectedCard(card)}
-              className="btn-press group text-start bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
+              className="btn-press group text-start bg-[#1D2733] border border-white/15 hover:border-[#FBB836] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
             >
               <div className="space-y-3 w-full">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#38BDF8] font-semibold">
+                  <span className="text-[#FBB836] font-semibold">
                     {getSystemLabel(card.anatomy_system)}
                   </span>
-                  <span className="font-mono-num text-[#10B981] font-medium truncate">
+                  <span className="font-mono-num text-white/90 font-medium truncate">
                     {card.diameter}
                   </span>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#1E293B] border border-[#334155] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#0A4366] border border-white/15 flex items-center justify-center shrink-0">
                     <ClinicalIcon type={card.iconType} className="w-8 h-8" />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-sm font-bold text-white group-hover:text-[#38BDF8] transition-colors leading-snug">
+                    <h4 className="text-sm font-bold text-white group-hover:text-[#FBB836] transition-colors leading-snug">
                       {pickText(card.title, lang)}
                     </h4>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-white/75 mt-1 line-clamp-2 leading-relaxed">
                       {pickText(card.subtitle, lang)}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="w-full pt-2.5 border-t border-[#334155] flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <div className="w-full pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] text-white/75">
                 <span className="inline-flex items-center gap-1 font-mono-num">
-                  <MapPin className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#FBB836]" />
                   {pinCount} {lang === 'ar' ? 'نقاط تشريحية' : 'Pins'}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#38BDF8] font-semibold">
+                <span className="inline-flex items-center gap-1 text-[#FBB836] font-semibold">
                   <Maximize2 className="w-3.5 h-3.5" />
                   {lang === 'ar' ? 'تكبير وفحص' : 'Pan & Zoom'}
                 </span>

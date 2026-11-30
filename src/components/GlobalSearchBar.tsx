@@ -186,9 +186,9 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     if (!dropdownOpen || normalizedQuery.length === 0) return null;
 
     return (
-      <div className="absolute top-full mt-2 inset-x-0 sm:w-[420px] sm:start-auto sm:end-0 z-50 bg-[#1E293B] border border-[#334155] rounded-xl shadow-2xl max-h-[70dvh] overflow-y-auto divide-y divide-[#334155]">
+      <div className="absolute top-full mt-2 inset-x-0 sm:w-[420px] sm:start-auto sm:end-0 z-50 bg-[#0A4366] border border-white/15 rounded-xl shadow-2xl max-h-[70dvh] overflow-y-auto divide-y divide-white/15">
         {totalResults === 0 ? (
-          <div className="p-4 text-xs text-slate-400 text-center">
+          <div className="p-4 text-xs text-white/75 text-center">
             {lang === 'ar'
               ? `لا توجد نتائج مطابقة لـ "${query}"`
               : `No clinical matches for "${query}"`}
@@ -197,7 +197,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           <>
             {results.lessons.length > 0 && (
               <div className="p-2">
-                <div className="px-2 py-1 text-[11px] font-bold text-[#38BDF8] flex items-center gap-1.5">
+                <div className="px-2 py-1 text-[11px] font-bold text-[#FBB836] flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>{lang === 'ar' ? 'الدروس الجراحية' : 'Surgical Lessons'}</span>
                 </div>
@@ -209,12 +209,12 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                       onSelectLesson(lesson);
                       clearAndClose();
                     }}
-                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#0F172A] transition-colors flex flex-col gap-0.5"
+                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#1D2733] transition-colors flex flex-col gap-0.5"
                   >
                     <span className="text-xs font-semibold text-white">
                       {pickText(lesson.title, lang)}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-white/75">
                       {lang === 'ar' ? `المستوى ${levelNum}` : `Level ${levelNum}`} ·{' '}
                       {pickText(lesson.summary, lang).slice(0, 72)}
                     </span>
@@ -225,7 +225,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
             {results.diagrams.length > 0 && (
               <div className="p-2">
-                <div className="px-2 py-1 text-[11px] font-bold text-[#38BDF8] flex items-center gap-1.5">
+                <div className="px-2 py-1 text-[11px] font-bold text-[#FBB836] flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
                   <span>{lang === 'ar' ? 'اللوحات التشريحية (دراسة ولعبة)' : 'Pure Anatomy Diagrams'}</span>
                 </div>
@@ -237,14 +237,14 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                       onSelectAnatomyDiagram(diag.id);
                       clearAndClose();
                     }}
-                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#0F172A] transition-colors flex items-center justify-between gap-2"
+                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#1D2733] transition-colors flex items-center justify-between gap-2"
                   >
                     <div dir="ltr" className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
                         {getDiagramTitle(diag)}
                       </div>
                     </div>
-                    <span className="font-mono-num text-[11px] text-[#10B981] shrink-0">
+                    <span className="font-mono-num text-[11px] text-[#FBB836] shrink-0">
                       {diag.labels.length} Labels
                     </span>
                   </button>
@@ -254,7 +254,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
             {results.cards.length > 0 && (
               <div className="p-2">
-                <div className="px-2 py-1 text-[11px] font-bold text-[#10B981] flex items-center gap-1.5">
+                <div className="px-2 py-1 text-[11px] font-bold text-[#FBB836] flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
                   <span>{lang === 'ar' ? 'التشريح والأدوات الجراحية' : 'Anatomy & Instruments'}</span>
                 </div>
@@ -266,13 +266,13 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                       onSelectFlashcard(card.id);
                       clearAndClose();
                     }}
-                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#0F172A] transition-colors flex items-center justify-between gap-2"
+                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#1D2733] transition-colors flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
                         {pickText(card.title, lang)}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">
+                      <div className="text-[11px] text-white/75 truncate">
                         {card.category === 'anatomy'
                           ? card.anatomy_system === 'muscles'
                             ? lang === 'ar'
@@ -291,7 +291,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                         · {pickText(card.subtitle, lang)}
                       </div>
                     </div>
-                    <span className="font-mono-num text-[11px] text-[#38BDF8] shrink-0">
+                    <span className="font-mono-num text-[11px] text-[#FBB836] shrink-0">
                       {card.diameter}
                     </span>
                   </button>
@@ -301,7 +301,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
             {results.checklistItems.length > 0 && (
               <div className="p-2">
-                <div className="px-2 py-1 text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                <div className="px-2 py-1 text-[11px] font-bold text-[#FBB836] flex items-center gap-1.5">
                   <CheckSquare className="w-3.5 h-3.5" />
                   <span>{lang === 'ar' ? 'قوائم التحقق الجراحية' : 'Surgical Checklists'}</span>
                 </div>
@@ -313,10 +313,10 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                       onSelectChecklistItem(item.phase, item.id);
                       clearAndClose();
                     }}
-                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#0F172A] transition-colors flex flex-col gap-0.5"
+                    className="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[#1D2733] transition-colors flex flex-col gap-0.5"
                   >
-                    <span className="text-xs text-slate-100 line-clamp-2">{item.text}</span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-white line-clamp-2">{item.text}</span>
+                    <span className="text-[11px] text-white/75">
                       {item.checklistTitle}
                       {item.criticalSpec ? ` · ${item.criticalSpec}` : ''}
                     </span>
@@ -334,7 +334,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     <div ref={containerRef} className="relative flex items-center">
       {/* Desktop / Tablet Compact Search Input */}
       <div className="hidden sm:flex items-center relative w-56 md:w-72">
-        <Search className="w-4 h-4 text-slate-400 absolute start-3 pointer-events-none" />
+        <Search className="w-4 h-4 text-white/70 absolute start-3 pointer-events-none" />
         <input
           type="search"
           value={query}
@@ -347,14 +347,14 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
             lang === 'ar' ? 'ابحث في الدروس، التشريح، القوائم...' : 'Search lessons, anatomy, checklists...'
           }
           aria-label={lang === 'ar' ? 'بحث شامل' : 'Global clinical search'}
-          className="w-full h-[38px] bg-[#1E293B] border border-[#334155] focus:border-[#38BDF8] rounded-lg ps-9 pe-8 text-xs text-white placeholder:text-slate-400 focus:outline-none"
+          className="w-full h-[38px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-lg ps-9 pe-8 text-xs text-white placeholder:text-white/60 focus:outline-none"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
-            className="absolute end-2 text-slate-400 hover:text-white"
+            className="absolute end-2 text-white/70 hover:text-white"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -370,16 +370,16 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           setDropdownOpen(true);
         }}
         aria-label={lang === 'ar' ? 'بحث' : 'Search'}
-        className="sm:hidden btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-slate-300 hover:text-white hover:border-[#38BDF8]"
+        className="sm:hidden btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-white/80 hover:text-white hover:border-[#FBB836]"
       >
         <Search className="w-4 h-4" />
       </button>
 
       {/* Mobile Expanded Single-Row Header Overlay */}
       {mobileExpanded && (
-        <div className="sm:hidden fixed top-0 left-0 right-0 h-14 z-50 bg-[#0F172A] border-b border-[#334155] px-3 flex items-center gap-2">
+        <div className="sm:hidden fixed top-0 left-0 right-0 h-14 z-50 bg-[#1D2733] border-b border-white/15 px-3 flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#38BDF8] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#FBB836] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={mobileInputRef}
               type="search"
@@ -392,14 +392,14 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
               placeholder={
                 lang === 'ar' ? 'ابحث في الدروس، التشريح، القوائم...' : 'Search lessons, anatomy, checklists...'
               }
-              className="w-full h-[38px] bg-[#1E293B] border border-[#38BDF8] rounded-lg ps-9 pe-8 text-xs text-white placeholder:text-slate-400 focus:outline-none"
+              className="w-full h-[38px] bg-[#0A4366] border border-[#FBB836] rounded-lg ps-9 pe-8 text-xs text-white placeholder:text-white/60 focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
-                className="absolute end-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute end-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -410,7 +410,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
             type="button"
             onClick={clearAndClose}
             aria-label={lang === 'ar' ? 'إغلاق البحث' : 'Close Search'}
-            className="btn-press min-h-[38px] px-2.5 rounded-lg bg-[#1E293B] border border-[#334155] text-xs font-semibold text-slate-200 shrink-0"
+            className="btn-press min-h-[38px] px-2.5 rounded-lg bg-[#0A4366] border border-white/15 text-xs font-semibold text-white shrink-0"
           >
             {lang === 'ar' ? 'إغلاق' : 'Close'}
           </button>

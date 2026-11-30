@@ -70,12 +70,12 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Lesson Bar */}
-      <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-4 sm:p-5">
+      <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <button
             type="button"
             onClick={onBack}
-            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-semibold text-slate-200 hover:border-[#38BDF8]"
+            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1D2733] border border-white/15 text-xs font-semibold text-white hover:border-[#FBB836]"
           >
             <BackIcon className="w-4 h-4" />
             <span>{lang === 'ar' ? 'العودة إلى خارطة الطريق' : 'Back to Roadmap'}</span>
@@ -84,21 +84,21 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           <button
             type="button"
             onClick={() => setShowPocketModal(true)}
-            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#38BDF8] text-[#0F172A] text-xs font-bold hover:bg-[#7DD3FC]"
+            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#FBB836] text-[#1D2733] text-xs font-bold hover:opacity-90"
           >
             <FileText className="w-4 h-4" />
             <span>{lang === 'ar' ? 'بروتوكول الجيب السريري' : 'Pocket Protocol'}</span>
           </button>
         </div>
 
-        <div className="text-xs text-[#38BDF8] font-medium">
+        <div className="text-xs text-[#FBB836] font-medium">
           {lang === 'ar' ? `المستوى ${lesson.level_number}` : `Level ${lesson.level_number}`}
           {' · '}
           <span className="font-mono-num">{lesson.durationMinutes} min</span>
           {loadingDetails && (
             <>
               {' · '}
-              <span className="text-slate-400">
+              <span className="text-white/70">
                 {lang === 'ar' ? 'مزامنة البيانات...' : 'Syncing details...'}
               </span>
             </>
@@ -108,7 +108,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         <h1 className="text-lg sm:text-2xl font-bold text-white mt-1 leading-snug" style={{ textWrap: 'balance' }}>
           {pickText(lesson.title, lang)}
         </h1>
-        <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
+        <p className="text-sm text-white/80 mt-1.5 leading-relaxed">
           {pickText(lesson.summary, lang)}
         </p>
       </div>
@@ -158,30 +158,30 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* 5. Clinical Pearls & Critical Red Flag Warning */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-5">
-          <div className="flex items-center gap-2 text-[#10B981] font-bold text-sm mb-3">
+        <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-5">
+          <div className="flex items-center gap-2 text-[#FBB836] font-bold text-sm mb-3">
             <Lightbulb className="w-4 h-4 shrink-0" />
             <span>{lang === 'ar' ? 'الدرر السريرية (Clinical Pearls)' : 'Clinical Pearls'}</span>
           </div>
-          <ul className="space-y-2.5 text-sm text-slate-200 leading-relaxed">
+          <ul className="space-y-2.5 text-sm text-white leading-relaxed">
             {lesson.pearls.map((pearl, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span className="text-[#10B981] font-bold mt-0.5">•</span>
+                <span className="text-[#FBB836] font-bold mt-0.5">•</span>
                 <span>{pickText(pearl, lang)}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="bg-[#450A0A]/40 border border-[#EF4444]/60 rounded-2xl p-5">
-          <div className="flex items-center gap-2 text-[#EF4444] font-bold text-sm mb-3">
+        <div className="bg-rose-500/20 border border-rose-400/60 rounded-2xl p-5">
+          <div className="flex items-center gap-2 text-rose-300 font-bold text-sm mb-3">
             <AlertOctagon className="w-4 h-4 shrink-0" />
             <span>{lang === 'ar' ? 'تحذير جراحي حرج (Critical Red Flag)' : 'Critical Red Flag Warning'}</span>
           </div>
-          <ul className="space-y-2.5 text-sm text-red-100 leading-relaxed">
+          <ul className="space-y-2.5 text-sm text-rose-100 leading-relaxed">
             {lesson.redFlags.map((flag, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span className="text-[#EF4444] font-bold mt-0.5">!</span>
+                <span className="text-rose-300 font-bold mt-0.5">!</span>
                 <span>{pickText(flag, lang)}</span>
               </li>
             ))}
@@ -190,13 +190,13 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       </div>
 
       {/* 6. Gamified Micro-Quiz & Lesson Completion */}
-      <section className="bg-[#1E293B] border border-[#334155] rounded-2xl p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#334155] pb-3">
+      <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
           <div>
             <h3 className="text-base font-bold text-white">
               {lang === 'ar' ? 'الاختبار السريري السريع (Micro-Quiz)' : 'Clinical Knowledge Check'}
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-white/75">
               {lang === 'ar'
                 ? 'أجب عن الأسئلة لتثبيت المعلومات السريرية وفتح المستوى التالي'
                 : 'Answer the clinical questions to verify mastery and unlock the next level'}
@@ -205,7 +205,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           <button
             type="button"
             onClick={() => setShowPocketModal(true)}
-            className="btn-press min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-semibold text-[#38BDF8] hover:border-[#38BDF8]"
+            className="btn-press min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#1D2733] border border-white/15 text-xs font-semibold text-[#FBB836] hover:border-[#FBB836]"
           >
             {lang === 'ar' ? 'ملخص الأرقام السريرية' : 'View Pocket Protocol'}
           </button>
@@ -218,9 +218,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
             const isRight = chosen === quiz.correctIndex;
 
             return (
-              <div key={quiz.id} className="bg-[#0F172A] border border-[#334155] rounded-xl p-4 space-y-3">
+              <div key={quiz.id} className="bg-[#1D2733] border border-white/15 rounded-xl p-4 space-y-3">
                 <div className="text-sm font-semibold text-white">
-                  <span className="font-mono-num text-[#38BDF8] me-2">Q{qIdx + 1}.</span>
+                  <span className="font-mono-num text-[#FBB836] me-2">Q{qIdx + 1}.</span>
                   {pickText(quiz.question, lang)}
                 </div>
 
@@ -239,15 +239,15 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                         }
                         className={`btn-press w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 ${
                           showCorrect
-                            ? 'bg-[#10B981]/15 border-[#10B981] text-white font-semibold'
+                            ? 'bg-[#FBB836]/20 border-[#FBB836] text-white font-semibold'
                             : showWrong
-                              ? 'bg-[#EF4444]/15 border-[#EF4444] text-red-100'
-                              : 'bg-[#1E293B] border-[#334155] text-slate-200 hover:border-[#38BDF8]'
+                              ? 'bg-rose-500/20 border-rose-400 text-rose-100'
+                              : 'bg-[#0A4366] border-white/15 text-white hover:border-[#FBB836]'
                         }`}
                       >
                         <span>{pickText(opt, lang)}</span>
-                        {showCorrect && <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />}
-                        {showWrong && <XCircle className="w-4 h-4 text-[#EF4444] shrink-0" />}
+                        {showCorrect && <CheckCircle2 className="w-4 h-4 text-[#FBB836] shrink-0" />}
+                        {showWrong && <XCircle className="w-4 h-4 text-rose-400 shrink-0" />}
                       </button>
                     );
                   })}
@@ -257,8 +257,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   <div
                     className={`rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border ${
                       isRight
-                        ? 'bg-[#10B981]/10 border-[#10B981]/40 text-emerald-100'
-                        : 'bg-[#EF4444]/10 border-[#EF4444]/40 text-red-100'
+                        ? 'bg-[#0A4366] border-[#FBB836]/60 text-white'
+                        : 'bg-rose-500/20 border-rose-400/60 text-rose-100'
                     }`}
                   >
                     <strong className="me-1">
@@ -279,7 +279,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-slate-400">
+          <div className="text-xs text-white/75">
             {allQuizzesCorrect
               ? lang === 'ar'
                 ? 'تمت الإجابة على جميع الأسئلة بنجاح.'
@@ -293,8 +293,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
             onClick={() => onMarkComplete(lesson.id)}
             className={`btn-press min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm ${
               isCompleted
-                ? 'bg-[#10B981]/20 border border-[#10B981] text-[#10B981]'
-                : 'bg-[#10B981] text-[#0F172A] hover:bg-emerald-400'
+                ? 'bg-[#FBB836]/20 border border-[#FBB836] text-[#FBB836]'
+                : 'bg-[#FBB836] text-[#1D2733] hover:opacity-90'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
