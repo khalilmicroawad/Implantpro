@@ -7,7 +7,7 @@ import {
   SEED_FLASHCARDS,
   SEED_LEVELS,
 } from '../data/seedData';
-import { inferStageFromCategory } from './clinicalTextParser';
+import { buildClinicalStepsFromPoints, inferStageFromCategory } from './clinicalTextParser';
 import {
   getDiagramFilename,
   type AnatomyDiagram,
@@ -15,6 +15,8 @@ import {
   type AnatomySystem,
   type ClinicalCase,
   type ClinicalStageNumber,
+  type ClinicalStepItem,
+  type ClinicalStepSeverity,
   type ImplantFlashcard,
   type ImplantLesson,
   type ImplantLevel,
@@ -1501,79 +1503,238 @@ export async function syncAllAnatomyDiagrams(): Promise<SyncAnatomyResult> {
 const LOCAL_MODULES_STORAGE_KEY = 'implantpro_local_modules_v1';
 
 export const SEED_IMPLANT_MODULES: ImplantModule[] = [
-  // STAGE 2: Pre-op Assessment & 3D Planning
+  // STAGE 2: Patient Selection & Pre-op Assessment
   {
-    id: 'seed-mod-cbct-density',
+    id: 'seed-stage2-contraindications',
     stage_number: 2,
     order_index: 1,
     category: 'preop_planning',
-    title_en: 'CBCT Cross-Sectional Assessment & Bone Density (D1–D4)',
-    summary_ar:
-      'الخطوة الأولى قبل الجراحة هي تقييم ارتفاع وعرض العظم ثلاثي الأبعاد وتحديد كثافة العظم لاختيار بروتوكول الحفر المناسب.',
+    title_en: 'Contraindications & Triage',
+    summary_en:
+      'Screen every patient before surgery to separate absolute contraindications (do not place implants) from relative risks that require medical optimization first.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'CBCT Ridge Measurements & Vital Landmarks',
-        context_ar:
-          'نقيس ارتفاع العظم المتاح فوق الأعصاب والجيوب الأنفية، بالإضافة إلى العرض الدهليزي اللساني للعظم.',
-        key_terms_en: ['CBCT', 'Inferior Alveolar Nerve', 'Mental Foramen', 'Maxillary Sinus'],
-        measurements: '≥ 6.0 mm ridge width · ≥ 10.0 mm bone height · 2.0 mm IAN margin',
+        heading: 'Medical Risk Stratification',
+        summary_en: 'Tap any clinical rule card below for why it matters and exact surgical action.',
+        key_terms_en: [
+          'IV Bisphosphonates',
+          'Recent MI <6m',
+          'Head/Neck Radiotherapy',
+          'HbA1c ≤ 7.0%',
+          'Smoking Cessation Protocol',
+          'Oral Bisphosphonates',
+        ],
+        measurements: 'HbA1c ≤ 7.0% · Recent MI <6m',
+        clinical_steps: [
+          {
+            title: 'IV Bisphosphonates',
+            badge: 'High MRONJ Risk',
+            severity: 'critical',
+            detail:
+              'Why it matters: Intravenous antiresorptives (e.g., zoledronic acid) halt jawbone turnover and blood supply, causing high risk of Medication-Related Osteonecrosis of the Jaw (MRONJ). What to do: Elective implants are contraindicated; refer to the physician and use non-surgical prosthetics.',
+          },
+          {
+            title: 'Recent MI or CVA (< 6 Months)',
+            badge: 'Absolute Contraindication',
+            severity: 'critical',
+            detail:
+              'Why it matters: Surgical stress and vasoconstrictors within 6 months of a heart attack (MI) or stroke (CVA) carry life-threatening cardiac risk. What to do: Defer all elective implant surgery for at least 6 months and obtain written cardiology clearance.',
+          },
+          {
+            title: 'Head & Neck Radiotherapy',
+            badge: 'Osteoradionecrosis Risk',
+            severity: 'critical',
+            detail:
+              'Why it matters: High-dose jaw radiation damages small bone vessels permanently, impairing osseointegration and triggering non-healing bone necrosis. What to do: Avoid routine placement in irradiated fields unless managed with a specialist oncology surgical team.',
+          },
+          {
+            title: 'Glycemic Control (Diabetes Mellitus)',
+            badge: 'HbA1c ≤ 7.0%',
+            severity: 'caution',
+            detail:
+              'Why it matters: Elevated blood glucose impairs white blood cell defense and collagen healing, increasing early infection and implant failure. What to do: Confirm a current HbA1c ≤ 7.0% before scheduling surgery; postpone if uncontrolled.',
+          },
+          {
+            title: 'Smoking Cessation Protocol',
+            badge: 'Stop 2 Wks Pre-Op',
+            severity: 'caution',
+            detail:
+              'Why it matters: Nicotine constricts gingival capillaries and cuts oxygen delivery to the healing osteotomy, doubling failure rates. What to do: Require complete smoking cessation 1–2 weeks before surgery and 4–8 weeks after placement.',
+          },
+        ],
         key_points: [
-          'Measure available bone height from the alveolar crest to the Inferior Alveolar Nerve (IAN) canal or Maxillary Sinus floor.',
-          'Ensure at least 6.0 mm buccolingual ridge width to accommodate a standard 4.0 mm fixture with 1.0 mm bone walls.',
-          'Trace the anterior loop of the Mental Foramen on axial and cross-sectional CBCT slices.',
+          'Absolute Contraindications: IV Bisphosphonates, Recent MI <6m, and active Head/Neck Radiotherapy.',
+          'Relative Contraindications: Require HbA1c ≤ 7.0% control and a structured Smoking Cessation Protocol.',
         ],
         clinical_tip:
-          'Never rely solely on 2D panoramic X-rays in the posterior mandible due to 15–25% vertical magnification error.',
-      },
-      {
-        heading: 'Misch Bone Density Classification (D1–D4)',
-        context_ar:
-          'تصنيف كثافة العظم يحدد مقدار الثبات الأولي المتوقع وتعديل قطر المثقاب النهائي.',
-        key_terms_en: ['D1 Dense Cortical', 'D2 Porous Cortical', 'D3 Fine Trabecular', 'D4 Soft Trabecular'],
-        measurements: 'D1 > 1250 HU · D2 850–1250 HU · D3 350–850 HU · D4 < 350 HU',
-        key_points: [
-          'D1 (Anterior Mandible): Dense cortical bone; requires Countersink and Bone Tap to prevent overheating.',
-          'D2 (Posterior Mandible / Anterior Maxilla): Ideal combination of cortical crest and coarse trabecular bone.',
-          'D3–D4 (Posterior Maxilla): Thin cortex and soft trabecular core; requires osteotomy undersizing by 0.5 mm.',
-        ],
+          'Always record full medication history including antiresorptives, anticoagulants, and recent HbA1c labs before booking surgery.',
       },
     ],
   },
   {
-    id: 'seed-mod-dimensions',
+    id: 'seed-stage2-space-rules',
     stage_number: 2,
     order_index: 2,
     category: 'implant_dimensions',
-    title_en: '3D Implant Positioning & Critical Safety Clearances',
-    summary_ar:
-      'تحديد القطر والطول المثالي للغرسة مع احترام المسافات الآمنة بين الغرسة والسن المجاور أو القناة العصبية.',
+    title_en: 'Clinical Space Rules',
+    summary_en:
+      'Respect exact horizontal and vertical clearances to preserve interproximal bone peaks, protect adjacent roots, and leave enough room for the final crown.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Mesiodistal & Buccolingual Spacing',
-        context_ar:
-          'الالتزام بالمسافات الأفقية يمنع ذوبان العظم الجانبي ويحافظ على الحليمة اللثوية في المنطقة التجميلية.',
-        key_terms_en: ['Buccal Plate', 'Platform Switching', 'Emergence Profile'],
-        measurements: '1.5 mm tooth-to-implant · 3.0 mm inter-implant · 2.0 mm buccal plate',
+        heading: 'Mesiodistal & Interocclusal Clearances',
+        summary_en: 'Tap any spacing rule to review bone biology and clinical sizing math.',
+        key_terms_en: [
+          'Tooth-to-Implant Safety Zone',
+          'Implant-to-Implant Spacing',
+          'Total Mesiodistal Width',
+          'Interocclusal Clearance',
+        ],
+        measurements: '1.5 mm · 3.0 mm · 7.0 mm · 7–8 mm',
+        clinical_steps: [
+          {
+            title: 'Tooth-to-Implant Safety Zone',
+            badge: '≥ 1.5 mm Clearance',
+            severity: 'safe',
+            detail:
+              'Why it matters: Encroaching closer than 1.5 mm to a natural root destroys the interproximal bone peak and causes black triangles (papilla loss). What to do: Keep at least 1.5 mm of horizontal bone between the implant and every neighboring root.',
+          },
+          {
+            title: 'Implant-to-Implant Spacing',
+            badge: '≥ 3.0 mm Spacing',
+            severity: 'info',
+            detail:
+              'Why it matters: Each implant undergoes ~1.5 mm lateral bone remodeling around its collar; closer than 3.0 mm merges both zones and flattens the crest. What to do: Maintain at least 3.0 mm between adjacent implant fixtures.',
+          },
+          {
+            title: 'Standard 4.0 mm Fixture Ridge Gap',
+            badge: '≥ 7.0 mm Total Width',
+            severity: 'info',
+            detail:
+              'Why it matters: A 4.0 mm implant needs 1.5 mm clearance on both mesial and distal sides (1.5 + 4.0 + 1.5 = 7.0 mm). What to do: Measure the mesiodistal gap before surgery; use a narrower implant (3.3–3.5 mm) if space is 6.0–6.5 mm.',
+          },
+          {
+            title: 'Vertical Interocclusal Clearance',
+            badge: '7–8 mm Height',
+            severity: 'caution',
+            detail:
+              'Why it matters: Less than 7 mm vertical space leaves inadequate room for the abutment and crown thickness, leading to crown fracture or screw loosening. What to do: Verify 7–8 mm from bone crest to opposing cusp tip before placement.',
+          },
+        ],
         key_points: [
-          'Maintain ≥ 1.5 mm horizontal distance from adjacent natural tooth roots to preserve interproximal bone peak.',
-          'Keep ≥ 3.0 mm inter-implant distance between two adjacent implants to prevent crestal bone loss.',
-          'Preserve ≥ 2.0 mm intact facial (Buccal Plate) cortical bone in the aesthetic zone.',
+          'Maintain ≥ 1.5 mm tooth-to-implant safety zones and ≥ 3.0 mm implant-to-implant spacing.',
+          'Ensure ≥ 7.0 mm total horizontal width for a standard 4.0 mm fixture and 7–8 mm vertical interocclusal clearance.',
         ],
         clinical_tip:
-          'Select fixture diameter based on mesiodistal space minus 3.0 mm (e.g., 7.0 mm gap accepts a 4.0 mm implant).',
+          'Formula: Ideal Implant Diameter = Mesiodistal Edentulous Span (mm) − 3.0 mm.',
       },
+    ],
+  },
+  {
+    id: 'seed-stage2-cbct-density',
+    stage_number: 2,
+    order_index: 3,
+    category: 'preop_planning',
+    title_en: 'CBCT Safety Margins & D1–D4 Bone Density',
+    summary_en:
+      'Use 3D CBCT cross-sections to protect the Inferior Alveolar Canal by 2.0 mm and adapt your final drill protocol to D1–D4 bone quality.',
+    source: 'seed',
+    structured_content: [
       {
-        heading: 'Apicocoronal Depth & Vital Structures',
-        context_ar:
-          'ضبط العمق العمودي بدقة يحمي العصب السنخي السفلي ويضمن عمق انبثاق طبيعي للتركيبات.',
-        key_terms_en: ['Inferior Alveolar Nerve', 'Schneiderian Membrane', 'Subcrestal Placement'],
-        measurements: '3.0 mm subcrestal/CEJ · 2.0 mm above IAN · 1.0 mm below sinus',
+        heading: 'CBCT Vital Landmarks & Bone Density Drilling Rules',
+        summary_en: 'Tap any rule card to inspect why the margin or drill change is critical.',
+        key_terms_en: [
+          'CBCT',
+          'Inferior Alveolar Canal',
+          'Countersink + Tap',
+          'Undersized Osteotomy (-0.5 mm)',
+        ],
+        measurements: '2.0 mm safety zone · ≥ 6.0 mm width · -0.5 mm undersized',
+        clinical_steps: [
+          {
+            title: 'Inferior Alveolar Canal Safety Zone',
+            badge: '2.0 mm Above Roof',
+            severity: 'critical',
+            detail:
+              'Why it matters: Surgical drill tips extend 0.5–1.0 mm past laser depth markings, and nerve compression causes permanent lip numbness (paresthesia). What to do: Stop every osteotomy and implant apex at least 2.0 mm above the CBCT canal roof.',
+          },
+          {
+            title: 'Buccolingual Ridge Width Requirement',
+            badge: '≥ 6.0 mm Ridge Width',
+            severity: 'safe',
+            detail:
+              'Why it matters: Thin facial bone (< 1.0 mm) resorbs rapidly after placement, exposing implant threads. What to do: Verify ≥ 6.0 mm ridge width on CBCT for a 4.0 mm implant so ≥ 1.0 mm buccal and lingual bone walls remain intact.',
+          },
+          {
+            title: 'D1 Dense Cortical Bone (> 1250 HU)',
+            badge: 'Countersink + Tap',
+            severity: 'info',
+            detail:
+              'Why it matters: Thick cortical bone (anterior mandible) resists threading and can overheat bone (> 47°C) or exceed 50 Ncm pressure necrosis. What to do: Use a Countersink and Bone Tap with chilled saline before seating the fixture.',
+          },
+          {
+            title: 'D4 Soft Trabecular Bone (< 350 HU)',
+            badge: 'Undersized (-0.5 mm)',
+            severity: 'caution',
+            detail:
+              'Why it matters: Loose posterior maxillary trabeculae yield poor primary stability if drilled to full width. What to do: Skip the Countersink, undersize the final twist drill by 0.5 mm, and seat a tapered implant gently.',
+          },
+        ],
         key_points: [
-          'Position implant platform 3.0 mm apical to the prospective gingival margin in anterior aesthetic sites.',
-          'Stop osteotomy ≥ 2.0 mm superior to the Inferior Alveolar Nerve canal roof.',
-          'Leave ≥ 1.0 mm clearance below the nasal floor or Schneiderian Membrane unless performing sinus lift.',
+          'Preserve a strict 2.0 mm safety zone superior to the Inferior Alveolar Canal roof on CBCT.',
+          'D1 dense cortical bone requires Countersink + Tap; D4 soft trabecular bone requires Undersized Osteotomy (-0.5 mm).',
+        ],
+        clinical_tip:
+          'Never rely solely on 2D panoramic X-rays in the posterior mandible due to 15–25% vertical magnification distortion.',
+      },
+    ],
+  },
+  {
+    id: 'seed-stage2-preop-protocol',
+    stage_number: 2,
+    order_index: 4,
+    category: 'preop_planning',
+    title_en: 'Pre-op Protocol',
+    summary_en:
+      'Execute the time-critical prophylaxis, intraoral antisepsis, and surgical guide verification checklist immediately prior to making the incision.',
+    source: 'seed',
+    structured_content: [
+      {
+        heading: 'Pre-Incision Prophylaxis & Guide Readiness',
+        summary_en: 'Tap any step below for exact dosing, alternatives, and clinical reasoning.',
+        key_terms_en: [
+          '2g Amoxicillin',
+          '0.12% Chlorhexidine Rinse',
+          'Surgical Guide Verification',
+        ],
+        measurements: '1 Hour Before · 1 Minute Before',
+        clinical_steps: [
+          {
+            title: 'Pre-op Antibiotic Loading Dose',
+            badge: '2g Amoxicillin · 1 Hr Prior',
+            severity: 'safe',
+            detail:
+              'Why it matters: Achieving peak blood antibiotic levels before incision lowers early bacterial contamination and implant failure. What to do: Give 2g Amoxicillin orally 1 hour before surgery (use 600 mg Clindamycin or 500 mg Azithromycin if penicillin-allergic).',
+          },
+          {
+            title: 'Pre-Incision Antiseptic Rinse',
+            badge: '0.12% Chlorhexidine · 60s',
+            severity: 'safe',
+            detail:
+              'Why it matters: Reduces salivary bacterial load by over 90% right before exposing bone. What to do: Have the patient rinse thoroughly with 15 mL of 0.12% Chlorhexidine for 60 seconds immediately before draping.',
+          },
+          {
+            title: 'Surgical Guide Seating Verification',
+            badge: 'Check All Windows',
+            severity: 'info',
+            detail:
+              'Why it matters: Even a 1 mm gap on a tooth-borne guide causes major apical angular error near nerves or roots. What to do: Confirm complete, rock-free seating through every buccal inspection window prior to drilling.',
+          },
+        ],
+        key_points: [
+          '1 Hour Before: 2g Amoxicillin prophylactic loading dose.',
+          '1 Minute Before: 0.12% Chlorhexidine Rinse followed by Surgical Guide Verification.',
         ],
       },
     ],
@@ -1586,16 +1747,45 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 1,
     category: 'armamentarium',
     title_en: 'Surgical Kit Sequence: Drills, Pins & Depth Gauges',
-    summary_ar:
-      'التعرف على ترتيب الأدوات داخل الحقيبة الجراحية من لحظة تعليم العظم وحتى التحقق من العمق والمحور.',
+    summary_en:
+      'Master every bur and alignment indicator in the surgical cassette from initial cortical marking to final depth and parallelism checks.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Osteotomy Cutting Drills & Indicators',
-        context_ar:
-          'تبدأ العملية بمثقاب التعليم القشري ثم المثقاب الاسترشادي، وتُستخدم أوتاد التوازي لفحص الزاوية قبل التوسيع.',
+        summary_en: 'Tap any instrument card to inspect its clinical role and speed limits.',
         key_terms_en: ['Lance Bur', 'Pilot Drill', 'Paralleling Pin', 'Depth Gauge', 'Countersink', 'Bone Tap'],
         measurements: '2.0 mm Pilot Drill · 2.8 mm · 3.2 mm · 3.5 mm',
+        clinical_steps: [
+          {
+            title: 'Lance Bur (Precision Cortical Marker)',
+            badge: '800–1,000 RPM',
+            severity: 'info',
+            detail:
+              'Why it matters: Sloped or dense cortical crests cause flat drills to slip off target. What to do: Perforate 2–3 mm into the cortical plate at the exact mesiodistal and buccolingual entry point before switching to the pilot drill.',
+          },
+          {
+            title: '2.0 mm Pilot Drill (3D Axis & Depth)',
+            badge: '2.0 mm Working Depth',
+            severity: 'safe',
+            detail:
+              'Why it matters: Sets the permanent 3D prosthetic trajectory and final depth of your osteotomy. What to do: Advance smoothly with gentle pumping motions under full saline irrigation while reading laser depth bands.',
+          },
+          {
+            title: 'Paralleling Pin & Depth Gauge Check',
+            badge: 'Verify Alignment',
+            severity: 'safe',
+            detail:
+              'Why it matters: Angulation is easiest to correct after the narrow 2.0 mm drill before bone is widened. What to do: Place the Paralleling Pin, inspect from facial and occlusal views (and X-ray if needed), and sound all 4 walls with a Depth Gauge.',
+          },
+          {
+            title: 'Countersink & Bone Tap (D1 Bone Only)',
+            badge: 'D1 Cortical Relief',
+            severity: 'caution',
+            detail:
+              'Why it matters: Prevents excessive crestal torque (> 50 Ncm) and pressure necrosis in rock-hard cortical bone. What to do: Use Countersink and Bone Tap only in dense D1 bone; skip both in soft D3/D4 ridges.',
+          },
+        ],
         key_points: [
           'Lance Bur / Precision Drill: Perforates dense cortical crest without slipping off the ridge.',
           '2.0 mm Pilot Drill: Establishes initial working depth and 3D prosthetic axis using laser depth bands.',
@@ -1613,16 +1803,38 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 2,
     category: 'armamentarium',
     title_en: 'Physiodispenser Setup, Irrigation & Torque Wrench',
-    summary_ar:
-      'ضبط وحدة الفيزيودسبنسر ومعدل ضخ المحلول الملحي، ومقارنة عزم المحرك بمفتاح العزم اليدوي الدقيق.',
+    summary_en:
+      'Calibrate your 20:1 surgical motor, chilled saline cooling pump, and calibrated torque ratchet to avoid thermal bone injury and control insertion force.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Physiodispenser & Torque Wrench Calibration',
-        context_ar:
-          'تُضبط القبضة الجراحية بنسبة تخفيض 20:1 مع تبريد غزير لتفادي ارتفاع حرارة العظم أثناء الحفر.',
+        summary_en: 'Tap any parameter card for exact surgical motor and ratchet settings.',
         key_terms_en: ['Physiodispenser', 'Torque Wrench', 'Saline Irrigation', 'Insertion Torque'],
         measurements: '20:1 contra-angle · 800–1,200 RPM · 20–25 RPM insertion · 35 Ncm',
+        clinical_steps: [
+          {
+            title: '20:1 Contra-Angle & Saline Pump',
+            badge: '20:1 · 0.9% Saline',
+            severity: 'critical',
+            detail:
+              'Why it matters: Drilling without verified saline flow heats bone above 47°C within seconds, killing osteocytes. What to do: Set handpiece reduction to 20:1, prime sterile chilled 0.9% saline tubing, and test spray before touching bone.',
+          },
+          {
+            title: 'Osteotomy Drilling Mode',
+            badge: '800–1,200 RPM',
+            severity: 'info',
+            detail:
+              'Why it matters: High-speed cutting with sharp flutes removes bone cleanly with minimal vibration when paired with cooling. What to do: Program drilling speed at 800–1,200 RPM with a 45–50 Ncm motor torque ceiling.',
+          },
+          {
+            title: 'Fixture Insertion & Torque Wrench Check',
+            badge: '20–25 RPM · 35 Ncm',
+            severity: 'safe',
+            detail:
+              'Why it matters: Slow insertion protects bone threads and gives tactile feedback on primary stability. What to do: Switch motor to 20–25 RPM (35–45 Ncm limit) and finish final seating with a calibrated manual Torque Wrench.',
+          },
+        ],
         key_points: [
           'Set Physiodispenser handpiece reduction ratio to 20:1 with sterile 0.9% chilled Saline Irrigation at maximum flow.',
           'Program Drilling mode at 800–1,200 RPM with high torque limit (45–50 Ncm) for sharp cutting.',
@@ -1641,35 +1853,53 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 1,
     category: 'flap_designs',
     title_en: 'Surgical Flap Designs & Full-Thickness Elevation',
-    summary_ar:
-      'اختيار نوع الشق الجراحي ورفع السمحاق الكامل يحفظ التروية الدموية للعظم ويوفر رؤية واضحة دون تمزق الأنسجة.',
+    summary_en:
+      'Choose the right incision design, elevate a clean full-thickness mucoperiosteal flap, and release periosteum when tension-free closure is required.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Mid-Crestal & Sulcular Envelope Flap',
-        context_ar:
-          'يُفضل الشق القمي السلمي عندما يكون عرض العظم كافياً لتقليل الندبات والحفاظ على الإمداد الدموي.',
-        key_terms_en: ['Crestal Incision', '15C Blade', 'Mucoperiosteal Flap', 'Keratinized Mucosa'],
-        measurements: '15C blade · 1–2 teeth extension · 2.0 mm keratinized band',
+        heading: 'Mid-Crestal, Envelope & Trapezoidal Flaps',
+        summary_en: 'Tap any surgical flap rule card for anatomical safety and closure guidance.',
+        key_terms_en: ['Crestal Incision', '15C Blade', 'Mucoperiosteal Flap', 'Keratinized Mucosa', 'Periosteal Release', 'Trapezoidal Flap'],
+        measurements: '15C blade · ≥ 2.0 mm keratinized · 45° divergent base · 1.0 mm release',
+        clinical_steps: [
+          {
+            title: 'Mid-Crestal Incision in Keratinized Mucosa',
+            badge: '15C Blade · ≥ 2.0 mm Band',
+            severity: 'safe',
+            detail:
+              'Why it matters: Bisecting keratinized tissue preserves firm attached gingiva around both buccal and lingual sides of the implant. What to do: Cut straight down to bone in one clean stroke using a fresh No. 15C blade.',
+          },
+          {
+            title: 'Full-Thickness Subperiosteal Elevation',
+            badge: '1–2 Teeth Envelope',
+            severity: 'info',
+            detail:
+              'Why it matters: Keeping the periosteum intact preserves the flap’s blood supply and prevents ragged soft-tissue tearing. What to do: Extend sulcular incisions 1–2 teeth mesially/distally and lift cleanly against bone.',
+          },
+          {
+            title: 'Trapezoidal Vertical Releases',
+            badge: '45° Divergent Base',
+            severity: 'caution',
+            detail:
+              'Why it matters: Narrow flap bases choke off blood flow, and cutting through a papilla causes permanent aesthetic recession. What to do: Place releases at tooth line angles (1.5 mm from papillae) with a wider apical base, and avoid lingual mandible releases.',
+          },
+          {
+            title: 'Periosteal Scoring Release',
+            badge: '1.0 mm Tension-Free',
+            severity: 'caution',
+            detail:
+              'Why it matters: Suturing under tension blanches capillaries and leads to wound opening or bone graft exposure. What to do: Score the inner periosteum ~1.0 mm deep apical to the mucogingival junction until margins touch passively.',
+          },
+        ],
         key_points: [
           'Perform a mid-crestal incision bisecting available Keratinized Mucosa using a fresh 15C Blade.',
           'Extend sulcular incisions 1–2 teeth mesially and distally to gain tension-free Mucoperiosteal Flap reflection.',
-          'Elevate subperiosteally cleanly off the bone crest so zero periosteal fibers remain torn.',
-        ],
-        clinical_tip:
-          'Avoid vertical releasing incisions on the lingual aspect of the mandible to protect the lingual nerve and sublingual vessels.',
-      },
-      {
-        heading: 'Trapezoidal Flap & Periosteal Release',
-        context_ar:
-          'يُستخدم الشق شبه المنحرف مع شق تحرير السمحاق عند الحاجة لتوسيع الرؤية أو تغطية الطعوم العظمية دون شد.',
-        key_terms_en: ['Periosteal Release', 'Trapezoidal Flap', 'Mental Foramen'],
-        measurements: '45° divergent base · 1.5 mm from papilla · 1.0 mm release',
-        key_points: [
-          'Place vertical releasing incisions at tooth line angles, never bisecting an interdental papilla.',
-          'Keep the flap base wider than the crestal margin to guarantee uninterrupted vascular perfusion.',
+          'Place vertical releasing incisions at tooth line angles, keeping the flap base wider than the crestal margin.',
           'Score the periosteum 1.0 mm deep apical to the mucogingival junction for passive tension-free closure.',
         ],
+        clinical_tip:
+          'Never place vertical releasing incisions on the lingual aspect of the mandible to protect the lingual nerve and sublingual vessels.',
       },
     ],
   },
@@ -1679,16 +1909,45 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 2,
     category: 'drilling_protocols',
     title_en: 'Sequential Osteotomy Drilling & RPM / Irrigation Control',
-    summary_ar:
-      'توسيع العظم بشكل تدريجي مع حركة الضخ والتبريد المستمر يمنع النخر الحراري ويضمن ثباتاً أولياً مثالياً.',
+    summary_en:
+      'Enlarge the osteotomy sequentially using intermittent pumping passes and copious chilled saline irrigation so bone temperature stays safely below 47°C.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Standard Sequential Drilling Steps',
-        context_ar:
-          'الالتزام بالتدرج من المثقاب الرفيع إلى القطر النهائي بحركة متقطعة يسمح بخروج نشارة العظم ودخول المحلول المبرد.',
-        key_terms_en: ['Lance Bur', 'Pilot Drill', 'Paralleling Pin', 'Saline Irrigation'],
-        measurements: '800–1,200 RPM · 47°C thermal limit · 0.9% saline',
+        heading: 'Standard Sequential Drilling Protocol',
+        summary_en: 'Tap any drilling step to review speed, cooling, and bone density adjustments.',
+        key_terms_en: ['Lance Bur', 'Pilot Drill', 'Paralleling Pin', 'Saline Irrigation', 'Osseodensification'],
+        measurements: '800–1,200 RPM · < 47°C thermal limit · 3–4 sec pass',
+        clinical_steps: [
+          {
+            title: 'Cortical Entry & 2.0 mm Pilot Osteotomy',
+            badge: '800–1,200 RPM',
+            severity: 'info',
+            detail:
+              'Why it matters: Clean cortical marking prevents skidding, and the 2.0 mm pilot sets your exact depth and axis. What to do: Mark with Lance Bur, advance 2.0 mm Pilot Drill to planned depth, then verify angle with a Paralleling Pin.',
+          },
+          {
+            title: 'Sequential Diameter Enlargement',
+            badge: '2.8 → 3.2 → 3.5 mm',
+            severity: 'safe',
+            detail:
+              'Why it matters: Jumping drill sizes creates high friction and eccentric wobble that ruins primary stability. What to do: Step up sequentially through each drill diameter with gentle up-and-down pumping so bone chips flush out.',
+          },
+          {
+            title: 'Thermal Protection Limit (< 47°C)',
+            badge: '< 47°C · 3–4s Passes',
+            severity: 'critical',
+            detail:
+              'Why it matters: Bone heated above 47°C for 1 minute undergoes thermal osteonecrosis and fails to osseointegrate. What to do: Limit continuous bone contact to 3–4 seconds per pass under continuous chilled 0.9% saline irrigation.',
+          },
+          {
+            title: 'Soft D4 Bone Adaptation',
+            badge: '-0.5 mm / CCW Mode',
+            severity: 'caution',
+            detail:
+              'Why it matters: Full-diameter drilling in soft posterior maxilla leaves too little bone engagement for primary stability. What to do: Undersize the final drill by 0.5 mm or use counter-clockwise Osseodensification burs to condense trabeculae.',
+          },
+        ],
         key_points: [
           'Step 1: Mark osteotomy entry point with a precision Lance Bur at 800–1,000 RPM.',
           'Step 2: Advance the 2.0 mm Pilot Drill to working depth and insert a Paralleling Pin to check 3D alignment.',
@@ -1708,16 +1967,38 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 1,
     category: 'suturing',
     title_en: 'Implant Insertion, Primary Stability & Cover Screw vs Healing Abutment',
-    summary_ar:
-      'بعد إتمام الحفر يتم إدخال الغرسة بعزم مضبوط، وبناءً على قيمة الثبات الأولي نقرر الغلق الكامل أو وضع عنق الشفاء.',
+    summary_en:
+      'Seat the implant under controlled insertion torque and choose between submerged Cover Screw healing or one-stage Healing Abutment based on stability.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Primary Stability & Component Selection',
-        context_ar:
-          'الثبات الأولي يقاس بوحدة النيوتن سنتيمتر؛ العزم العالي يسمح بوضع عنق الشفاء مباشرة في الحالات المناسبة.',
+        heading: 'Insertion Torque & Healing Component Decision',
+        summary_en: 'Tap any clinical threshold card to inspect torque rules and component choices.',
         key_terms_en: ['Primary Stability', 'Insertion Torque', 'Cover Screw', 'Healing Abutment', 'Osseointegration'],
         measurements: '20–25 RPM · 30–45 Ncm · 10–15 Ncm hand driver · 8–12 weeks',
+        clinical_steps: [
+          {
+            title: 'Controlled Fixture Insertion',
+            badge: '20–25 RPM · 30–45 Ncm',
+            severity: 'safe',
+            detail:
+              'Why it matters: High speed or torque > 50 Ncm crushes crestal cortical bone and causes marginal bone loss. What to do: Insert at 20–25 RPM without saline once apex engages, targeting 30–45 Ncm final seating torque.',
+          },
+          {
+            title: 'Cover Screw (Two-Stage Submerged)',
+            badge: 'Use if Torque < 25 Ncm',
+            severity: 'caution',
+            detail:
+              'Why it matters: Low-torque implants, grafted sites, or sinus lifts fail if subjected to tongue or chewing forces early. What to do: Place a Cover Screw (10–15 Ncm hand-tight) and close mucosa completely over the fixture.',
+          },
+          {
+            title: 'Healing Abutment (One-Stage)',
+            badge: 'Use if Torque ≥ 30 Ncm',
+            severity: 'safe',
+            detail:
+              'Why it matters: Eliminates a second uncovery surgery and sculpts the gingival emergence cuff immediately when stability is strong. What to do: Confirm ≥ 30 Ncm torque and ≥ 2 mm keratinized tissue, seat flush, and tighten to 10–15 Ncm by hand.',
+          },
+        ],
         key_points: [
           'Insert implant at 20–25 RPM without irrigation once apex engages bone, aiming for 30–45 Ncm Insertion Torque.',
           'Choose Cover Screw (two-stage submerged healing) if Primary Stability < 25 Ncm, GBR grafting, or sinus lift was performed.',
@@ -1735,16 +2016,38 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 2,
     category: 'suturing',
     title_en: 'Suture Materials & Tension-Free Closure Techniques',
-    summary_ar:
-      'اختيار خيط غير ممتص وحيد الشعيرات وإغلاق الفلاب بدون أي شد يمنع انكشاف الجرح والالتهابات البكتيرية.',
+    summary_en:
+      'Use non-wicking monofilament sutures and layer Horizontal Mattress plus Simple Interrupted stitches to achieve passive, plaque-resistant wound closure.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Suture Selection & Horizontal Mattress Protocol',
-        context_ar:
-          'تستخدم غرزة الماترس الأفقية لتخفيف الشد عن حواف الجرح ثم تُكمل بغرز متقطعة دقيقة.',
+        heading: 'Suture Selection & Layered Closure Protocol',
+        summary_en: 'Tap any suturing card to see material biology and knot placement rules.',
         key_terms_en: ['PTFE', 'Monofilament Nylon', 'Horizontal Mattress', 'Simple Interrupted'],
-        measurements: '4-0 PTFE · 5-0 Monofilament · 3.0 mm bite · 7–14 days removal',
+        measurements: '4-0 PTFE · 5-0 Monofilament · 3–4 mm bite · 7–14 days removal',
+        clinical_steps: [
+          {
+            title: 'Non-Resorbable Monofilament Suture',
+            badge: '4-0 PTFE / 5-0 Nylon',
+            severity: 'safe',
+            detail:
+              'Why it matters: Braided sutures wick oral bacteria deep into the surgical site, whereas monofilament PTFE or Nylon resists bacterial wicking. What to do: Select 4-0/5-0 PTFE or Nylon for implant and GBR flaps.',
+          },
+          {
+            title: 'Horizontal Mattress (Tension Relief)',
+            badge: '3–4 mm From Margin',
+            severity: 'info',
+            detail:
+              'Why it matters: Takes mechanical pull off the fragile incision edge and everts broad connective tissue surfaces to speed sealing. What to do: Place Horizontal Mattress sutures 3–4 mm away from the incision line before closing edges.',
+          },
+          {
+            title: 'Simple Interrupted & Suture Removal',
+            badge: '7–14 Days Removal',
+            severity: 'safe',
+            detail:
+              'Why it matters: Aligns papillae cleanly without strangulating blood supply when tied gently. What to do: Space Simple Interrupted sutures 3–4 mm apart, confirm zero tissue blanching, and remove at 7–14 days.',
+          },
+        ],
         key_points: [
           'Use non-resorbable 4-0 or 5-0 PTFE / Monofilament Nylon for GBR and implant closure to minimize plaque wicking.',
           'Place Horizontal Mattress sutures 3–4 mm from the incision line first to evert connective tissue margins.',
@@ -1764,15 +2067,15 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 1,
     category: 'prosthetics',
     title_en: 'Impressions (Open/Closed Tray & Scan Body) & Abutment Selection',
-    summary_ar:
-      'بعد اكتمال الاندماج العظمي نأخذ طبعة دقيقة لموضع الغرسة ونختار الدعامة المناسبة للتركيب النهائي.',
+    summary_en:
+      'Confirm osseointegration at 8–12 weeks, capture an accurate analog or digital implant transfer, and select screw-retained Ti-Base prosthetics whenever possible.',
     source: 'seed',
     structured_content: [
       {
         heading: 'Prosthetic Impression & Abutment Protocol',
-        context_ar:
-          'تُفضل الطبعة المفتوحة في الغرسات المتعددة أو المائلة، بينما تسهل الدعامات المثبتة بالبرغي الصيانة المستقبلية.',
+        summary_en: 'Tap any prosthetic rule card to review tray selection, X-ray verification, and cement safety.',
         key_terms_en: [
+          'Osseointegration',
           'Open-Tray Impression',
           'Closed-Tray Impression',
           'Scan Body',
@@ -1780,7 +2083,37 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
           'Screw-Retained',
           'Cement-Retained',
         ],
-        measurements: '8–12 weeks healing · 30–35 Ncm prosthetic screw · 25° divergence',
+        measurements: '8–12 weeks healing · > 15° divergence · 30–35 Ncm prosthetic screw',
+        clinical_steps: [
+          {
+            title: 'Verify Osseointegration Before Loading',
+            badge: '8–12 Weeks Healing',
+            severity: 'info',
+            detail:
+              'Why it matters: Premature prosthetic loading before secondary bone integration causes fibrous failure. What to do: Confirm absence of mobility, pain, and crestal radiolucency at 8–12 weeks (longer if grafted) prior to final impressions.',
+          },
+          {
+            title: 'Open-Tray vs Closed-Tray Selection',
+            badge: 'Open-Tray if > 15° / Multi',
+            severity: 'info',
+            detail:
+              'Why it matters: Pulling a closed tray off angled (> 15°) or multiple copings distorts the impression elastomer. What to do: Use Closed-Tray for single parallel fixtures and splinted Open-Tray for multiple or angled implants.',
+          },
+          {
+            title: 'Digital Scan Body & Radiograph Check',
+            badge: 'Periapical X-Ray Check',
+            severity: 'caution',
+            detail:
+              'Why it matters: Even tiny soft-tissue pinching beneath an impression coping or Scan Body ruins crown fit. What to do: Tighten hand-tight and take a periapical radiograph perpendicular to the platform to prove zero gap.',
+          },
+          {
+            title: 'Screw-Retained Ti-Base Preference',
+            badge: 'Zero Subgingival Cement',
+            severity: 'safe',
+            detail:
+              'Why it matters: Excess subgingival cement is a leading cause of preventable peri-implantitis. What to do: Choose Screw-Retained crowns bonded extraorally to a Titanium Base whenever screw access permits.',
+          },
+        ],
         key_points: [
           'Verify Osseointegration clinically and radiographically after 8–12 weeks before taking final impressions.',
           'Use Closed-Tray Impression for single parallel implants; use Open-Tray Impression (splinted) for multiple or > 15° angled fixtures.',
@@ -1798,16 +2131,45 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
     order_index: 2,
     category: 'prosthetics',
     title_en: 'Implant-Protected Occlusion & Long-Term Maintenance',
-    summary_ar:
-      'توزيع القوى الإطباقية بشكل محوري وحماية الغرسة من الأحمال الجانبية هو الضمان الرئيسي لنجاحها طويل الأمد.',
+    summary_en:
+      'Calibrate axial, light-contact occlusion to compensate for the lack of a periodontal ligament, double-torque abutment screws, and maintain 6-month hygiene recalls.',
     source: 'seed',
     structured_content: [
       {
-        heading: 'Occlusion Calibration & Peri-Implant Follow-Up',
-        context_ar:
-          'بما أن الغرسة تفتقر لأربطة اللثة المرنة، يجب أن يكون التماس خفيفاً عند الإطباق الخفيف وخالياً من الاحتكاك الجانبي.',
-        key_terms_en: ['Implant-Protected Occlusion', 'Peri-implantitis', 'Keratinized Mucosa', 'Emergence Profile'],
-        measurements: '12 µm Shimstock · 0° lateral contact · 6 months recall · ≤ 0.2 mm/yr bone loss',
+        heading: 'Occlusion Calibration & Peri-Implant Maintenance',
+        summary_en: 'Tap any occlusion or recall rule card to inspect exact force control steps.',
+        key_terms_en: ['Implant-Protected Occlusion', 'Peri-implantitis', 'Keratinized Mucosa'],
+        measurements: '12 µm Shimstock · 0° lateral contact · 30–35 Ncm ×2 · 6 months recall',
+        clinical_steps: [
+          {
+            title: 'Shimstock Light-Bite Calibration',
+            badge: '12 µm Shimstock Rule',
+            severity: 'critical',
+            detail:
+              'Why it matters: Natural teeth compress 25–100 µm into their PDL under bite; rigid implants absorb full occlusal overload if contacts are equal. What to do: Adjust so 12 µm Shimstock slides out on light bite and holds only on heavy clenching.',
+          },
+          {
+            title: 'Eliminate Lateral Excursive Forces',
+            badge: '0° Lateral Contact',
+            severity: 'critical',
+            detail:
+              'Why it matters: Non-axial shear forces concentrate stress at the crestal bone collar and fatigue abutment screws. What to do: Remove all working/non-working lateral interferences and narrow the occlusal table by ~30%.',
+          },
+          {
+            title: 'Double-Torque Prosthetic Screw',
+            badge: '30–35 Ncm (Wait 10m)',
+            severity: 'safe',
+            detail:
+              'Why it matters: Microscopic surface settling drops initial screw preload by ~10% within minutes. What to do: Torque to manufacturer spec (30–35 Ncm), wait 10 minutes, and re-torque once more before sealing the screw channel.',
+          },
+          {
+            title: '6-Month Hygiene & Radiographic Recall',
+            badge: '≤ 0.2 mm/yr Bone Loss',
+            severity: 'caution',
+            detail:
+              'Why it matters: Early mucositis is reversible, whereas advanced peri-implantitis bone loss is difficult to regenerate. What to do: Recall every 6 months using plastic/titanium instruments and monitor annual radiographs.',
+          },
+        ],
         key_points: [
           'Establish Implant-Protected Occlusion: Shimstock (12 µm) slides freely under light bite and holds only under heavy clenching.',
           'Eliminate all non-working and working lateral excursive interferences on implant crowns; narrow occlusal table by 30%.',
@@ -1815,7 +2177,7 @@ export const SEED_IMPLANT_MODULES: ImplantModule[] = [
           'Schedule recall hygiene every 6 months using plastic/titanium curettes and annual radiographic check for Peri-implantitis.',
         ],
         clinical_tip:
-          'Warn patients to report any crown mobility or screw loosening immediately—do not let loose crowns fracture the abutment screw.',
+          'Warn patients to report any crown mobility or screw loosening immediately—never let a loose crown fracture the abutment screw.',
       },
     ],
   },
@@ -1844,12 +2206,42 @@ function normalizeModuleCategory(raw: unknown): ImplantModuleCategory {
   return 'implant_dimensions';
 }
 
+function normalizeClinicalSteps(
+  raw: unknown,
+  fallbackPoints: string[],
+  fallbackHeading: string
+): ClinicalStepItem[] {
+  const parsed = parseJsonField<unknown[]>(raw, []);
+  if (Array.isArray(parsed) && parsed.length > 0) {
+    const cleaned = parsed
+      .map((item) => {
+        const obj = (item ?? {}) as Record<string, unknown>;
+        const sev = String(obj.severity ?? 'info');
+        const severity: ClinicalStepSeverity =
+          sev === 'critical' || sev === 'caution' || sev === 'safe' || sev === 'info'
+            ? sev
+            : 'info';
+        return {
+          ...(obj.id ? { id: String(obj.id) } : {}),
+          title: String(obj.title ?? '').trim(),
+          badge: String(obj.badge ?? 'Clinical Rule').trim(),
+          severity,
+          detail: String(obj.detail ?? '').trim(),
+        };
+      })
+      .filter((step) => step.title && step.detail);
+    if (cleaned.length > 0) return cleaned;
+  }
+  return buildClinicalStepsFromPoints(fallbackPoints, fallbackHeading);
+}
+
 function normalizeStructuredSections(raw: unknown): ImplantModuleSection[] {
   const parsed = parseJsonField<unknown[]>(raw, []);
   if (!Array.isArray(parsed)) return [];
   return parsed
     .map((item) => {
       const obj = (item ?? {}) as Record<string, unknown>;
+      const heading = String(obj.heading ?? 'Clinical Protocol').trim();
       const keyPointsRaw = parseJsonField<unknown[]>(obj.key_points ?? obj.keyPoints, []);
       const key_points = Array.isArray(keyPointsRaw)
         ? keyPointsRaw.map((p) => String(p).trim()).filter(Boolean)
@@ -1858,16 +2250,23 @@ function normalizeStructuredSections(raw: unknown): ImplantModuleSection[] {
       const key_terms_en = Array.isArray(keyTermsRaw)
         ? keyTermsRaw.map((t) => String(t).trim()).filter(Boolean)
         : [];
+      const clinical_steps = normalizeClinicalSteps(
+        obj.clinical_steps ?? obj.clinicalSteps,
+        key_points,
+        heading
+      );
       return {
-        heading: String(obj.heading ?? 'Clinical Protocol').trim(),
+        heading,
         ...(obj.context_ar ? { context_ar: String(obj.context_ar).trim() } : {}),
+        ...(obj.summary_en ? { summary_en: String(obj.summary_en).trim() } : {}),
         ...(key_terms_en.length > 0 ? { key_terms_en } : {}),
         key_points,
+        ...(clinical_steps.length > 0 ? { clinical_steps } : {}),
         ...(obj.clinical_tip ? { clinical_tip: String(obj.clinical_tip).trim() } : {}),
         ...(obj.measurements ? { measurements: String(obj.measurements).trim() } : {}),
       };
     })
-    .filter((s) => s.heading || s.key_points.length > 0);
+    .filter((s) => s.heading || s.key_points.length > 0 || (s.clinical_steps?.length ?? 0) > 0);
 }
 
 function sortModulesByStageAndOrder(list: ImplantModule[]): ImplantModule[] {
@@ -1893,6 +2292,7 @@ function readLocalModules(): ImplantModule[] {
         category,
         title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
         summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
+        summary_en: r.summary_en ? String(r.summary_en) : undefined,
         raw_text: r.raw_text ? String(r.raw_text) : undefined,
         structured_content: normalizeStructuredSections(r.structured_content),
         created_at: r.created_at ? String(r.created_at) : undefined,
@@ -1959,6 +2359,7 @@ export async function fetchImplantModules(stageFilter?: ClinicalStageNumber): Pr
           category,
           title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
           summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
+          summary_en: r.summary_en ? String(r.summary_en) : undefined,
           raw_text: r.raw_text ? String(r.raw_text) : undefined,
           structured_content: normalizeStructuredSections(r.structured_content),
           created_at: r.created_at ? String(r.created_at) : undefined,
@@ -1968,11 +2369,12 @@ export async function fetchImplantModules(stageFilter?: ClinicalStageNumber): Pr
 
       const seenIds = new Set(mappedFallback.map((m) => m.id));
       const unsyncedLocal = localModules.filter((m) => !seenIds.has(m.id));
-      const coveredStages = new Set([...mappedFallback, ...unsyncedLocal].map((m) => m.stage_number));
-      const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredStages.has(s.stage_number));
+      const combined = [...mappedFallback, ...unsyncedLocal];
+      const combinedIds = new Set(combined.map((m) => m.id));
+      const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !combinedIds.has(s.id));
 
       return {
-        modules: applyFilter([...mappedFallback, ...unsyncedLocal, ...supplementalSeeds]),
+        modules: applyFilter([...combined, ...supplementalSeeds]),
         fromSupabase: true,
       };
     }
@@ -1987,6 +2389,7 @@ export async function fetchImplantModules(stageFilter?: ClinicalStageNumber): Pr
         category,
         title_en: String(r.title_en ?? r.title ?? 'Clinical Reference'),
         summary_ar: r.summary_ar ? String(r.summary_ar) : undefined,
+        summary_en: r.summary_en ? String(r.summary_en) : undefined,
         raw_text: r.raw_text ? String(r.raw_text) : undefined,
         structured_content: normalizeStructuredSections(r.structured_content),
         created_at: r.created_at ? String(r.created_at) : undefined,
@@ -2002,8 +2405,8 @@ export async function fetchImplantModules(stageFilter?: ClinicalStageNumber): Pr
       return { modules: applyFilter(SEED_IMPLANT_MODULES), fromSupabase: true };
     }
 
-    const coveredStages = new Set(combined.map((m) => m.stage_number));
-    const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !coveredStages.has(s.stage_number));
+    const combinedIds = new Set(combined.map((m) => m.id));
+    const supplementalSeeds = SEED_IMPLANT_MODULES.filter((s) => !combinedIds.has(s.id));
 
     return {
       modules: applyFilter([...combined, ...supplementalSeeds]),

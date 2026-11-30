@@ -257,11 +257,23 @@ export type ImplantModuleCategory =
   | 'armamentarium'
   | 'prosthetics';
 
+export type ClinicalStepSeverity = 'critical' | 'caution' | 'safe' | 'info';
+
+export interface ClinicalStepItem {
+  id?: string;
+  title: string;
+  badge: string;
+  severity?: ClinicalStepSeverity;
+  detail: string;
+}
+
 export interface ImplantModuleSection {
   heading: string;
   context_ar?: string;
+  summary_en?: string;
   key_terms_en?: string[];
   key_points: string[];
+  clinical_steps?: ClinicalStepItem[];
   clinical_tip?: string;
   measurements?: string;
 }
@@ -273,6 +285,7 @@ export interface ImplantModule {
   category: ImplantModuleCategory;
   title_en: string;
   summary_ar?: string;
+  summary_en?: string;
   raw_text?: string;
   structured_content: ImplantModuleSection[];
   created_at?: string;

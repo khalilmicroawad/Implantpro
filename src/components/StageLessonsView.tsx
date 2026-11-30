@@ -4,24 +4,40 @@ import {
   ArrowRight,
   CheckCircle2,
   CheckSquare,
+  Info,
   Lightbulb,
   ListChecks,
+  Maximize2,
   RotateCcw,
   Square,
   Volume2,
 } from 'lucide-react';
 import {
+  resolveClinicalTermDetail,
+  type ClinicalDetailPayload,
+} from '../lib/clinicalGlossary';
+import {
   CLINICAL_ROADMAP_STAGES,
+  IMPLANT_MODULE_CATEGORIES,
+  buildClinicalStepsFromPoints,
   extractClinicalMeasurements,
   extractEnglishClinicalTerms,
 } from '../lib/clinicalTextParser';
 import { speakAnatomyTerm } from '../lib/speech';
 import type {
   ClinicalStageNumber,
+  ClinicalStepItem,
   ImplantModule,
   Lang,
   StageNumber,
 } from '../types/implant';
+import { ClinicalDetailModal, getSeverityStyle } from './ClinicalDetailModal';
+import {
+  Lesson1ContraindicationsWidget,
+  Lesson2ClinicalSpaceWidget,
+  Lesson3CbctBoneDensityWidget,
+  Lesson4PreopProtocolWidget,
+} from './Stage2InteractiveWidgets';
 
 interface StageLessonsViewProps {
   stageNumber: ClinicalStageNumber;
@@ -36,30 +52,6 @@ interface StageLessonsViewProps {
 
 const CHECK_STORAGE_KEY = 'implantpro_module_checklist_steps_v1';
 
-function renderHighlightedLine(text: string): React.ReactNode {
-  const regex =
-    /((?:[≥≤><~±]\s*)?\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:mm|cm|rpm|ncm|n·cm|degrees?|deg|°|%|weeks?|months?|days?|hours?|gauge|ga)\b|\b[2-7]-0\b|\bD[1-4](?:\s*[–-]\s*D[1-4])?\b)/gi;
-
-  const parts = text.split(regex);
-  if (parts.length <= 1) return text;
-
-  return parts.map((part, idx) => {
-    if (!part) return null;
-    const isMeasurement = new RegExp(`^(${regex.source})$`, 'i').test(part);
-    if (isMeasurement) {
-      return (
-        <span
-          key={idx}
-          className="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-[#38BDF8] font-mono-num text-[11px] font-bold"
-        >
-          {part}
-        </span>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
-
 export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
   stageNumber,
   modules,
@@ -68,7 +60,6 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
   onToggleModuleComplete,
   onSelectStage,
   onBackToRoadmap,
-  lang,
 }) => {
   const stageMeta = CLINICAL_ROADMAP_STAGES.find((s) => s.stage_number === stageNumber)!;
 
@@ -80,6 +71,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const [checklistMode, setChecklistMode] = useState(false);
+  const [activeDetail, setActiveDetail] = useState<ClinicalDetailPayload | null>(null);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(CHECK_STORAGE_KEY) || '{}');
@@ -90,6 +82,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
   useEffect(() => {
     setActiveLessonIndex(0);
+    setActiveDetail(null);
   }, [stageNumber]);
 
   const safeIndex =
@@ -117,9 +110,10 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
     setCheckedSteps((prev) => {
       const next = { ...prev };
       mod.structured_content.forEach((sec, sIdx) => {
-        sec.key_points.forEach((_, pIdx) => {
+        const count = sec.clinical_steps?.length ?? sec.key_points.length;
+        for (let pIdx = 0; pIdx < count; pIdx++) {
           delete next[`${mod.id}-${sIdx}-${pIdx}`];
-        });
+        }
       });
       try {
         localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(next));
@@ -129,9 +123,6 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
       return next;
     });
   };
-
-  const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
-  const NextIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const hasNextLessonInStage = safeIndex < stageLessons.length - 1;
   const hasNextStage = stageNumber < 6;
@@ -155,31 +146,55 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
     ? CLINICAL_ROADMAP_STAGES.find((s) => s.stage_number === stageNumber + 1)
     : null;
 
+  const isStage2InteractiveLesson =
+    activeLesson?.id === 'seed-stage2-contraindications' ||
+    activeLesson?.id === 'seed-stage2-space-rules' ||
+    activeLesson?.id === 'seed-stage2-cbct-density' ||
+    activeLesson?.id === 'seed-stage2-preop-protocol';
+
+  const renderStage2Visual = (lessonId: string) => {
+    switch (lessonId) {
+      case 'seed-stage2-contraindications':
+        return <Lesson1ContraindicationsWidget onInspectDetail={setActiveDetail} />;
+      case 'seed-stage2-space-rules':
+        return <Lesson2ClinicalSpaceWidget onInspectDetail={setActiveDetail} />;
+      case 'seed-stage2-cbct-density':
+        return <Lesson3CbctBoneDensityWidget onInspectDetail={setActiveDetail} />;
+      case 'seed-stage2-preop-protocol':
+        return <Lesson4PreopProtocolWidget onInspectDetail={setActiveDetail} />;
+      default:
+        return null;
+    }
+  };
+
+  const categoryMeta = activeLesson
+    ? IMPLANT_MODULE_CATEGORIES.find((c) => c.id === activeLesson.category)
+    : null;
+
   return (
-    <section className="space-y-5">
-      {/* Stage Top Header + Back + Stage Progress Bar */}
+    <section dir="ltr" className="space-y-5 text-left">
+      {/* Stage Top Header + Back + Stage Progress Bar (100% English Clinical UI) */}
       <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onBackToRoadmap}
-              className="btn-press min-h-[38px] px-3 rounded-xl bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5"
+              className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#0F172A] border border-[#334155] hover:border-[#38BDF8] text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5"
             >
-              <BackIcon className="w-4 h-4 text-[#38BDF8]" />
-              <span>{lang === 'ar' ? 'خريطة المراحل' : 'Roadmap'}</span>
+              <ArrowLeft className="w-4 h-4 text-[#38BDF8]" />
+              <span>Roadmap</span>
             </button>
 
-            <span className="px-2.5 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-[#38BDF8] font-mono-num text-xs font-bold">
+            <span className="font-mono-num text-xs font-bold text-[#38BDF8]">
               Stage {stageNumber} / 6
             </span>
           </div>
 
           <div className="min-w-[180px] space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono-num">
+            <div className="flex items-center justify-between text-xs font-mono-num tabular-nums">
               <span className="text-slate-300">
-                {completedInStage} / {stageLessons.length}{' '}
-                {lang === 'ar' ? 'دروس مكتملة' : 'Completed'}
+                {completedInStage} / {stageLessons.length} Completed
               </span>
               <span className="text-[#10B981] font-bold">{stagePct}%</span>
             </div>
@@ -194,13 +209,10 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
         <div className="space-y-1">
           <h1 className="text-lg sm:text-xl font-bold text-white leading-snug">
-            {lang === 'ar' ? stageMeta.title_ar : stageMeta.title_en}
-          </h1>
-          <p dir="ltr" className="text-xs font-semibold text-[#38BDF8]">
             {stageMeta.title_en}
-          </p>
+          </h1>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            {lang === 'ar' ? stageMeta.subtitle_ar : stageMeta.subtitle_en}
+            {stageMeta.subtitle_en}
           </p>
         </div>
 
@@ -214,7 +226,10 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                 <button
                   key={lesson.id}
                   type="button"
-                  onClick={() => setActiveLessonIndex(idx)}
+                  onClick={() => {
+                    setActiveLessonIndex(idx);
+                    setActiveDetail(null);
+                  }}
                   className={`btn-press min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors ${
                     isSelected
                       ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
@@ -226,9 +241,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   <span className="font-mono-num font-bold">
                     {isDone && !isSelected ? '✓' : `${idx + 1}.`}
                   </span>
-                  <span dir="ltr" className="truncate max-w-[230px]">
-                    {lesson.title_en}
-                  </span>
+                  <span className="truncate max-w-[240px]">{lesson.title_en}</span>
                 </button>
               );
             })}
@@ -239,20 +252,24 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
       {/* Active Clinical Lesson Workspace */}
       {!activeLesson ? (
         <div className="bg-[#1E293B] border border-[#334155] rounded-2xl p-8 text-center text-sm text-slate-400">
-          {lang === 'ar'
-            ? 'لا توجد دروس مضافة لهذه المرحلة بعد. يمكنك لصق نص من الكتب واختيار هذه المرحلة من لوحة الإدارة.'
-            : 'No clinical lessons in this stage yet. Use the Admin Panel to paste and publish textbook lessons for this stage.'}
+          No clinical lessons in this stage yet. Use the Admin Panel to paste and publish textbook lessons for this stage.
         </div>
       ) : (
         <article className="bg-[#1E293B] border border-[#334155] rounded-2xl p-5 sm:p-6 space-y-5">
-          {/* Lesson Title + Pronunciation + Arabic Clinical Context + Checklist Mode Toggle */}
+          {/* Lesson Title + Category + Pronunciation + Simplified English Summary */}
           <div className="space-y-3 pb-4 border-b border-[#334155]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono-num text-xs font-semibold text-[#38BDF8]">
-                {lang === 'ar'
-                  ? `الخطوة ${safeIndex + 1} من ${stageLessons.length}`
-                  : `Step ${safeIndex + 1} of ${stageLessons.length}`}
-              </span>
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="font-mono-num font-bold text-[#38BDF8]">
+                  Step {safeIndex + 1} of {stageLessons.length}
+                </span>
+                {categoryMeta && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium text-slate-300">{categoryMeta.titleEn}</span>
+                  </>
+                )}
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
@@ -265,7 +282,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   }`}
                 >
                   <ListChecks className="w-3.5 h-3.5" />
-                  <span>{lang === 'ar' ? 'وضع الخطوات التفاعلي' : 'Checklist Mode'}</span>
+                  <span>Checklist Mode</span>
                 </button>
 
                 {checklistMode && (
@@ -275,19 +292,19 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                     className="btn-press min-h-[36px] px-2.5 rounded-xl bg-[#0F172A] border border-[#334155] text-xs text-slate-300 hover:text-white inline-flex items-center gap-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{lang === 'ar' ? 'إعادة' : 'Reset'}</span>
+                    <span>Reset</span>
                   </button>
                 )}
               </div>
             </div>
 
-            <div dir="ltr" className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
                 {activeLesson.title_en}
               </h2>
               <button
                 type="button"
-                onClick={() => speakAnatomyTerm(activeLesson.title_en)}
+                onClick={() => speakAnatomyTerm(activeLesson.title_en, true, 0.9)}
                 aria-label={`Pronounce ${activeLesson.title_en}`}
                 title={`Pronounce: ${activeLesson.title_en}`}
                 className="btn-press min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl bg-[#0F172A] border border-[#334155] text-[#38BDF8] hover:border-[#38BDF8]"
@@ -296,20 +313,24 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
               </button>
             </div>
 
-            {activeLesson.summary_ar && (
-              <p
-                dir="rtl"
-                className="text-sm text-slate-200 leading-relaxed bg-[#0F172A] border border-[#334155] rounded-xl px-4 py-3"
-              >
-                {activeLesson.summary_ar}
+            {activeLesson.summary_en && (
+              <p className="text-sm text-slate-200 leading-relaxed bg-[#0F172A] border border-[#334155] rounded-xl px-4 py-3">
+                {activeLesson.summary_en}
               </p>
             )}
           </div>
 
-          {/* High-Yield Clinical Step Cards inside the Lesson */}
+          {/* Stage 2 Animated SVG Visuals at Top */}
+          {isStage2InteractiveLesson && renderStage2Visual(activeLesson.id)}
+
+          {/* High-Yield Interactive Clinical Cards (Stage 2 and Beyond) */}
           <div className="space-y-5">
             {activeLesson.structured_content.map((sec, sIdx) => {
-              const sectionText = [sec.heading, ...sec.key_points, sec.clinical_tip ?? ''].join(' ');
+              const sectionText = [
+                sec.heading,
+                ...sec.key_points,
+                sec.clinical_tip ?? '',
+              ].join(' ');
               const terms =
                 sec.key_terms_en && sec.key_terms_en.length > 0
                   ? sec.key_terms_en
@@ -321,50 +342,186 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                     .filter(Boolean)
                 : extractClinicalMeasurements(sectionText);
 
+              const clinicalSteps: ClinicalStepItem[] =
+                sec.clinical_steps && sec.clinical_steps.length > 0
+                  ? sec.clinical_steps
+                  : buildClinicalStepsFromPoints(sec.key_points, sec.heading);
+
               return (
                 <div
                   key={`${activeLesson.id}-sec-${sIdx}`}
                   className="bg-[#0F172A] border border-[#334155] rounded-2xl p-4 sm:p-5 space-y-4"
                 >
                   {/* Section Heading + Instant Pronunciation */}
-                  <div dir="ltr" className="flex items-center justify-between gap-3">
-                    <h3 className="text-sm sm:text-base font-bold text-[#38BDF8]">
-                      {sec.heading}
-                    </h3>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-[#38BDF8]">
+                        {sec.heading}
+                      </h3>
+                      {sec.summary_en && (
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          {sec.summary_en}
+                        </p>
+                      )}
+                    </div>
                     <button
                       type="button"
-                      onClick={() => speakAnatomyTerm(sec.heading)}
+                      onClick={() => speakAnatomyTerm(sec.heading, true, 0.9)}
                       aria-label={`Pronounce ${sec.heading}`}
-                      className="btn-press min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-[#38BDF8] hover:border-[#38BDF8]"
+                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-[#38BDF8] hover:border-[#38BDF8]"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  {/* Arabic Explanatory Context */}
-                  {sec.context_ar && (
-                    <p dir="rtl" className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      {sec.context_ar}
-                    </p>
+                  {/* Interactive Click-to-Inspect Clinical Step Cards */}
+                  {clinicalSteps.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {clinicalSteps.map((step, pIdx) => {
+                        const stepKey = `${activeLesson.id}-${sIdx}-${pIdx}`;
+                        const isChecked = !!checkedSteps[stepKey];
+                        const sevStyle = getSeverityStyle(step.severity ?? 'info');
+                        const SeverityIcon = sevStyle.Icon;
+
+                        return (
+                          <div
+                            key={stepKey}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() =>
+                              setActiveDetail({
+                                heading: step.title,
+                                badge: step.badge,
+                                severity: step.severity ?? 'info',
+                                detail: step.detail,
+                                categoryLabel: `Stage ${stageNumber} · ${sec.heading}`,
+                              })
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setActiveDetail({
+                                  heading: step.title,
+                                  badge: step.badge,
+                                  severity: step.severity ?? 'info',
+                                  detail: step.detail,
+                                  categoryLabel: `Stage ${stageNumber} · ${sec.heading}`,
+                                });
+                              }
+                            }}
+                            className={`group rounded-xl border p-4 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
+                              isChecked && checklistMode
+                                ? 'bg-[#064E3B]/25 border-[#10B981]/60'
+                                : `bg-[#1E293B] border-[#334155] ${sevStyle.cardHover}`
+                            }`}
+                          >
+                            <div className="space-y-2.5">
+                              {/* Top Row: Optional Checklist Toggle + Title + Speaker Button */}
+                              <div className="flex items-start justify-between gap-2.5">
+                                <div className="flex items-start gap-2.5 min-w-0">
+                                  {checklistMode && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleStep(stepKey);
+                                      }}
+                                      aria-label={`Mark ${step.title} complete`}
+                                      className="btn-press mt-0.5 shrink-0 text-slate-300 hover:text-[#10B981]"
+                                    >
+                                      {isChecked ? (
+                                        <CheckSquare className="w-4 h-4 text-[#10B981]" />
+                                      ) : (
+                                        <Square className="w-4 h-4 text-slate-400" />
+                                      )}
+                                    </button>
+                                  )}
+                                  <h4
+                                    className={`text-sm font-bold leading-snug ${
+                                      isChecked && checklistMode
+                                        ? 'line-through text-slate-400'
+                                        : 'text-white group-hover:text-[#7DD3FC]'
+                                    }`}
+                                  >
+                                    {step.title}
+                                  </h4>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    speakAnatomyTerm(`${step.title}. ${step.badge}`, true, 0.9);
+                                  }}
+                                  aria-label={`Pronounce ${step.title}`}
+                                  title="Pronounce clinical rule"
+                                  className="btn-press min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg bg-[#0F172A] border border-[#334155] text-[#38BDF8] hover:border-[#38BDF8]"
+                                >
+                                  <Volume2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              {/* Prominent Color-Coded Critical Value Badge */}
+                              <div>
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold font-mono-num ${sevStyle.badgeClass}`}
+                                >
+                                  <SeverityIcon className={`w-3.5 h-3.5 shrink-0 ${sevStyle.iconColor}`} />
+                                  <span>{step.badge}</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Tap-to-Inspect Footer Affordance */}
+                            <div className="flex items-center justify-between pt-2 border-t border-[#334155]/70 text-[11px] font-medium text-slate-400 group-hover:text-[#38BDF8] transition-colors">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Info className="w-3.5 h-3.5 shrink-0" />
+                                <span>Tap for simplified explanation</span>
+                              </span>
+                              <Maximize2 className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
 
-                  {/* Strictly English Surgical / Clinical Terms with Speaker Buttons */}
+                  {/* Interactive Key Term Chips (Tap to Open Detail Popup) */}
                   {terms.length > 0 && (
-                    <div dir="ltr" className="space-y-1.5">
-                      <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
-                        Clinical Terminology (Tap to Pronounce)
+                    <div className="space-y-2 pt-1">
+                      <div className="text-xs font-semibold text-slate-400">
+                        Key Clinical Terms (Tap term for explanation)
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {terms.map((term) => (
-                          <button
+                          <div
                             key={term}
-                            type="button"
-                            onClick={() => speakAnatomyTerm(term)}
-                            className="btn-press min-h-[34px] px-3 py-1 rounded-full bg-[#1E293B] border border-[#334155] hover:border-[#38BDF8] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors"
+                            className="inline-flex items-center rounded-xl bg-[#1E293B] border border-[#334155] hover:border-[#38BDF8] transition-colors"
                           >
-                            <span>{term}</span>
-                            <Volume2 className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveDetail(
+                                  resolveClinicalTermDetail(term, {
+                                    badge: measurements[0] || sec.heading,
+                                    categoryLabel: `Stage ${stageNumber} · Key Terminology`,
+                                  })
+                                )
+                              }
+                              className="btn-press min-h-[34px] px-3 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                            >
+                              <span>{term}</span>
+                              <Info className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => speakAnatomyTerm(term, true, 0.9)}
+                              aria-label={`Pronounce ${term}`}
+                              className="btn-press min-h-[34px] px-2 border-l border-[#334155] text-[#38BDF8] hover:text-white flex items-center justify-center"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -372,13 +529,14 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
                   {/* Critical Numeric Measurements */}
                   {measurements.length > 0 && (
-                    <div dir="ltr" className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                      <span className="font-semibold text-slate-400">Key Values:</span>
                       {measurements.map((meas) => (
                         <button
                           key={meas}
                           type="button"
-                          onClick={() => speakAnatomyTerm(meas)}
-                          className="btn-press px-2.5 py-1 rounded-full bg-[#38BDF8]/12 border border-[#38BDF8]/40 text-[#38BDF8] font-mono-num text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#38BDF8]/20"
+                          onClick={() => speakAnatomyTerm(meas, true, 0.9)}
+                          className="btn-press px-2.5 py-1 rounded-lg bg-[#38BDF8]/12 border border-[#38BDF8]/40 text-[#38BDF8] font-mono-num text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#38BDF8]/20"
                         >
                           <span>{meas}</span>
                           <Volume2 className="w-3 h-3 shrink-0" />
@@ -387,88 +545,16 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                     </div>
                   )}
 
-                  {/* High-Yield Clinical Points (Bullets or Interactive Checkboxes) */}
-                  <ul dir="ltr" className="space-y-2.5 pt-1">
-                    {sec.key_points.map((point, pIdx) => {
-                      const stepKey = `${activeLesson.id}-${sIdx}-${pIdx}`;
-                      const isChecked = !!checkedSteps[stepKey];
-
-                      if (checklistMode) {
-                        return (
-                          <li key={stepKey}>
-                            <div
-                              className={`flex items-start justify-between gap-2 rounded-xl border p-3 transition-colors ${
-                                isChecked
-                                  ? 'bg-[#064E3B]/30 border-[#10B981]/50'
-                                  : 'bg-[#1E293B] border-[#334155]'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => toggleStep(stepKey)}
-                                className="flex-1 text-start flex items-start gap-2.5 min-h-[28px]"
-                              >
-                                {isChecked ? (
-                                  <CheckSquare className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                                ) : (
-                                  <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                                )}
-                                <span
-                                  className={`text-xs sm:text-sm leading-relaxed ${
-                                    isChecked ? 'line-through text-slate-400' : 'text-slate-100'
-                                  }`}
-                                >
-                                  {renderHighlightedLine(point)}
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => speakAnatomyTerm(point)}
-                                aria-label="Pronounce step"
-                                className="btn-press min-h-[32px] min-w-[32px] shrink-0 flex items-center justify-center rounded-lg bg-[#0F172A] text-slate-300 hover:text-[#38BDF8]"
-                              >
-                                <Volume2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      }
-
-                      return (
-                        <li
-                          key={stepKey}
-                          className="flex items-start justify-between gap-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed"
-                        >
-                          <div className="flex items-start gap-2 flex-1">
-                            <span className="text-[#38BDF8] font-bold mt-0.5">•</span>
-                            <span>{renderHighlightedLine(point)}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => speakAnatomyTerm(point)}
-                            aria-label="Pronounce clinical point"
-                            className="btn-press min-h-[32px] min-w-[32px] shrink-0 flex items-center justify-center rounded-lg bg-[#1E293B] border border-[#334155] text-slate-300 hover:text-[#38BDF8] hover:border-[#38BDF8]"
-                          >
-                            <Volume2 className="w-3.5 h-3.5" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  {/* Clinical Tip Callout */}
+                  {/* Simplified Clinical Tip Callout */}
                   {sec.clinical_tip && (
-                    <div
-                      dir="ltr"
-                      className="flex items-start justify-between gap-2.5 rounded-xl bg-[#1E293B] border border-emerald-500/35 px-3.5 py-3 text-xs text-emerald-100 leading-relaxed"
-                    >
+                    <div className="flex items-start justify-between gap-2.5 rounded-xl bg-[#1E293B] border border-emerald-500/35 px-3.5 py-3 text-xs text-emerald-100 leading-relaxed">
                       <div className="flex items-start gap-2">
                         <Lightbulb className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                        <span>{renderHighlightedLine(sec.clinical_tip)}</span>
+                        <span>{sec.clinical_tip}</span>
                       </div>
                       <button
                         type="button"
-                        onClick={() => speakAnatomyTerm(sec.clinical_tip || '')}
+                        onClick={() => speakAnatomyTerm(sec.clinical_tip || '', true, 0.9)}
                         aria-label="Pronounce clinical tip"
                         className="btn-press min-h-[30px] min-w-[30px] shrink-0 flex items-center justify-center rounded-lg bg-[#0F172A] text-emerald-300 hover:text-white"
                       >
@@ -481,7 +567,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
             })}
           </div>
 
-          {/* Bottom Lesson Completion + "Next Step / الخطوة التالية" Navigation */}
+          {/* Bottom Lesson Completion + Next Step Navigation */}
           <footer className="pt-4 border-t border-[#334155] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <button
               type="button"
@@ -495,12 +581,8 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
                 {completedSet.has(activeLesson.id)
-                  ? lang === 'ar'
-                    ? 'تم إكمال الدرس ✓'
-                    : 'Lesson Completed ✓'
-                  : lang === 'ar'
-                    ? 'تحديد الدرس كمكتمل'
-                    : 'Mark Lesson Complete'}
+                  ? 'Lesson Completed ✓'
+                  : 'Mark Lesson Complete'}
               </span>
             </button>
 
@@ -511,22 +593,19 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
             >
               <span>
                 {hasNextLessonInStage
-                  ? lang === 'ar'
-                    ? 'الخطوة التالية / Next Step'
-                    : 'Next Step / الخطوة التالية'
+                  ? 'Next Step'
                   : nextStageMeta
-                    ? lang === 'ar'
-                      ? `الخطوة التالية: المرحلة ${nextStageMeta.stage_number}`
-                      : `Next Step: Stage ${nextStageMeta.stage_number}`
-                    : lang === 'ar'
-                      ? 'الخطوة التالية: العودة للخريطة'
-                      : 'Next Step: Finish Roadmap'}
+                    ? `Next Stage: Stage ${nextStageMeta.stage_number}`
+                    : 'Finish Roadmap'}
               </span>
-              <NextIcon className="w-4 h-4 shrink-0" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </footer>
         </article>
       )}
+
+      {/* Elevated Click-to-Inspect Clinical Detail Modal / Bottom Sheet */}
+      <ClinicalDetailModal detail={activeDetail} onClose={() => setActiveDetail(null)} />
     </section>
   );
 };

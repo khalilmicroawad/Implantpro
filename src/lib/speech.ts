@@ -2,12 +2,22 @@ export function formatAnatomySpeechText(rawText: string): string {
   return rawText
     .replace(/\*/g, '')
     .replace(/\([^)]*\)/g, ' ')
+    .replace(/≤/g, ' less than or equal to ')
+    .replace(/≥/g, ' at least ')
+    .replace(/</g, ' less than ')
+    .replace(/>/g, ' greater than ')
     .replace(/(^|\s)n\.n\.(?=\s|$|[,;])/gi, '$1nerves')
     .replace(/(^|\s)a\.(?=\s|$|[,;])/gi, '$1artery')
     .replace(/(^|\s)n\.(?=\s|$|[,;])/gi, '$1nerve')
     .replace(/(^|\s)m\.(?=\s|$|[,;])/gi, '$1muscle')
     .replace(/(^|\s)l\.(?=\s|$|[,;])/gi, '$1ligament')
     .replace(/(^|\s)v\.(?=\s|$|[,;])/gi, '$1vein')
+    .replace(/\bMI\b/g, 'Myocardial Infarction')
+    .replace(/\bCVA\b/g, 'Cerebrovascular Accident')
+    .replace(/\bIAN\b/g, 'Inferior Alveolar Nerve')
+    .replace(/\bMRONJ\b/g, 'Medication Related Osteonecrosis of the Jaw')
+    .replace(/\bNcm\b/gi, 'Newton centimeters')
+    .replace(/\bHU\b/g, 'Hounsfield units')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -38,7 +48,7 @@ export function stopAnatomySpeech(): void {
   }
 }
 
-export function speakAnatomyTerm(rawText: string, enabled = true): void {
+export function speakAnatomyTerm(rawText: string, enabled = true, rate = 0.9): void {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
@@ -51,7 +61,7 @@ export function speakAnatomyTerm(rawText: string, enabled = true): void {
 
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'en-US';
-    utterance.rate = 0.92;
+    utterance.rate = rate;
     utterance.pitch = 1;
 
     const voice = pickPreferredEnglishVoice(synth);

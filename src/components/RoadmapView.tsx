@@ -264,16 +264,18 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                       </div>
 
                       <div>
-                        <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
-                          {lang === 'ar' ? stage.title_ar : stage.title_en}
+                        <h2 dir={isStage1 ? undefined : 'ltr'} className="text-base sm:text-lg font-bold text-white leading-snug">
+                          {isStage1 ? (lang === 'ar' ? stage.title_ar : stage.title_en) : stage.title_en}
                         </h2>
-                        <p dir="ltr" className="text-xs font-semibold text-slate-300 mt-0.5">
-                          {stage.title_en}
-                        </p>
+                        {isStage1 && (
+                          <p dir="ltr" className="text-xs font-semibold text-slate-300 mt-0.5">
+                            {stage.title_en}
+                          </p>
+                        )}
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        {lang === 'ar' ? stage.subtitle_ar : stage.subtitle_en}
+                      <p dir={isStage1 ? undefined : 'ltr'} className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {isStage1 ? (lang === 'ar' ? stage.subtitle_ar : stage.subtitle_en) : stage.subtitle_en}
                       </p>
 
                       {/* Key English Topic Tags */}
@@ -281,7 +283,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                         {stage.topics_en.map((topic) => (
                           <span
                             key={topic}
-                            className="px-2.5 py-0.5 rounded-full bg-[#0F172A] border border-[#334155] text-[11px] font-medium text-slate-300"
+                            className="px-2.5 py-0.5 rounded-lg bg-[#0F172A] border border-[#334155] text-[11px] font-medium text-slate-300"
                           >
                             {topic}
                           </span>

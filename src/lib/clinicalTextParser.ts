@@ -1,5 +1,7 @@
 import type {
   ClinicalStageNumber,
+  ClinicalStepItem,
+  ClinicalStepSeverity,
   ImplantModuleCategory,
   ImplantModuleSection,
   StageDefinition,
@@ -18,11 +20,11 @@ export const CLINICAL_ROADMAP_STAGES: StageDefinition[] = [
   },
   {
     stage_number: 2,
-    title_ar: 'التقييم قبل الجراحة والتخطيط ثلاثي الأبعاد',
-    title_en: 'Pre-op Assessment & 3D Planning',
-    subtitle_ar: 'قراءة الأشعة المقطعية CBCT، تصنيف كثافة العظم D1–D4، هوامش الأمان، واختيار مقاس الغرسة',
-    subtitle_en: 'CBCT cross-sectional evaluation, Bone Density D1–D4, Safety Margins, and Implant Sizing.',
-    topics_en: ['CBCT', 'Bone Density D1-D4', 'Safety Margins', 'Implant Sizing'],
+    title_ar: 'تقييم المريض والتخطيط قبل الجراحة',
+    title_en: 'Patient Selection & Pre-op Assessment',
+    subtitle_ar: 'تصنيف موانع الزراعة، قواعد المسافات السريرية، هوامش الأمان في CBCT وكثافة العظم D1–D4، وبروتوكول ما قبل الجراحة',
+    subtitle_en: 'Contraindications & Triage, Clinical Space Rules, CBCT Safety Margins & D1–D4 Bone Density, and Pre-op Protocol.',
+    topics_en: ['Contraindications & Triage', 'Clinical Space Rules', 'CBCT & D1–D4', 'Pre-op Protocol'],
   },
   {
     stage_number: 3,
@@ -281,6 +283,53 @@ function splitLongParagraphToBullets(paragraph: string): string[] {
   return sentences.length > 0 ? sentences : [cleaned];
 }
 
+function inferStepSeverity(text: string): ClinicalStepSeverity {
+  if (/\b(contraindicated|avoid|never|necrosis|nerve|mronj|47°c|paresthesia|radiotherapy|iv bisphosphonate|recent mi)\b/i.test(text)) {
+    return 'critical';
+  }
+  if (/\b(caution|warning|risk|undersize|smoking|hba1c|oral bisphosphonate|50 ncm|tension)\b/i.test(text)) {
+    return 'caution';
+  }
+  if (/\b(preserve|maintain|confirm|verify|ideal|safe|stable|primary stability|30–45|1\.5 mm|3\.0 mm)\b/i.test(text)) {
+    return 'safe';
+  }
+  return 'info';
+}
+
+export function buildClinicalStepsFromPoints(
+  points: string[],
+  fallbackHeading: string
+): ClinicalStepItem[] {
+  return points.map((point, idx) => {
+    const colonIdx = point.indexOf(':');
+    let title = '';
+    let detail = point;
+
+    if (colonIdx > 3 && colonIdx <= 60) {
+      title = point.slice(0, colonIdx).trim();
+      detail = point.slice(colonIdx + 1).trim() || point;
+    } else {
+      const words = point.split(/\s+/);
+      title = words.length > 6 ? `${words.slice(0, 6).join(' ')}…` : point;
+      detail = point;
+    }
+
+    const measurements = extractClinicalMeasurements(point);
+    const terms = extractEnglishClinicalTerms(point);
+    const badge =
+      measurements[0] ||
+      terms[0] ||
+      (fallbackHeading.length <= 26 ? fallbackHeading : `Clinical Rule ${idx + 1}`);
+
+    return {
+      title,
+      badge,
+      severity: inferStepSeverity(point),
+      detail,
+    };
+  });
+}
+
 export function parseTextbookToClinicalCards(
   rawText: string,
   category: ImplantModuleCategory,
@@ -321,6 +370,7 @@ export function parseTextbookToClinicalCards(
     const allText = [current.heading, ...current.key_points, current.clinical_tip ?? ''].join(' ');
     const measurementsArr = extractClinicalMeasurements(allText);
     const termsArr = extractEnglishClinicalTerms(allText);
+    const clinicalSteps = buildClinicalStepsFromPoints(current.key_points, current.heading);
     sections.push({
       heading: current.heading,
       ...(sections.length === 0 && contextAr?.trim()
@@ -328,6 +378,7 @@ export function parseTextbookToClinicalCards(
         : {}),
       ...(termsArr.length > 0 ? { key_terms_en: termsArr } : {}),
       key_points: current.key_points,
+      ...(clinicalSteps.length > 0 ? { clinical_steps: clinicalSteps } : {}),
       ...(current.clinical_tip ? { clinical_tip: current.clinical_tip } : {}),
       ...(measurementsArr.length > 0 ? { measurements: measurementsArr.join(' · ') } : {}),
     });
@@ -396,11 +447,13 @@ export function parseTextbookToClinicalCards(
       const allText = fallbackPoints.join(' ');
       const measurementsArr = extractClinicalMeasurements(allText);
       const termsArr = extractEnglishClinicalTerms(allText);
+      const clinicalSteps = buildClinicalStepsFromPoints(fallbackPoints, defaultHeading);
       sections.push({
         heading: defaultHeading,
         ...(contextAr?.trim() ? { context_ar: contextAr.trim() } : {}),
         ...(termsArr.length > 0 ? { key_terms_en: termsArr } : {}),
         key_points: fallbackPoints,
+        ...(clinicalSteps.length > 0 ? { clinical_steps: clinicalSteps } : {}),
         ...(measurementsArr.length > 0 ? { measurements: measurementsArr.join(' · ') } : {}),
       });
     }
