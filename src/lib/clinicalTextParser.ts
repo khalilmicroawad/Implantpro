@@ -20,11 +20,11 @@ export const CLINICAL_ROADMAP_STAGES: StageDefinition[] = [
   },
   {
     stage_number: 2,
-    title_ar: 'التقييم قبل العلاج والتخطيط',
-    title_en: 'Pretreatment Evaluation',
-    subtitle_ar: 'الفحص الجهازي، العلامات الحيوية، قواعد المسافات السريرية، وتقييم CBCT قبل الزراعة',
-    subtitle_en: 'Systemic screening, vital signs, CBCT evaluation, and chairside safety benchmarks.',
-    topics_en: ['Systemic Gate', 'Vital Signs', 'CBCT Evaluation', 'Risk Benchmarks'],
+    title_ar: 'المرضى ذوو الحالات الطبية الخاصة',
+    title_en: 'Medically Compromised Patients',
+    subtitle_ar: 'خريطة ذهنية سريرية تفاعلية لبروتوكولات P-A-B-C-D-E-F عبر الأجهزة الطبية ومستويات الخطورة',
+    subtitle_en: 'Interactive 4-level Clinical Mind Map Tree covering systemic conditions and P-A-B-C-D-E-F protocols.',
+    topics_en: ['8 Medical Systems', 'Risk Stratification', 'P-A-B-C-D-E-F Tree', 'Emergency Protocols'],
   },
   {
     stage_number: 3,

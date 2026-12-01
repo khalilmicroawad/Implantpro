@@ -97,7 +97,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
               className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#1D2733] border border-[#FBB836]/60 hover:border-[#FBB836] text-xs font-bold text-[#FBB836] inline-flex items-center gap-1.5"
             >
               <span>
-                {lang === 'ar' ? 'المرحلة 2: التقييم قبل العلاج' : 'Stage 2: Pretreatment Evaluation'}
+                {lang === 'ar' ? 'المرحلة 2: المرضى ذوو الحالات الخاصة' : 'Stage 2: Medically Compromised'}
               </span>
               <NextIcon className="w-3.5 h-3.5" />
             </button>

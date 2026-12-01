@@ -268,6 +268,11 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                             {stage.title_en}
                           </p>
                         )}
+                        {stage.stage_number === 2 && (
+                          <p dir="ltr" className="text-xs font-medium text-white/65 mt-0.5">
+                            Every dentist must know
+                          </p>
+                        )}
                       </div>
 
                       <p dir={isStage1 ? undefined : 'ltr'} className="text-xs sm:text-sm text-white/80 leading-relaxed">
