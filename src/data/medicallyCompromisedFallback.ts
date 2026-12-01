@@ -1,5 +1,12 @@
 export type RiskLevel = 'high' | 'moderate' | 'low';
 export type LeafStatus = 'normal' | 'warning' | 'critical';
+export type ImplantCandidacyStatus = 'suitable' | 'conditional' | 'contraindicated';
+
+export interface BeforeImplantEvaluation {
+  candidacy_status: ImplantCandidacyStatus;
+  status_label: string;
+  requirements: string[];
+}
 
 export interface ProtocolLeafItem {
   status: LeafStatus;
@@ -17,6 +24,7 @@ export interface ProtocolBranchSet {
 }
 
 export interface ProtocolTreeStandard extends ProtocolBranchSet {
+  before_implant?: BeforeImplantEvaluation;
   P_Evaluation: string[];
   A: Record<string, ProtocolLeafItem>;
   B: Record<string, ProtocolLeafItem>;
@@ -27,6 +35,7 @@ export interface ProtocolTreeStandard extends ProtocolBranchSet {
 }
 
 export interface ProtocolTreeWithSubtypes {
+  before_implant?: BeforeImplantEvaluation;
   P_Evaluation?: string[];
   subtypes: Record<string, ProtocolBranchSet>;
 }
@@ -120,6 +129,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Suitable When Blood Pressure Is Controlled (< 160/100 mmHg)',
+        requirements: [
+          'Document two separate baseline resting blood pressure readings below 160/100 mmHg prior to implant surgery.',
+          'Defer elective placement if BP ≥ 180/110 mmHg and refer for medical stabilization first.',
+          'Confirm morning antihypertensive medication intake and absence of orthostatic symptoms.',
+        ],
+      },
       P_Evaluation: [
         'Record resting blood pressure and pulse on both arms at initial and surgical visits.',
         'Verify antihypertensive medication adherence and check for orthostatic hypotension.',
@@ -187,6 +205,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'contraindicated',
+        status_label: 'Contraindicated Within 6 Months of Acute MI or Unstable Angina',
+        requirements: [
+          'Confirm at least 6 months have elapsed since myocardial infarction, unstable angina, or coronary bypass surgery.',
+          'Obtain written cardiologist clearance verifying ≥ 4 METs exercise tolerance and stable cardiac status.',
+          'Verify dual antiplatelet therapy plan—never discontinue aspirin or P2Y12 inhibitors unilaterally.',
+        ],
+      },
       P_Evaluation: [
         'Confirm elapsed time since myocardial infarction (MI), coronary stenting, or CABG.',
         'Elective implant surgery is contraindicated within 6 months of an acute MI or unstable angina.',
@@ -257,6 +284,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Suitable With Mandatory Pre-Op Antibiotic Prophylaxis',
+        requirements: [
+          'Verify cardiac indication for prophylaxis (prosthetic valve, prior infective endocarditis, or unrepaired cyanotic CHD).',
+          'Prepare single-dose oral prophylaxis (Amoxicillin 2 g 30–60 min pre-op, or non-penicillin alternative).',
+          'Check recent INR (≤ 3.0–3.5) within 24–72 hours if taking warfarin for a mechanical valve.',
+        ],
+      },
       P_Evaluation: [
         'Screen for prosthetic heart valves, previous infective endocarditis, unrepaired cyanotic congenital heart disease, or cardiac transplant valvulopathy.',
         'Confirm current antibiotic allergies and concurrent warfarin/anticoagulation status.',
@@ -316,6 +352,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Suitable With Verified Coagulation Window & Local Hemostasis',
+        requirements: [
+          'Obtain INR within 24–72 hours for warfarin patients (safe outpatient surgical window typically INR ≤ 3.5).',
+          'Confirm platelet count ≥ 50,000/µL (preferably ≥ 100,000/µL) and factor levels if hereditary coagulopathy exists.',
+          'Plan minimally invasive flap design and ensure local hemostatic adjuncts (collagen, oxidized cellulose, tranexamic acid) are stocked.',
+        ],
+      },
       P_Evaluation: [
         'Identify specific agent: Warfarin (check INR within 24–72h), DOACs (apixaban, rivaroxaban, dabigatran), or antiplatelets.',
         'Verify platelet count (minimum ≥ 50,000/µL; optimal ≥ 100,000/µL) in suspected thrombocytopenia.',
@@ -381,6 +426,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'suitable',
+        status_label: 'Suitable When Seizures Are Well-Controlled on Daily Therapy',
+        requirements: [
+          'Verify adherence to morning antiepileptic medication and normal meal intake before surgery.',
+          'Confirm seizure frequency is stable (defer elective surgery and consult neurologist if monthly or escalating episodes occur).',
+          'Plan fixed screw-retained prosthetics where possible to eliminate aspiration risk from removable interim appliances.',
+        ],
+      },
       P_Evaluation: [
         'Assess seizure frequency, last episode date, known triggers (bright operating light, stress, sleep deprivation), and antiepileptic drugs (AEDs).',
         'Confirm patient took morning AED dose and ate normally prior to appointment.',
@@ -447,6 +501,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'contraindicated',
+        status_label: 'Contraindicated Within 6 Months Post-Stroke / TIA',
+        requirements: [
+          'Defer all elective dental implant surgery for a minimum of 6 months following stroke or TIA.',
+          'Obtain physician clearance confirming blood pressure stability and antiplatelet/anticoagulant management.',
+          'Evaluate swallowing/gag safety and post-op oral hygiene dexterity (or caregiver support) before treatment planning.',
+        ],
+      },
       P_Evaluation: [
         'Confirm time since stroke/TIA; elective implant surgery is contraindicated within 6 months.',
         'Evaluate residual facial paralysis, dysphagia/gag reflex impairment, and antiplatelet/anticoagulant therapy.',
@@ -515,6 +578,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Suitable if HbA1c ≤ 7.0–7.5%; Defer Elective Surgery if > 8.0%',
+        requirements: [
+          'Review recent HbA1c (< 3 months old); ideal implant candidacy threshold is ≤ 7.0% (borderline 7.1–7.5% requires strict infection control).',
+          'Check chairside blood glucose prior to incision (confirm > 70 mg/dL and < 200 mg/dL) after patient has eaten normally.',
+          'Schedule extended osseointegration healing time (add 4–6 weeks) in borderline glycemic control.',
+        ],
+      },
       P_Evaluation: [
         'Obtain recent HbA1c (< 3 months old) and check fasting/chairside capillary blood glucose prior to surgery.',
         'Target HbA1c ≤ 7.0% (permitted up to 7.5% with strict protocol); defer elective placement if HbA1c > 8.0%.',
@@ -579,6 +651,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: true,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Suitable Once Euthyroid; Contraindicated in Uncontrolled Thyrotoxicosis',
+        requirements: [
+          'Verify recent TSH and free T4 values confirming clinically euthyroid state on stable therapy.',
+          'Defer elective implants in symptomatic hyperthyroidism (tachycardia, tremor, heat intolerance) until endocrinology clearance.',
+          'Avoid epinephrine completely until euthyroid control is documented in hyperthyroid patients.',
+        ],
+      },
       P_Evaluation: [
         'Review recent TSH, free T4, and medication adherence (levothyroxine vs methimazole/propylthiouracil).',
         'Distinguish untreated/uncontrolled hyperthyroid vs hypothyroid status before surgical scheduling.',
@@ -702,6 +783,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'suitable',
+        status_label: 'Suitable With Morning Scheduling & Stress-Dose Assessment',
+        requirements: [
+          'Document daily corticosteroid dose and duration (note HPA suppression risk if ≥ 20 mg prednisone/day for > 2 weeks within 12 months).',
+          'Schedule implant placement early in the morning when endogenous cortisol levels peak.',
+          'Coordinate with physician if extensive bilateral grafting or general anesthesia warrants supplemental stress-dose hydrocortisone.',
+        ],
+      },
       P_Evaluation: [
         'Assess dose and duration of systemic corticosteroid use (e.g., ≥ 20 mg prednisone/day for > 2 weeks within past year) or primary Addison disease.',
         'Check baseline blood pressure and morning appointment readiness.',
@@ -767,6 +857,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'suitable',
+        status_label: 'Suitable Between Attacks With Rescue Bronchodilator Chairside',
+        requirements: [
+          'Confirm absence of active wheezing, recent emergency visits, or acute respiratory infection.',
+          'Verify patient brings their personal albuterol rescue inhaler to the surgical appointment.',
+          'Screen for aspirin/NSAID sensitivity (AERD) and bisulfite sensitivity prior to prescribing analgesics or vasoconstrictors.',
+        ],
+      },
       P_Evaluation: [
         'Classify severity, trigger factors (stress, cold air, sulfites, aspirin), emergency room visits, and daily controller vs rescue inhalers.',
         'Ask patient to bring their short-acting beta-2 agonist (albuterol) inhaler to the surgical appointment.',
@@ -826,6 +925,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Conditional on Pulmonary Clearance & Semi-Upright Tolerance',
+        requirements: [
+          'Confirm baseline SpO2, absence of acute exacerbation, and ability to tolerate dental surgery in an upright/semi-upright position.',
+          'Avoid sedatives, opioids, and supine chair positioning in CO2-retaining or oxygen-dependent patients.',
+          'Counsel strongly on smoking cessation before implant placement to reduce early implant failure risk.',
+        ],
+      },
       P_Evaluation: [
         'Assess baseline dyspnea, home oxygen dependency, baseline SpO2, smoking history, and recent exacerbations.',
         'Defer elective surgery during acute respiratory infection or worsening productive cough.',
@@ -890,6 +998,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Conditional on Coagulation Profile, Platelets & Child-Pugh Status',
+        requirements: [
+          'Obtain pre-op INR, aPTT, platelet count, liver enzymes, and serum albumin; obtain hepatologist clearance in Child-Pugh B/C.',
+          'Defer elective implants if severe thrombocytopenia (< 50,000/µL) or uncorrectable coagulopathy (INR > 2.0) is present.',
+          'Plan 50% dose reduction for hepatically metabolized amide anesthetics and strictly avoid NSAIDs/sedatives.',
+        ],
+      },
       P_Evaluation: [
         'Obtain recent PT/INR, aPTT, platelet count (hypersplenism), AST/ALT, bilirubin, and serum albumin.',
         'Assess Child-Pugh / MELD severity and presence of ascites or hepatic encephalopathy.',
@@ -957,6 +1074,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: true,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'conditional',
+        status_label: 'Conditional on Nephrology Clearance & Non-Dialysis Day Scheduling',
+        requirements: [
+          'Obtain nephrology consultation confirming eGFR, potassium/hemoglobin stability, and antibiotic renal dosing adjustments.',
+          'For hemodialysis patients, schedule implant surgery strictly on the day AFTER dialysis (24h heparin washout).',
+          'Assess CBCT bone quality closely for renal osteodystrophy and protect any AV fistula arm from BP cuffs or compression.',
+        ],
+      },
       P_Evaluation: [
         'Review eGFR, serum creatinine, potassium, hemoglobin, blood pressure, and renal osteodystrophy status.',
         'Identify whether the patient is managed conservatively or receiving maintenance hemodialysis.',
@@ -1093,6 +1219,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'contraindicated',
+        status_label: 'Contraindicated in High-Dose Oncology IV Antiresorptive Therapy',
+        requirements: [
+          'Verify drug indication and cumulative exposure: high-dose IV zoledronate or monthly denosumab for cancer metastases contraindicates elective implants.',
+          'For low-dose oral osteoporosis therapy (< 4 years, no steroids), obtain physician sign-off and informed MRONJ consent.',
+          'Never recommend a unilateral "drug holiday" without written approval from the prescribing physician.',
+        ],
+      },
       P_Evaluation: [
         'Document exact drug (alendronate, zoledronate, denosumab), indication (osteoporosis vs oncology metastases), route (oral vs IV), and total duration.',
         'High-dose IV bisphosphonates/denosumab for oncology carry severe MRONJ risk and contraindicate elective implants.',
@@ -1147,6 +1282,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'high',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'contraindicated',
+        status_label: 'Defer 6–12 Months Post-Radiotherapy; High ORN Risk Above 50–60 Gy',
+        requirements: [
+          'Review radiation oncology isodose maps to determine exact Gray (Gy) exposure at the planned osteotomy site.',
+          'Wait at least 6–12 months after radiotherapy completion and confirm healthy mucosal coverage.',
+          'Coordinate with radiation oncologist/oral surgeon regarding adjunctive pentoxifylline-tocopherol or HBO protocols if > 50 Gy.',
+        ],
+      },
       P_Evaluation: [
         'Verify radiation field (mandible vs maxilla), total Gray (Gy) dose (> 50–60 Gy carries high osteoradionecrosis risk), and time since completion.',
         'Wait at least 6–12 months post-radiotherapy and confirm complete mucosal recovery before evaluation.',
@@ -1204,6 +1348,15 @@ export const FALLBACK_COMPROMISED_CONDITIONS: CompromisedConditionRow[] = [
     risk_level: 'moderate',
     has_subtypes: false,
     protocol_tree: {
+      before_implant: {
+        candidacy_status: 'contraindicated',
+        status_label: 'Contraindicated for Elective Implants During Pregnancy — Defer Postpartum',
+        requirements: [
+          'Defer all elective dental implant surgery and elective CBCT imaging until 6–8 weeks postpartum.',
+          'Limit clinical care during pregnancy strictly to urgent pain or acute odontogenic infection control.',
+          'Use left lateral tilt positioning in 2nd/3rd trimester and avoid NSAIDs, tetracyclines, and unnecessary radiographs.',
+        ],
+      },
       P_Evaluation: [
         'Confirm trimester and obstetric status; elective dental implant surgery and elective CBCT radiation MUST be deferred until postpartum.',
         'Restrict care during pregnancy to emergency infection/pain management only.',
