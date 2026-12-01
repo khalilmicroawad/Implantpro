@@ -118,19 +118,17 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div dir="ltr" className="space-y-6 text-left">
       {/* Interactive Multi-Layer Surgical Jaw Diagram */}
-      <section className="bg-[#0A4366] border border-white/15 rounded-2xl overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-white/15">
+      <section className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl overflow-hidden text-[#1E2229]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 bg-[#0F3460] text-white border-b border-[#F5EFE6]/15">
           <div>
-            <div className="flex items-center gap-2 text-xs text-[#FBB836] font-semibold">
+            <div className="flex items-center gap-2 text-xs text-[#DBEAFE] font-semibold">
               <Layers className="w-4 h-4" />
-              <span>{lang === 'ar' ? 'الأطلس التشريحي متعدد الطبقات' : 'Layered Anatomical Jaw Diagram'}</span>
+              <span>Layered Anatomical Jaw Diagram</span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
-              {lang === 'ar'
-                ? 'تشريح الفكين التفاعلي ومناطق الغرس الآمنة'
-                : 'Interactive Maxillo-Mandibular Layers & Implant Zones'}
+              Interactive Maxillo-Mandibular Layers &amp; Implant Zones
             </h2>
           </div>
 
@@ -138,23 +136,23 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                { key: 'cortical', ar: 'العظم القشري', en: 'Cortical Bone' },
-                { key: 'nerves', ar: 'الأعصاب والأوعية', en: 'Nerves & Vessels' },
-                { key: 'sinus', ar: 'الجيب الفكي', en: 'Maxillary Sinus' },
-                { key: 'implants', ar: 'مناطق الغرس', en: 'Implant Zones' },
+                { key: 'cortical', en: 'Cortical Bone' },
+                { key: 'nerves', en: 'Nerves & Vessels' },
+                { key: 'sinus', en: 'Maxillary Sinus' },
+                { key: 'implants', en: 'Implant Zones' },
               ] as const
             ).map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => toggleLayer(item.key)}
-                className={`btn-press min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 ${
+                className={`btn-press min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                   layers[item.key]
-                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                    : 'bg-[#1D2733] border-white/15 text-white/75 hover:text-white'
+                    ? 'bg-[#F5EFE6] border-[#F5EFE6] text-[#1E2229]'
+                    : 'bg-[#1E2229] border-[#F5EFE6]/15 text-white/80 hover:text-white'
                 }`}
               >
-                {lang === 'ar' ? item.ar : item.en}
+                {item.en}
               </button>
             ))}
           </div>
@@ -162,12 +160,12 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Interactive SVG Canvas */}
-          <div className="lg:col-span-7 bg-[#1D2733] p-4 sm:p-5 flex items-center justify-center border-b lg:border-b-0 lg:border-e border-white/15">
+          <div className="lg:col-span-7 bg-[#1E2229] p-4 sm:p-5 flex items-center justify-center border-b lg:border-b-0 lg:border-e border-[#0F3460]/20">
             <svg viewBox="0 0 560 320" className="w-full max-w-[560px] h-auto select-none" role="img" aria-label="Maxilla and Mandible Anatomical Layers">
               {/* Background grid */}
               <defs>
                 <pattern id="atlasGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#0A4366" strokeWidth="0.8" />
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#0F3460" strokeWidth="0.8" />
                 </pattern>
               </defs>
               <rect width="560" height="320" fill="url(#atlasGrid)" rx="8" />
@@ -181,21 +179,21 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                   {/* Maxilla */}
                   <path
                     d="M70 40 H470 L460 125 Q300 135 120 125 L70 40 Z"
-                    fill="#0A4366"
-                    stroke="#FFFFFF"
+                    fill="#0F3460"
+                    stroke="#F5EFE6"
                     strokeOpacity="0.65"
                     strokeWidth="2"
                   />
                   {/* Mandible */}
                   <path
                     d="M80 185 Q280 198 465 170 L495 95 L525 110 L490 250 Q280 288 70 255 Z"
-                    fill="#0A4366"
-                    stroke="#FFFFFF"
+                    fill="#0F3460"
+                    stroke="#F5EFE6"
                     strokeOpacity="0.85"
                     strokeWidth="2"
                   />
-                  <text x="92" y="114" fill="#FFFFFF" fillOpacity="0.75" fontSize="10" fontFamily="monospace">MAXILLARY CREST</text>
-                  <text x="92" y="206" fill="#FFFFFF" fillOpacity="0.75" fontSize="10" fontFamily="monospace">MANDIBULAR CORTEX (D1/D2)</text>
+                  <text x="92" y="114" fill="#F5EFE6" fillOpacity="0.8" fontSize="10" fontFamily="monospace">MAXILLARY CREST</text>
+                  <text x="92" y="206" fill="#F5EFE6" fillOpacity="0.8" fontSize="10" fontFamily="monospace">MANDIBULAR CORTEX (D1/D2)</text>
                 </g>
               )}
 
@@ -207,12 +205,12 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                 >
                   <path
                     d="M270 52 C330 46 420 56 432 88 C438 106 398 114 340 112 C292 110 258 94 270 52 Z"
-                    fill="#F43F5E"
+                    fill="#DC2626"
                     fillOpacity="0.28"
-                    stroke="#FB7185"
+                    stroke="#FCA5A5"
                     strokeWidth="2.5"
                   />
-                  <text x="348" y="84" textAnchor="middle" fill="#FDA4AF" fontSize="10" fontWeight="bold">
+                  <text x="348" y="84" textAnchor="middle" fill="#FEE2E2" fontSize="10" fontWeight="bold">
                     MAXILLARY SINUS
                   </text>
                 </g>
@@ -225,10 +223,10 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                   className="cursor-pointer"
                 >
                   {/* Maxillary Anterior/Premolar Zone */}
-                  <rect x="175" y="68" width="18" height="58" rx="3" fill="#FBB836" fillOpacity="0.25" stroke="#FBB836" strokeWidth="2" />
-                  <line x1="175" y1="84" x2="193" y2="82" stroke="#FBB836" strokeWidth="1.5" />
-                  <line x1="175" y1="98" x2="193" y2="96" stroke="#FBB836" strokeWidth="1.5" />
-                  <line x1="175" y1="112" x2="193" y2="110" stroke="#FBB836" strokeWidth="1.5" />
+                  <rect x="175" y="68" width="18" height="58" rx="3" fill="#059669" fillOpacity="0.3" stroke="#6EE7B7" strokeWidth="2" />
+                  <line x1="175" y1="84" x2="193" y2="82" stroke="#6EE7B7" strokeWidth="1.5" />
+                  <line x1="175" y1="98" x2="193" y2="96" stroke="#6EE7B7" strokeWidth="1.5" />
+                  <line x1="175" y1="112" x2="193" y2="110" stroke="#6EE7B7" strokeWidth="1.5" />
 
                   {/* Mandibular Molar Zone */}
                   <rect x="315" y="186" width="22" height="44" rx="3" fill="#FFFFFF" fillOpacity="0.2" stroke="#FFFFFF" strokeWidth="2" />
@@ -236,8 +234,8 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                   <line x1="315" y1="210" x2="337" y2="208" stroke="#FFFFFF" strokeWidth="1.5" />
                   <line x1="315" y1="222" x2="337" y2="220" stroke="#FFFFFF" strokeWidth="1.5" />
                   {/* 2mm safety bar */}
-                  <line x1="326" y1="230" x2="326" y2="244" stroke="#FB7185" strokeWidth="2" strokeDasharray="2 2" />
-                  <text x="344" y="212" fill="#FBB836" fontSize="9.5" fontFamily="monospace">Ø4.5×10mm</text>
+                  <line x1="326" y1="230" x2="326" y2="244" stroke="#FCA5A5" strokeWidth="2" strokeDasharray="2 2" />
+                  <text x="344" y="212" fill="#6EE7B7" fontSize="9.5" fontFamily="monospace">Ø4.5×10mm</text>
                   <text x="344" y="226" fill="#FFFFFF" fontSize="9" fontFamily="monospace">2.0mm Margin</text>
                 </g>
               )}
@@ -252,24 +250,24 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                   <path
                     d="M492 146 Q455 236 330 245 Q240 250 186 232"
                     fill="none"
-                    stroke="#FBB836"
+                    stroke="#F59E0B"
                     strokeWidth="5"
                     strokeLinecap="round"
                   />
                   {/* Mental Foramen */}
-                  <circle cx="182" cy="230" r="8" fill="#1D2733" stroke="#FBB836" strokeWidth="2.5" />
+                  <circle cx="182" cy="230" r="8" fill="#1E2229" stroke="#F59E0B" strokeWidth="2.5" />
                   {/* Sublingual Artery */}
                   <path
                     d="M115 268 Q210 284 310 272"
                     fill="none"
-                    stroke="#FB7185"
+                    stroke="#FCA5A5"
                     strokeWidth="3"
                     strokeDasharray="6 3"
                   />
-                  <text x="200" y="264" fill="#FBB836" fontSize="9.5" fontFamily="monospace">
+                  <text x="200" y="264" fill="#FEF3C7" fontSize="9.5" fontFamily="monospace">
                     IAN CANAL &amp; MENTAL FORAMEN
                   </text>
-                  <text x="120" y="295" fill="#FDA4AF" fontSize="9.5" fontFamily="monospace">
+                  <text x="120" y="295" fill="#FEE2E2" fontSize="9.5" fontFamily="monospace">
                     SUBLINGUAL ARTERY (LINGUAL ZONE)
                   </text>
                 </g>
@@ -280,10 +278,8 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
           {/* Structure Clinical Spec Panel */}
           <div className="lg:col-span-5 p-5 flex flex-col justify-between gap-4">
             <div>
-              <div className="text-xs text-white/75 mb-2">
-                {lang === 'ar'
-                  ? 'انقر على أي طبقة في الرسم أو اختر من القائمة:'
-                  : 'Tap any diagram layer or choose structure:'}
+              <div className="text-xs text-[#1E2229]/75 mb-2">
+                Tap any diagram layer or choose structure:
               </div>
               <div className="grid grid-cols-2 gap-2 mb-4">
                 {JAW_STRUCTURES.map((st) => {
@@ -293,27 +289,27 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
                       key={st.id}
                       type="button"
                       onClick={() => setSelectedStruct(st)}
-                      className={`btn-press min-h-[42px] text-start px-3 py-2 rounded-lg border text-xs font-semibold ${
+                      className={`btn-press min-h-[42px] text-start px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                          : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                          ? 'bg-[#0F3460] border-[#0F3460] text-white'
+                          : 'bg-white border-[#0F3460]/20 text-[#1E2229] hover:border-[#0F3460]'
                       }`}
                     >
-                      <div className="truncate">{pickText(st.title, lang)}</div>
+                      <div className="truncate">{pickText(st.title, 'en')}</div>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="bg-[#1D2733] border border-white/15 rounded-xl p-4 space-y-2">
-                <div className="text-xs font-mono-num font-semibold text-[#FBB836]">
+              <div className="bg-white border border-[#0F3460]/20 rounded-xl p-4 space-y-2">
+                <div className="text-xs font-mono-num font-semibold text-[#0F3460]">
                   {selectedStruct.spec}
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-white">
-                  {pickText(selectedStruct.title, lang)}
+                <h3 className="text-sm sm:text-base font-bold text-[#1E2229]">
+                  {pickText(selectedStruct.title, 'en')}
                 </h3>
-                <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                  {pickText(selectedStruct.detail, lang)}
+                <p className="text-xs sm:text-sm text-[#1E2229]/85 leading-relaxed">
+                  {pickText(selectedStruct.detail, 'en')}
                 </p>
               </div>
             </div>
@@ -325,37 +321,33 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white">
-              {lang === 'ar'
-                ? 'مكتبة المعالم التشريحية والأدوات الجراحية'
-                : 'Anatomical Landmarks & Surgical Instruments Library'}
+            <h2 className="text-lg font-bold text-[#F5EFE6]">
+              Anatomical Landmarks &amp; Surgical Instruments Library
             </h2>
-            <p className="text-xs text-white/75">
-              {lang === 'ar'
-                ? 'تشريح الرأس التفاعلي (وضع الدراسة واللعبة) مع البطاقات الجراحية وأدوات الغرس'
-                : 'Anatomy of Head (Study & Game Viewer), clinical landmarks, and surgical drill cards'}
+            <p className="text-xs text-[#F5EFE6]/75">
+              Anatomy of Head (Study &amp; Game Viewer), clinical landmarks, and surgical drill cards
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 bg-[#0A4366] border border-white/15 rounded-xl self-start">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F5EFE6] border border-[#0F3460]/20 rounded-xl self-start">
             {(
               [
-                { id: 'all', ar: 'الكل', en: 'All' },
-                { id: 'anatomy', ar: 'التشريح الجراحي', en: 'Anatomy' },
-                { id: 'instruments', ar: 'الأدوات والمثاقب', en: 'Instruments' },
+                { id: 'all', en: 'All' },
+                { id: 'anatomy', en: 'Anatomy' },
+                { id: 'instruments', en: 'Instruments' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setLibraryScope(tab.id)}
-                className={`btn-press min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${
+                className={`btn-press min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                   effectiveScope === tab.id
-                    ? 'bg-[#FBB836] text-[#1D2733]'
-                    : 'text-white/80 hover:text-white'
+                    ? 'bg-[#0F3460] text-white'
+                    : 'text-[#1E2229] hover:text-[#0F3460]'
                 }`}
               >
-                {lang === 'ar' ? tab.ar : tab.en}
+                {tab.en}
               </button>
             ))}
           </div>
@@ -382,7 +374,7 @@ export const VisualAtlasView: React.FC<VisualAtlasViewProps> = ({
         )}
 
         {(effectiveScope === 'all' || effectiveScope === 'instruments') && (
-          <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5">
+          <div className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-4 sm:p-5 text-[#1E2229]">
             <FlipFlashcardsDeck
               cards={
                 focusedIsInstrument

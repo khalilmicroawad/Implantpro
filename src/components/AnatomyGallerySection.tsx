@@ -63,27 +63,19 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
 
   const filterTabs: Array<{
     id: SystemFilter;
-    emoji: string;
-    ar: string;
     en: string;
     count: number;
   }> = [
-    { id: 'all', emoji: '', ar: 'الكل', en: 'All', count: counts.all },
-    { id: 'bones', emoji: '🦴', ar: 'العظام', en: 'Bones', count: counts.bones },
-    { id: 'muscles', emoji: '💪', ar: 'العضلات', en: 'Muscles', count: counts.muscles },
-    {
-      id: 'neurovascular',
-      emoji: '🩸',
-      ar: 'أوعية وأعصاب',
-      en: 'Vessels & Nerves',
-      count: counts.neurovascular,
-    },
+    { id: 'all', en: 'All', count: counts.all },
+    { id: 'bones', en: 'Bones', count: counts.bones },
+    { id: 'muscles', en: 'Muscles', count: counts.muscles },
+    { id: 'neurovascular', en: 'Vessels & Nerves', count: counts.neurovascular },
   ];
 
   const getSystemLabel = (sys?: AnatomySystem) => {
-    if (sys === 'muscles') return lang === 'ar' ? 'العضلات' : 'Muscles';
-    if (sys === 'neurovascular') return lang === 'ar' ? 'أوعية وأعصاب' : 'Vessels & Nerves';
-    return lang === 'ar' ? 'العظام' : 'Bones';
+    if (sys === 'muscles') return 'Muscles';
+    if (sys === 'neurovascular') return 'Vessels & Nerves';
+    return 'Bones';
   };
 
   const getFallbackHotspots = (card: ImplantFlashcard): LessonHotspot[] => {
@@ -108,16 +100,14 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
   };
 
   return (
-    <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/15">
+    <section dir="ltr" className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl overflow-hidden text-[#1E2229] text-left">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 sm:p-5 bg-[#0F3460] text-white border-b border-[#F5EFE6]/15">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-white">
-            {lang === 'ar' ? titleAr : titleEn}
+            {titleEn}
           </h3>
-          <p className="text-xs text-white/75 mt-0.5">
-            {lang === 'ar'
-              ? 'اختر التصنيف التشريحي ثم انقر على أي بطاقة لفتح العارض التفاعلي المكبر والدبابيس المرقمة'
-              : 'Filter by anatomical system and tap any card to open the full-screen Pan & Zoom hotspot inspector'}
+          <p className="text-xs text-white/80 mt-0.5">
+            Filter by anatomical system and tap any card to open the full-screen Pan &amp; Zoom hotspot inspector
           </p>
         </div>
 
@@ -125,7 +115,7 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="tablist"
-          aria-label={lang === 'ar' ? 'تصفية التشريح الجراحي' : 'Filter Surgical Anatomy'}
+          aria-label="Filter Surgical Anatomy"
         >
           {filterTabs.map((tab) => {
             const active = activeSystem === tab.id;
@@ -138,15 +128,14 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
                 onClick={() => setActiveSystem(tab.id)}
                 className={`btn-press min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                    : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                    ? 'bg-[#F5EFE6] border-[#F5EFE6] text-[#1E2229]'
+                    : 'bg-[#1E2229] border-[#F5EFE6]/15 text-white hover:border-[#F5EFE6]/50'
                 }`}
               >
-                {tab.emoji && <span aria-hidden="true">{tab.emoji}</span>}
-                <span>{lang === 'ar' ? tab.ar : tab.en}</span>
+                <span>{tab.en}</span>
                 <span
                   className={`font-mono-num text-[11px] ${
-                    active ? 'text-[#1D2733]/80' : 'text-white/70'
+                    active ? 'text-[#0F3460]' : 'text-white/75'
                   }`}
                 >
                   ({tab.count})
@@ -158,7 +147,7 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
       </div>
 
       {/* Filtered Anatomical Icon Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {filteredCards.map((card) => {
           const pinCount = card.hotspots?.length ?? 1;
           return (
@@ -166,41 +155,41 @@ export const AnatomyGallerySection: React.FC<AnatomyGallerySectionProps> = ({
               key={card.id}
               type="button"
               onClick={() => setInspectedCard(card)}
-              className="btn-press group text-start bg-[#1D2733] border border-white/15 hover:border-[#FBB836] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
+              className="btn-press group text-start bg-white border border-[#0F3460]/20 hover:border-[#0F3460] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
             >
               <div className="space-y-3 w-full">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#FBB836] font-semibold">
+                  <span className="text-[#0F3460] font-semibold">
                     {getSystemLabel(card.anatomy_system)}
                   </span>
-                  <span className="font-mono-num text-white/90 font-medium truncate">
+                  <span className="font-mono-num text-[#1E2229] bg-[#DBEAFE] px-2 py-0.5 rounded font-semibold truncate">
                     {card.diameter}
                   </span>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#0A4366] border border-white/15 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#0F3460] flex items-center justify-center shrink-0">
                     <ClinicalIcon type={card.iconType} className="w-8 h-8" />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-sm font-bold text-white group-hover:text-[#FBB836] transition-colors leading-snug">
-                      {pickText(card.title, lang)}
+                    <h4 className="text-sm font-bold text-[#1E2229] group-hover:text-[#0F3460] transition-colors leading-snug">
+                      {pickText(card.title, 'en')}
                     </h4>
-                    <p className="text-xs text-white/75 mt-1 line-clamp-2 leading-relaxed">
-                      {pickText(card.subtitle, lang)}
+                    <p className="text-xs text-[#1E2229]/75 mt-1 line-clamp-2 leading-relaxed">
+                      {pickText(card.subtitle, 'en')}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="w-full pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] text-white/75">
+              <div className="w-full pt-2.5 border-t border-[#0F3460]/15 flex items-center justify-between gap-2 text-[11px] text-[#1E2229]/75">
                 <span className="inline-flex items-center gap-1 font-mono-num">
-                  <MapPin className="w-3.5 h-3.5 text-[#FBB836]" />
-                  {pinCount} {lang === 'ar' ? 'نقاط تشريحية' : 'Pins'}
+                  <MapPin className="w-3.5 h-3.5 text-[#0F3460]" />
+                  {pinCount} Pins
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#FBB836] font-semibold">
+                <span className="inline-flex items-center gap-1 text-[#0F3460] font-semibold">
                   <Maximize2 className="w-3.5 h-3.5" />
-                  {lang === 'ar' ? 'تكبير وفحص' : 'Pan & Zoom'}
+                  Pan &amp; Zoom
                 </span>
               </div>
             </button>

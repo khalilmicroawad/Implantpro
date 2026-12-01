@@ -71,22 +71,22 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
   return (
     <section className="space-y-5">
       {/* Stage 1 Breadcrumb & Progress Banner */}
-      <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 space-y-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {onBackToRoadmap && (
               <button
                 type="button"
                 onClick={onBackToRoadmap}
-                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1D2733] border border-white/15 hover:border-[#FBB836] text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1E2229] border border-[#F5EFE6]/15 hover:border-[#F5EFE6]/45 text-xs font-semibold text-white inline-flex items-center gap-1.5"
               >
-                <BackIcon className="w-4 h-4 text-[#FBB836]" />
-                <span>{lang === 'ar' ? 'خريطة المراحل' : 'Roadmap'}</span>
+                <BackIcon className="w-4 h-4 text-[#F5EFE6]" />
+                <span>Roadmap</span>
               </button>
             )}
 
-            <span className="px-2.5 py-1 rounded-full bg-[#FBB836] text-[#1D2733] text-xs font-bold">
-              {lang === 'ar' ? 'المرحلة 1 · الأساس الإلزامي' : 'Stage 1 · Foundation'}
+            <span className="px-2.5 py-1 rounded-full bg-[#F5EFE6] text-[#0F3460] text-xs font-bold">
+              Stage 1 · Foundation
             </span>
           </div>
 
@@ -94,11 +94,9 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
             <button
               type="button"
               onClick={onGoToNextStage}
-              className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#1D2733] border border-[#FBB836]/60 hover:border-[#FBB836] text-xs font-bold text-[#FBB836] inline-flex items-center gap-1.5"
+              className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#F5EFE6] hover:bg-white text-xs font-bold text-[#0F3460] inline-flex items-center gap-1.5"
             >
-              <span>
-                {lang === 'ar' ? 'المرحلة 2: المرضى ذوو الحالات الخاصة' : 'Stage 2: Medically Compromised'}
-              </span>
+              <span>Stage 2: Medically Compromised</span>
               <NextIcon className="w-3.5 h-3.5" />
             </button>
           )}
@@ -109,23 +107,21 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
             <h2 dir="ltr" className="text-lg sm:text-xl font-bold text-white">
               Anatomy of Head
             </h2>
-            <p className="text-xs text-white/80 mt-0.5">
-              {lang === 'ar'
-                ? 'اختر أي لوحة للدراسة المركّزة أو اختبار التسميات التفاعلي (Pin & Drag)'
-                : 'Select any diagram for clean study or interactive Pin & Drag labeling'}
+            <p className="text-xs text-[#F5EFE6]/80 mt-0.5">
+              Select any diagram for clean study or interactive Pin &amp; Drag labeling
             </p>
           </div>
 
           <div className="min-w-[180px] space-y-1.5">
             <div className="flex items-center justify-between text-xs font-mono-num">
-              <span className="text-white/80">
-                {completedCount} / {totalCount} {lang === 'ar' ? 'مكتمل' : 'Completed'}
+              <span className="text-[#F5EFE6]/85">
+                {completedCount} / {totalCount} Completed
               </span>
-              <span className="text-[#FBB836] font-bold">{stagePct}%</span>
+              <span className="text-white font-bold">{stagePct}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#1D2733] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[#1E2229] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#FBB836] transition-all duration-300"
+                className="h-full rounded-full bg-[#F5EFE6] transition-all duration-300"
                 style={{ width: `${stagePct}%` }}
               />
             </div>
@@ -135,9 +131,9 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
 
       {/* Loading State / Clean Decluttered Thumbnail Grid */}
       {loading && sortedDiagrams.length === 0 ? (
-        <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium text-white/80">
-            {lang === 'ar' ? 'جارٍ تحميل اللوحات التشريحية...' : 'Loading anatomy diagrams...'}
+        <div className="bg-[#F5EFE6] border border-[#0F3460]/20 text-[#1E2229] rounded-2xl p-10 text-center">
+          <p className="text-sm font-medium text-[#1E2229]/80">
+            Loading anatomy diagrams...
           </p>
         </div>
       ) : (
@@ -148,17 +144,17 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
             return (
               <article
                 key={diagram.id}
-                className={`bg-[#0A4366] border rounded-2xl overflow-hidden flex flex-col justify-between transition-colors ${
+                className={`bg-[#F5EFE6] border rounded-2xl overflow-hidden flex flex-col justify-between text-[#1E2229] transition-colors ${
                   isCompleted
-                    ? 'border-[#FBB836]/80 hover:border-[#FBB836]'
-                    : 'border-white/15 hover:border-[#FBB836]/75'
+                    ? 'border-[#059669] ring-1 ring-[#059669]/30'
+                    : 'border-[#0F3460]/20 hover:border-[#0F3460]'
                 }`}
               >
                 {/* Crisp Thumbnail */}
                 <button
                   type="button"
                   onClick={() => setViewerState({ diagram, mode: 'study' })}
-                  className="group relative w-full aspect-[16/10] bg-[#1D2733] overflow-hidden focus:outline-none"
+                  className="group relative w-full aspect-[16/10] bg-[#1E2229] overflow-hidden focus:outline-none"
                   aria-label={`Study ${displayTitle}`}
                 >
                   <PureAnatomyImage
@@ -173,10 +169,10 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                 <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                   <div dir="ltr" className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
+                      <h3 className="text-sm sm:text-base font-bold text-[#1E2229] leading-snug">
                         {displayTitle}
                       </h3>
-                      <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#1D2733] border border-white/15 text-[11px] font-mono-num font-medium text-white">
+                      <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#0F3460]/20 text-[11px] font-mono-num font-bold text-[#0F3460]">
                         {diagram.labels.length} Labels
                       </span>
                     </div>
@@ -187,8 +183,8 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                         onClick={() => onToggleDiagramComplete(diagram.id)}
                         className={`inline-flex items-center gap-1.5 text-[11px] font-semibold transition-colors ${
                           isCompleted
-                            ? 'text-[#FBB836]'
-                            : 'text-white/75 hover:text-white'
+                            ? 'text-[#065F46]'
+                            : 'text-[#1E2229]/70 hover:text-[#0F3460]'
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -201,9 +197,9 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                     <button
                       type="button"
                       onClick={() => setViewerState({ diagram, mode: 'study' })}
-                      className="btn-press min-h-[44px] px-3 rounded-xl bg-[#1D2733] border border-white/20 hover:border-[#FBB836] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5"
+                      className="btn-press min-h-[44px] px-3 rounded-xl bg-white border border-[#0F3460]/25 hover:border-[#0F3460] text-xs font-bold text-[#0F3460] inline-flex items-center justify-center gap-1.5"
                     >
-                      <BookOpen className="w-3.5 h-3.5 text-[#FBB836]" />
+                      <BookOpen className="w-3.5 h-3.5" />
                       <span>Study</span>
                     </button>
 
@@ -211,7 +207,7 @@ export const PureAnatomyGrid: React.FC<PureAnatomyGridProps> = ({
                       type="button"
                       onClick={() => setViewerState({ diagram, mode: 'play' })}
                       disabled={diagram.labels.length === 0}
-                      className="btn-press min-h-[44px] px-3 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="btn-press min-h-[44px] px-3 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Gamepad2 className="w-3.5 h-3.5" />
                       <span>Play</span>

@@ -61,55 +61,53 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
     };
   }, [initialLesson]);
 
-  const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const BackIcon = ArrowLeft;
 
   const allQuizzesCorrect =
     lesson.quizzes.length > 0 &&
     lesson.quizzes.every((q) => selectedAnswers[q.id] === q.correctIndex);
 
   return (
-    <div className="space-y-6">
+    <div dir="ltr" className="space-y-6 text-left">
       {/* Top Lesson Bar */}
-      <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5">
+      <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <button
             type="button"
             onClick={onBack}
-            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1D2733] border border-white/15 text-xs font-semibold text-white hover:border-[#FBB836]"
+            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-xs font-semibold text-white hover:border-[#F5EFE6]/50"
           >
             <BackIcon className="w-4 h-4" />
-            <span>{lang === 'ar' ? 'العودة إلى خارطة الطريق' : 'Back to Roadmap'}</span>
+            <span>Back to Roadmap</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowPocketModal(true)}
-            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#FBB836] text-[#1D2733] text-xs font-bold hover:opacity-90"
+            className="btn-press min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#F5EFE6] text-[#1E2229] text-xs font-bold hover:opacity-90"
           >
-            <FileText className="w-4 h-4" />
-            <span>{lang === 'ar' ? 'بروتوكول الجيب السريري' : 'Pocket Protocol'}</span>
+            <FileText className="w-4 h-4 text-[#0F3460]" />
+            <span>Pocket Protocol</span>
           </button>
         </div>
 
-        <div className="text-xs text-[#FBB836] font-medium">
-          {lang === 'ar' ? `المستوى ${lesson.level_number}` : `Level ${lesson.level_number}`}
+        <div className="text-xs text-[#DBEAFE] font-medium">
+          {`Level ${lesson.level_number}`}
           {' · '}
           <span className="font-mono-num">{lesson.durationMinutes} min</span>
           {loadingDetails && (
             <>
               {' · '}
-              <span className="text-white/70">
-                {lang === 'ar' ? 'مزامنة البيانات...' : 'Syncing details...'}
-              </span>
+              <span className="text-white/75">Syncing details...</span>
             </>
           )}
         </div>
 
         <h1 className="text-lg sm:text-2xl font-bold text-white mt-1 leading-snug" style={{ textWrap: 'balance' }}>
-          {pickText(lesson.title, lang)}
+          {pickText(lesson.title, 'en')}
         </h1>
         <p className="text-sm text-white/80 mt-1.5 leading-relaxed">
-          {pickText(lesson.summary, lang)}
+          {pickText(lesson.summary, 'en')}
         </p>
       </div>
 
@@ -158,31 +156,31 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* 5. Clinical Pearls & Critical Red Flag Warning */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-5">
-          <div className="flex items-center gap-2 text-[#FBB836] font-bold text-sm mb-3">
-            <Lightbulb className="w-4 h-4 shrink-0" />
-            <span>{lang === 'ar' ? 'الدرر السريرية (Clinical Pearls)' : 'Clinical Pearls'}</span>
+        <div className="bg-[#F5EFE6] border border-[#059669] rounded-2xl p-5 text-[#1E2229]">
+          <div className="flex items-center gap-2 text-[#065F46] font-bold text-sm mb-3">
+            <Lightbulb className="w-4 h-4 text-[#059669] shrink-0" />
+            <span>Clinical Pearls</span>
           </div>
-          <ul className="space-y-2.5 text-sm text-white leading-relaxed">
+          <ul className="space-y-2.5 text-sm text-[#1E2229] leading-relaxed">
             {lesson.pearls.map((pearl, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span className="text-[#FBB836] font-bold mt-0.5">•</span>
-                <span>{pickText(pearl, lang)}</span>
+                <span className="text-[#059669] font-bold mt-0.5">•</span>
+                <span>{pickText(pearl, 'en')}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="bg-rose-500/20 border border-rose-400/60 rounded-2xl p-5">
-          <div className="flex items-center gap-2 text-rose-300 font-bold text-sm mb-3">
-            <AlertOctagon className="w-4 h-4 shrink-0" />
-            <span>{lang === 'ar' ? 'تحذير جراحي حرج (Critical Red Flag)' : 'Critical Red Flag Warning'}</span>
+        <div className="bg-[#FEE2E2] border-2 border-[#DC2626] rounded-2xl p-5 text-[#991B1B]">
+          <div className="flex items-center gap-2 text-[#991B1B] font-bold text-sm mb-3">
+            <AlertOctagon className="w-4 h-4 text-[#DC2626] shrink-0" />
+            <span>Critical Red Flag Warning</span>
           </div>
-          <ul className="space-y-2.5 text-sm text-rose-100 leading-relaxed">
+          <ul className="space-y-2.5 text-sm text-[#1E2229] leading-relaxed">
             {lesson.redFlags.map((flag, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span className="text-rose-300 font-bold mt-0.5">!</span>
-                <span>{pickText(flag, lang)}</span>
+                <span className="text-[#DC2626] font-bold mt-0.5">!</span>
+                <span>{pickText(flag, 'en')}</span>
               </li>
             ))}
           </ul>
@@ -190,24 +188,22 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       </div>
 
       {/* 6. Gamified Micro-Quiz & Lesson Completion */}
-      <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+      <section className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-5 space-y-5 text-[#1E2229]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F3460]/20 pb-3">
           <div>
-            <h3 className="text-base font-bold text-white">
-              {lang === 'ar' ? 'الاختبار السريري السريع (Micro-Quiz)' : 'Clinical Knowledge Check'}
+            <h3 className="text-base font-bold text-[#1E2229]">
+              Clinical Knowledge Check
             </h3>
-            <p className="text-xs text-white/75">
-              {lang === 'ar'
-                ? 'أجب عن الأسئلة لتثبيت المعلومات السريرية وفتح المستوى التالي'
-                : 'Answer the clinical questions to verify mastery and unlock the next level'}
+            <p className="text-xs text-[#1E2229]/75">
+              Answer the clinical questions to verify mastery and unlock the next level
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowPocketModal(true)}
-            className="btn-press min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#1D2733] border border-white/15 text-xs font-semibold text-[#FBB836] hover:border-[#FBB836]"
+            className="btn-press min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#0F3460] text-xs font-semibold text-white hover:opacity-90"
           >
-            {lang === 'ar' ? 'ملخص الأرقام السريرية' : 'View Pocket Protocol'}
+            View Pocket Protocol
           </button>
         </div>
 
@@ -218,10 +214,10 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
             const isRight = chosen === quiz.correctIndex;
 
             return (
-              <div key={quiz.id} className="bg-[#1D2733] border border-white/15 rounded-xl p-4 space-y-3">
-                <div className="text-sm font-semibold text-white">
-                  <span className="font-mono-num text-[#FBB836] me-2">Q{qIdx + 1}.</span>
-                  {pickText(quiz.question, lang)}
+              <div key={quiz.id} className="bg-white border border-[#0F3460]/20 rounded-xl p-4 space-y-3">
+                <div className="text-sm font-semibold text-[#1E2229]">
+                  <span className="font-mono-num text-[#0F3460] me-2">Q{qIdx + 1}.</span>
+                  {pickText(quiz.question, 'en')}
                 </div>
 
                 <div className="space-y-2">
@@ -237,17 +233,17 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                         onClick={() =>
                           setSelectedAnswers((prev) => ({ ...prev, [quiz.id]: optIdx }))
                         }
-                        className={`btn-press w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 ${
+                        className={`btn-press w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 transition-colors ${
                           showCorrect
-                            ? 'bg-[#FBB836]/20 border-[#FBB836] text-white font-semibold'
+                            ? 'bg-[#D1FAE5] border-[#059669] text-[#065F46] font-semibold'
                             : showWrong
-                              ? 'bg-rose-500/20 border-rose-400 text-rose-100'
-                              : 'bg-[#0A4366] border-white/15 text-white hover:border-[#FBB836]'
+                              ? 'bg-[#FEE2E2] border-[#DC2626] text-[#991B1B]'
+                              : 'bg-[#F5EFE6] border-[#0F3460]/20 text-[#1E2229] hover:border-[#0F3460]'
                         }`}
                       >
-                        <span>{pickText(opt, lang)}</span>
-                        {showCorrect && <CheckCircle2 className="w-4 h-4 text-[#FBB836] shrink-0" />}
-                        {showWrong && <XCircle className="w-4 h-4 text-rose-400 shrink-0" />}
+                        <span>{pickText(opt, 'en')}</span>
+                        {showCorrect && <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0" />}
+                        {showWrong && <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />}
                       </button>
                     );
                   })}
@@ -257,20 +253,14 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   <div
                     className={`rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border ${
                       isRight
-                        ? 'bg-[#0A4366] border-[#FBB836]/60 text-white'
-                        : 'bg-rose-500/20 border-rose-400/60 text-rose-100'
+                        ? 'bg-[#D1FAE5] border-[#059669] text-[#065F46]'
+                        : 'bg-[#FEE2E2] border-[#DC2626] text-[#991B1B]'
                     }`}
                   >
                     <strong className="me-1">
-                      {isRight
-                        ? lang === 'ar'
-                          ? 'إجابة صحيحة:'
-                          : 'Correct:'
-                        : lang === 'ar'
-                          ? 'توضيح سريري:'
-                          : 'Clinical Rationale:'}
+                      {isRight ? 'Correct:' : 'Clinical Rationale:'}
                     </strong>
-                    {pickText(quiz.explanation, lang)}
+                    {pickText(quiz.explanation, 'en')}
                   </div>
                 )}
               </div>
@@ -279,33 +269,23 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-white/75">
+          <div className="text-xs text-[#1E2229]/75">
             {allQuizzesCorrect
-              ? lang === 'ar'
-                ? 'تمت الإجابة على جميع الأسئلة بنجاح.'
-                : 'All clinical checks passed.'
-              : lang === 'ar'
-                ? 'يمكنك إتمام الدرس في أي وقت أو بعد إكمال الاختبار.'
-                : 'Complete the quiz or mark lesson complete when ready.'}
+              ? 'All clinical checks passed.'
+              : 'Complete the quiz or mark lesson complete when ready.'}
           </div>
           <button
             type="button"
             onClick={() => onMarkComplete(lesson.id)}
-            className={`btn-press min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm ${
+            className={`btn-press min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors ${
               isCompleted
-                ? 'bg-[#FBB836]/20 border border-[#FBB836] text-[#FBB836]'
-                : 'bg-[#FBB836] text-[#1D2733] hover:opacity-90'
+                ? 'bg-[#D1FAE5] border border-[#059669] text-[#065F46]'
+                : 'bg-[#0F3460] text-white hover:opacity-90'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
-              {isCompleted
-                ? lang === 'ar'
-                  ? 'تم إتمام الدرس بنجاح'
-                  : 'Lesson Completed'
-                : lang === 'ar'
-                  ? 'اعتماد إتمام الدرس'
-                  : 'Mark Lesson Complete'}
+              {isCompleted ? 'Lesson Completed' : 'Mark Lesson Complete'}
             </span>
           </button>
         </div>

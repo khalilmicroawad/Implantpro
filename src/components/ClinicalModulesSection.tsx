@@ -41,7 +41,7 @@ function renderHighlightedLine(text: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-[#FBB836]/20 border border-[#FBB836]/45 text-[#FBB836] font-mono-num text-[11px] font-semibold"
+          className="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-[#DBEAFE] border border-[#0F3460]/25 text-[#0F3460] font-mono-num text-[11px] font-semibold"
         >
           {part}
         </span>
@@ -53,7 +53,6 @@ function renderHighlightedLine(text: string): React.ReactNode {
 
 export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
   modules,
-  lang,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<'all' | ImplantModuleCategory>('all');
   const [checklistModes, setChecklistModes] = useState<Record<string, boolean>>({});
@@ -111,37 +110,33 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
 
   return (
     <section className="space-y-4">
-      {/* Arabic Section Header + English Filter Pills */}
-      <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4">
+      {/* Section Header + Filter Chips */}
+      <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 space-y-4 text-white">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white">
               {activeCategoryMeta
-                ? `${activeCategoryMeta.titleAr} (${activeCategoryMeta.shortEn})`
-                : lang === 'ar'
-                  ? 'المرجع السريري التفاعلي — بروتوكولات وقياسات الزراعة'
-                  : 'Interactive Clinical Reference Modules'}
+                ? `${activeCategoryMeta.titleEn} (${activeCategoryMeta.shortEn})`
+                : 'Interactive Clinical Reference Modules'}
             </h2>
-            <p className="text-xs text-white/75 mt-0.5">
-              {lang === 'ar'
-                ? 'بطاقات سريرية مختصرة مع إبراز القياسات، وضع قائمة الخطوات التفاعلي، والنطق الصوتي الإنجليزي'
-                : 'Scannable clinical cards with highlighted measurements, step checklists, and English audio pronunciation'}
+            <p className="text-xs text-white/80 mt-0.5">
+              Scannable clinical cards with highlighted measurements, step checklists, and English audio pronunciation
             </p>
           </div>
-          <span className="text-xs font-mono-num text-white/75 shrink-0">
-            {filteredModules.length} {lang === 'ar' ? 'بطاقات' : 'Cards'}
+          <span className="text-xs font-mono-num text-[#DBEAFE] shrink-0">
+            {filteredModules.length} Cards
           </span>
         </div>
 
-        {/* Category Filter Pills (English labels) */}
+        {/* Category Filter Buttons */}
         <div dir="ltr" className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
             className={`btn-press min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition-colors ${
               selectedCategory === 'all'
-                ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                ? 'bg-white border-white text-[#0F3460]'
+                : 'bg-[#1E2229]/60 border-[#F5EFE6]/25 text-[#F5EFE6] hover:bg-[#1E2229]'
             }`}
           >
             All
@@ -155,8 +150,8 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`btn-press min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                    : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                    ? 'bg-white border-white text-[#0F3460]'
+                    : 'bg-[#1E2229]/60 border-[#F5EFE6]/25 text-[#F5EFE6] hover:bg-[#1E2229]'
                 }`}
               >
                 {cat.shortEn}
@@ -168,10 +163,8 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
 
       {/* Clinical Module Cards */}
       {filteredModules.length === 0 ? (
-        <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-8 text-center text-sm text-white/75">
-          {lang === 'ar'
-            ? 'لا توجد بطاقات في هذا التصنيف بعد. يمكنك لصق نص مرجعي من لوحة الإدارة.'
-            : 'No modules in this category yet. Paste textbook content from the Admin Panel.'}
+        <div className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-8 text-center text-sm text-[#1E2229]/80">
+          No modules in this category yet. Paste textbook content from the Admin Panel.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -221,13 +214,13 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
             return (
               <article
                 key={mod.id}
-                className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 flex flex-col gap-4"
+                className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-5 flex flex-col gap-4 text-[#1E2229]"
               >
                 {/* Card Header: Category Kicker + English Title + TTS Button + Checklist Mode Toggle */}
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#FBB836]">
-                      {catMeta?.titleAr} · {catMeta?.shortEn}
+                    <span className="text-xs font-semibold text-[#0F3460]">
+                      {catMeta?.titleEn || catMeta?.shortEn}
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -236,12 +229,12 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                         onClick={() => toggleChecklistMode(mod.id)}
                         className={`btn-press min-h-[34px] px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                           isChecklist
-                            ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                            : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                            ? 'bg-[#0F3460] border-[#0F3460] text-white'
+                            : 'bg-white border-[#0F3460]/25 text-[#0F3460] hover:border-[#0F3460]'
                         }`}
                       >
                         <ListChecks className="w-3.5 h-3.5" />
-                        <span>{lang === 'ar' ? 'قائمة خطوات' : 'Checklist'}</span>
+                        <span>Checklist</span>
                       </button>
 
                       <button
@@ -253,7 +246,7 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                           }))
                         }
                         aria-label={isExpanded ? 'Collapse card' : 'Expand card'}
-                        className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-white hover:border-[#FBB836]"
+                        className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg bg-white border border-[#0F3460]/25 text-[#0F3460] hover:border-[#0F3460]"
                       >
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" />
@@ -265,7 +258,7 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                   </div>
 
                   <div dir="ltr" className="flex items-start justify-between gap-3">
-                    <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
+                    <h3 className="text-base sm:text-lg font-bold text-[#1E2229] leading-snug">
                       {mod.title_en}
                     </h3>
                     <button
@@ -273,7 +266,7 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                       onClick={() => speakAnatomyTerm(mod.title_en)}
                       title={`Pronounce: ${mod.title_en}`}
                       aria-label={`Pronounce ${mod.title_en}`}
-                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-xl bg-[#1D2733] border border-white/15 text-[#FBB836] hover:border-[#FBB836]"
+                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-xl bg-[#0F3460] text-white hover:bg-[#0F3460]/90"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -288,7 +281,7 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                           type="button"
                           onClick={() => speakAnatomyTerm(badge)}
                           title="Tap to pronounce measurement"
-                          className="btn-press px-2.5 py-1 rounded-full bg-[#1D2733] border border-[#FBB836]/50 text-[#FBB836] font-mono-num text-[11px] font-semibold hover:bg-[#FBB836] hover:text-[#1D2733] transition-colors"
+                          className="btn-press px-2.5 py-1 rounded-full bg-[#DBEAFE] border border-[#0F3460]/25 text-[#0F3460] font-mono-num text-[11px] font-semibold hover:bg-[#0F3460] hover:text-white transition-colors"
                         >
                           {badge}
                         </button>
@@ -299,19 +292,18 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
 
                 {/* Checklist Progress Header when Active */}
                 {isExpanded && isChecklist && totalSteps > 0 && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#1D2733] border border-white/15 text-xs">
-                    <span className="font-mono-num font-bold text-[#FBB836]">
-                      {doneSteps} / {totalSteps}{' '}
-                      {lang === 'ar' ? 'خطوات مكتملة' : 'Steps Checked'}
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#0F3460]/20 text-xs">
+                    <span className="font-mono-num font-bold text-[#0F3460]">
+                      {doneSteps} / {totalSteps} Steps Checked
                     </span>
                     {doneSteps > 0 && (
                       <button
                         type="button"
                         onClick={() => resetModuleSteps(mod)}
-                        className="inline-flex items-center gap-1 text-white/75 hover:text-white"
+                        className="inline-flex items-center gap-1 text-[#0F3460] hover:underline font-medium"
                       >
                         <RotateCcw className="w-3 h-3" />
-                        <span>{lang === 'ar' ? 'إعادة' : 'Reset'}</span>
+                        <span>Reset</span>
                       </button>
                     )}
                   </div>
@@ -319,18 +311,18 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
 
                 {/* Structured Content Sections */}
                 {isExpanded && (
-                  <div dir="ltr" className="space-y-4 pt-2 border-t border-white/15">
+                  <div dir="ltr" className="space-y-4 pt-2 border-t border-[#0F3460]/15">
                     {mod.structured_content.map((sec, sIdx) => (
                       <div key={`${mod.id}-sec-${sIdx}`} className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-[#FBB836]">
+                          <h4 className="text-sm font-bold text-[#0F3460]">
                             {sec.heading}
                           </h4>
                           <button
                             type="button"
                             onClick={() => speakAnatomyTerm(sec.heading)}
                             aria-label={`Pronounce ${sec.heading}`}
-                            className="btn-press min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg bg-[#1D2733] text-white/80 hover:text-[#FBB836]"
+                            className="btn-press min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg bg-white border border-[#0F3460]/20 text-[#0F3460] hover:bg-[#0F3460] hover:text-white"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                           </button>
@@ -348,8 +340,8 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                                   <div
                                     className={`flex items-start justify-between gap-2 rounded-xl border p-2.5 transition-colors ${
                                       isChecked
-                                        ? 'bg-[#1D2733] border-[#FBB836]'
-                                        : 'bg-[#1D2733] border-white/15'
+                                        ? 'bg-[#D1FAE5]/60 border-[#059669]'
+                                        : 'bg-white border-[#0F3460]/20'
                                     }`}
                                   >
                                     <button
@@ -358,15 +350,15 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                                       className="flex-1 text-start flex items-start gap-2.5 min-h-[28px]"
                                     >
                                       {isChecked ? (
-                                        <CheckSquare className="w-4 h-4 text-[#FBB836] shrink-0 mt-0.5" />
+                                        <CheckSquare className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                                       ) : (
-                                        <Square className="w-4 h-4 text-white/60 shrink-0 mt-0.5" />
+                                        <Square className="w-4 h-4 text-[#0F3460]/60 shrink-0 mt-0.5" />
                                       )}
                                       <span
                                         className={`text-xs sm:text-sm leading-relaxed ${
                                           isChecked
-                                            ? 'line-through text-white/60'
-                                            : 'text-white'
+                                            ? 'line-through text-[#1E2229]/55'
+                                            : 'text-[#1E2229]'
                                         }`}
                                       >
                                         {renderHighlightedLine(point)}
@@ -376,7 +368,7 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                                       type="button"
                                       onClick={() => speakAnatomyTerm(point)}
                                       aria-label="Pronounce step"
-                                      className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-white/70 hover:text-[#FBB836]"
+                                      className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-[#0F3460]/75 hover:text-[#0F3460]"
                                     >
                                       <Volume2 className="w-3.5 h-3.5" />
                                     </button>
@@ -388,17 +380,17 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
                             return (
                               <li
                                 key={stepKey}
-                                className="flex items-start justify-between gap-2 text-xs sm:text-sm text-white/90 leading-relaxed"
+                                className="flex items-start justify-between gap-2 text-xs sm:text-sm text-[#1E2229] leading-relaxed bg-white/75 rounded-lg px-3 py-2 border border-[#0F3460]/10"
                               >
                                 <div className="flex items-start gap-2 flex-1">
-                                  <span className="text-[#FBB836] font-bold mt-0.5">•</span>
+                                  <span className="text-[#0F3460] font-bold mt-0.5">•</span>
                                   <span>{renderHighlightedLine(point)}</span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => speakAnatomyTerm(point)}
                                   aria-label="Pronounce clinical point"
-                                  className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-white/70 hover:text-[#FBB836]"
+                                  className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-[#0F3460]/75 hover:text-[#0F3460]"
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
@@ -409,16 +401,16 @@ export const ClinicalModulesSection: React.FC<ClinicalModulesSectionProps> = ({
 
                         {/* Optional Clinical Tip Callout */}
                         {sec.clinical_tip && (
-                          <div className="flex items-start justify-between gap-2 rounded-xl bg-[#1D2733] border border-[#FBB836]/45 px-3 py-2.5 text-xs text-white leading-relaxed">
+                          <div className="flex items-start justify-between gap-2 rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2.5 text-xs text-[#92400E] leading-relaxed">
                             <div className="flex items-start gap-2">
-                              <Lightbulb className="w-4 h-4 text-[#FBB836] shrink-0 mt-0.5" />
+                              <Lightbulb className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
                               <span>{renderHighlightedLine(sec.clinical_tip)}</span>
                             </div>
                             <button
                               type="button"
                               onClick={() => speakAnatomyTerm(sec.clinical_tip || '')}
                               aria-label="Pronounce clinical tip"
-                              className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-[#FBB836] hover:text-white"
+                              className="btn-press min-h-[28px] min-w-[28px] shrink-0 flex items-center justify-center rounded-lg text-[#92400E] hover:bg-[#D97706]/15"
                             >
                               <Volume2 className="w-3.5 h-3.5" />
                             </button>

@@ -122,40 +122,32 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Compact Clinical Curriculum Banner + Overall Progress Ring */}
-      <section className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 sm:p-6">
+      <section className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-5 sm:p-6 text-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FBB836]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5EFE6]/85">
               <Compass className="w-3.5 h-3.5" />
-              <span>
-                {lang === 'ar'
-                  ? 'المسار السريري المتدرج لزراعة الأسنان · 6 مراحل'
-                  : 'Progressive 6-Stage Clinical Dental Implantology Roadmap'}
-              </span>
+              <span>Progressive 6-Stage Clinical Dental Implantology Roadmap</span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug">
-              {lang === 'ar'
-                ? 'خارطة طريق زراعة الأسنان السريرية'
-                : 'Clinical Dental Implantology Roadmap'}
+              Clinical Dental Implantology Roadmap
             </h1>
 
-            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-              {lang === 'ar'
-                ? 'مسار تعليمي عملي خطوة بخطوة للأطباء: يبدأ بالتشريح الجراحي الأساسي ثم التخطيط ثلاثي الأبعاد والأدوات والحفر والتثبيت والتركيبات.'
-                : 'Step-by-step surgical learning pathway from foundation head anatomy to 3D CBCT planning, drilling protocols, insertion, and prosthetics.'}
+            <p className="text-xs sm:text-sm text-[#F5EFE6]/85 leading-relaxed">
+              Step-by-step surgical learning pathway from foundation head anatomy to medically compromised patient triage, 3D CBCT planning, drilling protocols, insertion, and prosthetics.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3.5 shrink-0">
-            <div className="flex items-center gap-3 bg-[#1D2733] border border-white/15 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-3 bg-[#1E2229] border border-[#F5EFE6]/15 rounded-xl px-4 py-3">
               <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.15)" strokeWidth="4" fill="none" />
+                <circle cx="24" cy="24" r="20" stroke="rgba(245,239,230,0.2)" strokeWidth="4" fill="none" />
                 <circle
                   cx="24"
                   cy="24"
                   r="20"
-                  stroke="#FBB836"
+                  stroke="#F5EFE6"
                   strokeWidth="4"
                   fill="none"
                   strokeDasharray={125.6}
@@ -167,9 +159,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 <div className="text-lg font-mono-num font-bold text-white tabular-nums">
                   {overallPercent}%
                 </div>
-                <div className="text-xs text-white/80 tabular-nums">
-                  {totalCompleted}/{totalItems}{' '}
-                  {lang === 'ar' ? 'مكتمل' : 'Completed'}
+                <div className="text-xs text-[#F5EFE6]/80 tabular-nums">
+                  {totalCompleted}/{totalItems} Completed
                 </div>
               </div>
             </div>
@@ -177,17 +168,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectStage(1)}
-              className="btn-press min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0"
+              className="btn-press min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5EFE6] hover:bg-white text-[#0F3460] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0"
             >
               <Scan className="w-4 h-4" />
-              <span>{lang === 'ar' ? 'ابدأ من المرحلة 1: التشريح' : 'Start Stage 1: Anatomy'}</span>
+              <span>Start Stage 1: Anatomy</span>
             </button>
           </div>
         </div>
       </section>
 
       {/* Vertical 6-Stage Progression Stepper */}
-      <section aria-label={lang === 'ar' ? 'مراحل التعلم الست' : '6 Clinical Stages'} className="relative">
+      <section aria-label="6 Clinical Stages" className="relative">
         <div className="space-y-4">
           {CLINICAL_ROADMAP_STAGES.map((stage, idx) => {
             const stat = stageStats[idx];
@@ -205,8 +196,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     aria-label={`Open Stage ${stage.stage_number}`}
                     className={`btn-press w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 font-mono-num text-sm font-extrabold flex items-center justify-center z-10 transition-colors ${
                       isCompleted || isStage1
-                        ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                        : 'bg-[#0A4366] border-white/25 text-white hover:border-[#FBB836] hover:text-[#FBB836]'
+                        ? 'bg-[#0F3460] border-[#F5EFE6] text-white'
+                        : 'bg-[#F5EFE6] border-[#0F3460]/35 text-[#0F3460] hover:bg-[#0F3460] hover:text-white'
                     }`}
                   >
                     {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : stage.stage_number}
@@ -216,13 +207,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     <div
                       aria-hidden="true"
                       className={`w-0.5 flex-1 my-1.5 rounded-full ${
-                        isCompleted ? 'bg-[#FBB836]/70' : 'bg-white/15'
+                        isCompleted ? 'bg-[#0F3460]' : 'bg-[#F5EFE6]/20'
                       }`}
                     />
                   )}
                 </div>
 
-                {/* Stage Progression Card */}
+                {/* Stage Progression Card (#F5EFE6 Light Beige + #1E2229 Dark Grey text) */}
                 <div
                   onClick={() => onSelectStage(stage.stage_number)}
                   role="button"
@@ -233,50 +224,41 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                       onSelectStage(stage.stage_number);
                     }
                   }}
-                  className={`flex-1 bg-[#0A4366] border rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors ${
-                    isCompleted || isStage1
-                      ? 'border-[#FBB836]/60 hover:border-[#FBB836]'
-                      : 'border-white/15 hover:border-[#FBB836]'
-                  }`}
+                  className="flex-1 bg-[#F5EFE6] border border-[#0F3460]/20 hover:border-[#0F3460] text-[#1E2229] rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-2 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-num text-xs font-bold text-[#FBB836]">
+                        <span className="font-mono-num text-xs font-extrabold text-[#0F3460]">
                           Stage {stage.stage_number}
                         </span>
 
                         {stage.badge_en && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#FBB836] text-[#1D2733] text-[11px] font-bold">
-                            {lang === 'ar' && stage.badge_ar ? `${stage.badge_ar} / ${stage.badge_en}` : stage.badge_en}
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#DBEAFE] border border-[#0F3460]/30 text-[#0F3460] text-[11px] font-bold">
+                            {stage.badge_en}
                           </span>
                         )}
 
                         {isCompleted && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#FBB836] text-[#1D2733] text-[11px] font-bold">
-                            {lang === 'ar' ? 'مكتمل ✓' : 'Completed ✓'}
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] border border-[#059669] text-[#065F46] text-[11px] font-bold">
+                            Completed
                           </span>
                         )}
                       </div>
 
                       <div>
-                        <h2 dir={isStage1 ? undefined : 'ltr'} className="text-base sm:text-lg font-bold text-white leading-snug">
-                          {isStage1 ? (lang === 'ar' ? stage.title_ar : stage.title_en) : stage.title_en}
+                        <h2 dir="ltr" className="text-base sm:text-lg font-bold text-[#1E2229] leading-snug">
+                          {stage.title_en}
                         </h2>
-                        {isStage1 && (
-                          <p dir="ltr" className="text-xs font-semibold text-white/80 mt-0.5">
-                            {stage.title_en}
-                          </p>
-                        )}
                         {stage.stage_number === 2 && (
-                          <p dir="ltr" className="text-xs font-medium text-white/65 mt-0.5">
+                          <p dir="ltr" className="text-xs font-medium text-[#1E2229]/70 mt-0.5">
                             Every dentist must know
                           </p>
                         )}
                       </div>
 
-                      <p dir={isStage1 ? undefined : 'ltr'} className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                        {isStage1 ? (lang === 'ar' ? stage.subtitle_ar : stage.subtitle_en) : stage.subtitle_en}
+                      <p dir="ltr" className="text-xs sm:text-sm text-[#1E2229]/80 leading-relaxed">
+                        {stage.subtitle_en}
                       </p>
 
                       {/* Key English Topic Tags */}
@@ -284,7 +266,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                         {stage.topics_en.map((topic) => (
                           <span
                             key={topic}
-                            className="px-2.5 py-0.5 rounded-lg bg-[#1D2733] border border-white/15 text-[11px] font-medium text-white/85"
+                            className="px-2.5 py-0.5 rounded-lg bg-white/80 border border-[#0F3460]/20 text-[11px] font-medium text-[#1E2229]"
                           >
                             {topic}
                           </span>
@@ -294,46 +276,32 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 
                     {/* Stage Completion Progress Bar & Action CTA */}
                     <div className="md:w-[220px] shrink-0 flex flex-col gap-3">
-                      <div className="bg-[#1D2733] border border-white/15 rounded-xl p-3 space-y-1.5">
+                      <div className="bg-white/80 border border-[#0F3460]/20 rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-mono-num">
-                          <span className="text-white/80 inline-flex items-center gap-1">
+                          <span className="text-[#1E2229]/80 inline-flex items-center gap-1">
                             {isStage1 ? (
-                              <Scan className="w-3.5 h-3.5 text-[#FBB836]" />
+                              <Scan className="w-3.5 h-3.5 text-[#0F3460]" />
                             ) : (
-                              <Layers className="w-3.5 h-3.5 text-[#FBB836]" />
+                              <Layers className="w-3.5 h-3.5 text-[#0F3460]" />
                             )}
                             <span>
                               {stat.completed} / {stat.total}{' '}
-                              {isStage1
-                                ? lang === 'ar'
-                                  ? 'لوحة'
-                                  : 'Plates'
-                                : lang === 'ar'
-                                  ? 'دروس'
-                                  : 'Lessons'}
+                              {isStage1 ? 'Plates' : 'Lessons'}
                             </span>
                           </span>
-                          <span className="font-bold text-[#FBB836]">{stat.pct}%</span>
+                          <span className="font-bold text-[#0F3460]">{stat.pct}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-[#0A4366] overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-[#0F3460]/15 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#FBB836] transition-all duration-300"
+                            className="h-full rounded-full bg-[#0F3460] transition-all duration-300"
                             style={{ width: `${stat.pct}%` }}
                           />
                         </div>
                       </div>
 
-                      <div className="min-h-[44px] px-4 rounded-xl bg-[#1D2733] border border-white/15 hover:border-[#FBB836] text-xs font-bold text-white flex items-center justify-between gap-2">
-                        <span>
-                          {isStage1
-                            ? lang === 'ar'
-                              ? 'فتح التشريح (20 لوحة)'
-                              : 'Open Anatomy Plates'
-                            : lang === 'ar'
-                              ? 'بدء المرحلة'
-                              : 'Open Stage'}
-                        </span>
-                        <ArrowIcon className="w-4 h-4 text-[#FBB836]" />
+                      <div className="min-h-[44px] px-4 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-xs font-bold text-white flex items-center justify-between gap-2 transition-colors">
+                        <span>{isStage1 ? 'Open Anatomy Plates' : 'Open Stage'}</span>
+                        <ArrowIcon className="w-4 h-4 text-white" />
                       </div>
                     </div>
                   </div>

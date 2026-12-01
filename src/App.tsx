@@ -258,31 +258,30 @@ export default function App() {
 
   const navItems: Array<{
     id: TabId;
-    ar: string;
-    en: string;
+    label: string;
     Icon: typeof Compass;
   }> = [
-    { id: 'roadmap', ar: 'المنهج', en: 'Roadmap', Icon: Compass },
-    { id: 'anatomy', ar: 'التشريح', en: 'Anatomy', Icon: Scan },
-    { id: 'simulator', ar: 'الحالات', en: 'Simulator', Icon: Activity },
-    { id: 'checklists', ar: 'القوائم', en: 'Checklists', Icon: CheckSquare },
+    { id: 'roadmap', label: 'Roadmap', Icon: Compass },
+    { id: 'anatomy', label: 'Anatomy', Icon: Scan },
+    { id: 'simulator', label: 'Simulator', Icon: Activity },
+    { id: 'checklists', label: 'Checklists', Icon: CheckSquare },
   ];
 
   return (
-    <div className="min-h-dvh bg-[#1D2733] text-white flex flex-col">
+    <div className="min-h-dvh bg-[#1E2229] text-[#F5EFE6] flex flex-col">
       {/* Clean Single-Row Top Header with Implantium Logo & Scrollable Stage 1–6 Switcher */}
-      <header className="sticky top-0 z-30 min-h-[56px] bg-[#1D2733] border-b border-white/15">
+      <header className="sticky top-0 z-30 min-h-[56px] bg-[#0F3460] border-b border-[#F5EFE6]/15 text-white">
         <div className="max-w-7xl mx-auto h-14 px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-4">
           <button
             type="button"
             onClick={() => handleTabSwitch('roadmap')}
-            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB836] rounded-lg"
+            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5EFE6] rounded-lg"
           >
             <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
-              <rect width="28" height="28" rx="6" fill="#0A4366" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
+              <rect width="28" height="28" rx="6" fill="#1E2229" stroke="rgba(245,239,230,0.25)" strokeWidth="1.5" />
               <path d="M10 6H18L17 10H11L10 6Z" fill="#FFFFFF" />
-              <rect x="11" y="11" width="6" height="2" fill="#FBB836" />
-              <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#FBB836" />
+              <rect x="11" y="11" width="6" height="2" fill="#F5EFE6" />
+              <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#F5EFE6" />
             </svg>
             <span>Implantium</span>
           </button>
@@ -290,7 +289,7 @@ export default function App() {
           {/* Horizontal Scrollable Stage Switcher (Stage 1 to Stage 6) */}
           <nav
             aria-label="Clinical Stages"
-            className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"
+            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#1E2229] border border-[#F5EFE6]/15 rounded-full p-1"
           >
             {([1, 2, 3, 4, 5, 6] as StageNumber[]).map((stageNum) => {
               const isStageActive =
@@ -311,10 +310,10 @@ export default function App() {
                     setSelectedStage(stageNum);
                     window.scrollTo({ top: 0, behavior: 'auto' });
                   }}
-                  className={`btn-press min-h-[34px] px-3 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 transition-colors ${
+                  className={`btn-press min-h-[32px] px-3 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 transition-colors ${
                     isStageActive
-                      ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
-                      : 'bg-[#0A4366] border-white/15 text-white/80 hover:text-white hover:border-[#FBB836]/60 font-medium'
+                      ? 'bg-[#0F3460] border-[#F5EFE6]/30 text-white font-bold shadow-xs'
+                      : 'bg-transparent border-transparent text-[#F5EFE6]/75 hover:text-white hover:bg-[#F5EFE6]/10 font-medium'
                   }`}
                 >
                   Stage {stageNum}
@@ -361,7 +360,7 @@ export default function App() {
               type="button"
               onClick={() => setShowAdminModal(true)}
               aria-label="Admin Content Builder"
-              className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-white/80 hover:text-[#FBB836] hover:border-[#FBB836] shrink-0"
+              className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-[#F5EFE6]/85 hover:text-white hover:border-[#F5EFE6]/45 shrink-0"
             >
               <Lock className="w-4 h-4" />
             </button>
@@ -460,11 +459,11 @@ export default function App() {
 
       {/* Fixed Bottom Navigation Bar */}
       <nav
-        aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary Navigation'}
-        className="fixed bottom-0 left-0 right-0 z-30 h-[68px] bg-[#1D2733] border-t border-white/15 px-2 py-1.5"
+        aria-label="Primary Navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 h-[68px] bg-[#1E2229] border-t border-[#F5EFE6]/15 px-2 py-1.5"
       >
         <div className="max-w-3xl mx-auto h-full grid grid-cols-4 items-center gap-1.5">
-          {navItems.map(({ id, ar, en, Icon }) => {
+          {navItems.map(({ id, label, Icon }) => {
             const isActive = activeTab === id && !selectedLesson;
             return (
               <button
@@ -473,14 +472,12 @@ export default function App() {
                 onClick={() => handleTabSwitch(id)}
                 className={`btn-press min-h-[48px] h-full flex flex-col items-center justify-center gap-1 rounded-xl border transition-colors ${
                   isActive
-                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
-                    : 'bg-[#0A4366] border-white/15 text-white hover:border-[#FBB836]/70'
+                    ? 'bg-[#0F3460] border-[#F5EFE6]/25 text-white font-bold'
+                    : 'bg-[#F5EFE6] border-[#0F3460]/20 text-[#1E2229] hover:border-[#0F3460]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-xs font-bold whitespace-nowrap">
-                  {lang === 'ar' ? ar : en}
-                </span>
+                <span className="text-xs font-bold whitespace-nowrap">{label}</span>
               </button>
             );
           })}

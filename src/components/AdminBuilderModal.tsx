@@ -66,7 +66,6 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
   onModulePublished,
   onModuleDeleted,
   onRefreshData,
-  lang,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -154,9 +153,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       setUnlocked(true);
       setPinError('');
     } else {
-      setPinError(
-        lang === 'ar' ? 'رمز PIN غير صحيح (الافتراضي: 1234)' : 'Invalid PIN (Default: 1234)'
-      );
+      setPinError('Invalid PIN (Default: 1234)');
     }
   };
 
@@ -171,20 +168,12 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     setPublishStatus(null);
 
     if (!moduleTitleEn.trim()) {
-      setPublishError(
-        lang === 'ar'
-          ? 'يرجى كتابة عنوان الدرس بالإنجليزية (title_en).'
-          : 'Please enter an English lesson title (title_en).'
-      );
+      setPublishError('Please enter an English lesson title (title_en).');
       return;
     }
 
     if (!rawBookText.trim()) {
-      setPublishError(
-        lang === 'ar'
-          ? 'يرجى لصق النص المنسوخ من الكتاب أولاً.'
-          : 'Please paste textbook text first.'
-      );
+      setPublishError('Please paste textbook text first.');
       return;
     }
 
@@ -195,11 +184,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       moduleSummaryAr
     );
     if (structured.length === 0) {
-      setPublishError(
-        lang === 'ar'
-          ? 'تعذر استخراج نقاط سريرية من النص، تأكد من وجود جمل أو نقاط واضحة.'
-          : 'Could not extract structured clinical points from the text.'
-      );
+      setPublishError('Could not extract structured clinical points from the text.');
       return;
     }
 
@@ -226,12 +211,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       setPublishStatus({
         message:
           res.savedTo === 'supabase'
-            ? lang === 'ar'
-              ? `تم تحويل النص وحفظه في المرحلة ${targetStage} (Supabase) بنجاح!`
-              : `Parsed and saved to Stage ${targetStage} (Supabase)!`
-            : lang === 'ar'
-              ? `تم تحويل النص وحفظه في المرحلة ${targetStage} محلياً بنجاح.`
-              : `Parsed and saved locally to Stage ${targetStage}.`,
+            ? `Parsed and saved to Stage ${targetStage} (Supabase)!`
+            : `Parsed and saved locally to Stage ${targetStage}.`,
         sectionCount: structured.length,
         measurementCount: extractClinicalMeasurements(rawBookText).length,
       });
@@ -281,7 +262,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       const newPin: AnatomyLabelPin = {
         id: `pin-${Date.now()}`,
         label_en: 'New Anatomical Landmark',
-        label_ar: 'معلم تشريحي جديد',
+        label_ar: 'New Anatomical Landmark',
         box_x: Math.max(0, Math.min(82, Math.round(clickX - 9))),
         box_y: Math.max(0, Math.min(92, Math.round(clickY - 4))),
         width: 18,
@@ -311,7 +292,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
     const newPin: AnatomyLabelPin = {
       id: `pin-${Date.now()}`,
       label_en: `Landmark ${editablePins.length + 1}`,
-      label_ar: `معلم ${editablePins.length + 1}`,
+      label_ar: `Landmark ${editablePins.length + 1}`,
       box_x: 10,
       box_y: Math.min(86, 12 + editablePins.length * 10),
       width: 20,
@@ -366,12 +347,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
       onDiagramsSynced(updatedDiagrams);
       setPinSaveMsg(
         res.savedTo === 'supabase'
-          ? lang === 'ar'
-            ? '✅ تم حفظ إحداثيات الدبابيس في Supabase بنجاح'
-            : '✅ Saved pin coordinates to Supabase'
-          : lang === 'ar'
-            ? '✅ تم حفظ إحداثيات الدبابيس محلياً بنجاح'
-            : '✅ Saved pin coordinates locally'
+          ? 'Saved pin coordinates to Supabase'
+          : 'Saved pin coordinates locally'
       );
     }
   };
@@ -382,33 +359,33 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1D2733]/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#1E2229]/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-4xl bg-[#0A4366] border border-white/15 rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden">
+      <div className="w-full max-w-4xl bg-[#F5EFE6] border border-[#0F3460]/25 rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden text-[#1E2229]">
         {/* Modal Header + Connection Status Badge */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/15">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-[#0F3460] text-white border-b border-[#0F3460]/20">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Lock className="w-4 h-4 text-[#FBB836]" />
-              <span>{lang === 'ar' ? 'لوحة المزامنة والإدارة' : 'Admin Content Studio'}</span>
+              <Lock className="w-4 h-4 text-[#DBEAFE]" />
+              <span>Admin Content Studio</span>
             </h2>
 
             {!connStatus.checked ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-white/70">
+              <span className="inline-flex items-center gap-1.5 text-xs text-white/80">
                 <Database className="w-3.5 h-3.5" />
-                {lang === 'ar' ? 'جارٍ فحص الاتصال...' : 'Checking connection...'}
+                Checking connection...
               </span>
             ) : connStatus.connected ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-white text-xs font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#FBB836]" />
-                <span>{lang === 'ar' ? 'متصل بـ Supabase' : 'Supabase Connected'}</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#D1FAE5] border border-[#059669] text-[#065F46] text-xs font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#059669]" />
+                <span>Supabase Connected</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FBB836]/20 border border-[#FBB836]/50 text-[#FBB836] text-xs font-semibold">
-                <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                <span>وضع الأوفلاين (Local Mode)</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FEF3C7] border border-[#D97706] text-[#92400E] text-xs font-semibold">
+                <WifiOff className="w-3.5 h-3.5 shrink-0 text-[#D97706]" />
+                <span>Local Mode (Offline)</span>
               </span>
             )}
           </div>
@@ -416,8 +393,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label={lang === 'ar' ? 'إغلاق' : 'Close'}
-            className="btn-press min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-white/80 hover:text-white hover:border-[#FBB836]"
+            aria-label="Close"
+            className="btn-press min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg bg-[#1E2229] border border-[#F5EFE6]/25 text-white hover:border-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -426,15 +403,15 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
         {/* Body */}
         <div className="p-5 overflow-y-auto flex-1">
           {!unlocked ? (
-            <form onSubmit={handlePinSubmit} className="max-w-sm mx-auto my-8 space-y-4 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#1D2733] border border-white/15 flex items-center justify-center mx-auto">
-                <Lock className="w-6 h-6 text-[#FBB836]" />
+            <form onSubmit={handlePinSubmit} className="max-w-sm mx-auto my-8 bg-white border border-[#0F3460]/20 rounded-2xl p-6 space-y-4 text-center">
+              <div className="w-12 h-12 rounded-xl bg-[#0F3460] flex items-center justify-center mx-auto">
+                <Lock className="w-6 h-6 text-white" />
               </div>
-              <h3 className="text-base font-bold text-white">
-                {lang === 'ar' ? 'أدخل رمز المحاضر (PIN)' : 'Enter Instructor PIN'}
+              <h3 className="text-base font-bold text-[#1E2229]">
+                Enter Instructor PIN
               </h3>
-              <p className="text-xs text-white/70">
-                {lang === 'ar' ? 'الرمز الافتراضي: 1234' : 'Default PIN: 1234'}
+              <p className="text-xs text-[#1E2229]/70">
+                Default PIN: 1234
               </p>
               <input
                 type="password"
@@ -442,35 +419,35 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder="1234"
-                className="w-full min-h-[44px] bg-[#1D2733] border border-white/15 rounded-xl px-4 text-center font-mono-num text-white focus:border-[#FBB836] focus:outline-none"
+                className="w-full min-h-[44px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 rounded-xl px-4 text-center font-mono-num text-[#1E2229] focus:border-[#0F3460] focus:outline-none"
               />
-              {pinError && <p className="text-xs text-rose-300">{pinError}</p>}
+              {pinError && (
+                <p className="text-xs text-[#991B1B] bg-[#FEE2E2] border border-[#DC2626] rounded-lg px-3 py-1.5">
+                  {pinError}
+                </p>
+              )}
               <button
                 type="submit"
-                className="btn-press w-full min-h-[44px] rounded-xl bg-[#FBB836] text-[#1D2733] font-bold text-sm"
+                className="btn-press w-full min-h-[44px] rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white font-bold text-sm"
               >
-                {lang === 'ar' ? 'فتح لوحة الإدارة' : 'Unlock Admin Panel'}
+                Unlock Admin Panel
               </button>
             </form>
           ) : (
             <div className="space-y-5">
               {/* Segmented Switch: Textbook Raw Text Auto-Converter (Stages 2-6) vs Stage 1 Pin Editor & Sync */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 bg-[#1D2733] border border-white/15 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 bg-white border border-[#0F3460]/20 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setAdminTab('paste')}
                   className={`btn-press min-h-[44px] px-3 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                     adminTab === 'paste'
-                      ? 'bg-[#FBB836] text-[#1D2733]'
-                      : 'text-white/80 hover:text-white'
+                      ? 'bg-[#0F3460] text-white'
+                      : 'text-[#1E2229]/75 hover:text-[#0F3460]'
                   }`}
                 >
                   <FileText className="w-4 h-4 shrink-0" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'محوّل نصوص الكتب (Stages 2–6)'
-                      : 'Textbook Auto-Converter (Stages 2–6)'}
-                  </span>
+                  <span>Textbook Auto-Converter (Stages 2–6)</span>
                 </button>
 
                 <button
@@ -478,16 +455,12 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                   onClick={() => setAdminTab('anatomy')}
                   className={`btn-press min-h-[44px] px-3 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                     adminTab === 'anatomy'
-                      ? 'bg-[#FBB836] text-[#1D2733]'
-                      : 'text-white/80 hover:text-white'
+                      ? 'bg-[#0F3460] text-white'
+                      : 'text-[#1E2229]/75 hover:text-[#0F3460]'
                   }`}
                 >
                   <Crosshair className="w-4 h-4 shrink-0" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'المرحلة 1: التشريح ومحرّر الدبابيس'
-                      : 'Stage 1: Anatomy & Pin Editor'}
-                  </span>
+                  <span>Stage 1: Anatomy &amp; Pin Editor</span>
                 </button>
               </div>
 
@@ -495,17 +468,15 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                 <div className="space-y-5">
                   <form
                     onSubmit={handleParseAndPublish}
-                    className="bg-[#1D2733] border border-white/15 rounded-2xl p-5 space-y-4"
+                    className="bg-white border border-[#0F3460]/20 rounded-2xl p-5 space-y-4"
                   >
                     <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-[#FBB836]" />
+                      <h3 className="text-sm sm:text-base font-bold text-[#0F3460] flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[#0F3460]" />
                         <span>Textbook Raw Text Auto-Converter (Stages 2–6)</span>
                       </h3>
-                      <p className="text-xs text-white/75 leading-relaxed">
-                        {lang === 'ar'
-                          ? 'اختر المرحلة المستهدفة (Stage 2–6)، ثم الصق فقرات الكتاب ليتم تحويلها تلقائياً إلى بطاقات سريرية مع استخراج القياسات والمصطلحات الإنجليزية.'
-                          : 'Select the target Stage (Stage 2 through Stage 6), paste textbook paragraphs, and publish structured clinical cards into implant_modules.'}
+                      <p className="text-xs text-[#1E2229]/75 leading-relaxed">
+                        Select the target Stage (Stage 2 through Stage 6), paste textbook paragraphs, and publish structured clinical cards into implant_modules.
                       </p>
                     </div>
 
@@ -514,9 +485,9 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       <div className="space-y-1.5">
                         <label
                           htmlFor="target-stage-select"
-                          className="block text-xs font-semibold text-white/80"
+                          className="block text-xs font-semibold text-[#1E2229]"
                         >
-                          {lang === 'ar' ? 'المرحلة المستهدفة (Target Stage):' : 'Target Stage (Stage 2–6):'}
+                          Target Stage (Stage 2–6):
                         </label>
                         <select
                           id="target-stage-select"
@@ -524,7 +495,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                           onChange={(e) =>
                             handleStageChange(Number(e.target.value) as ClinicalStageNumber)
                           }
-                          className="w-full min-h-[44px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl px-3 text-xs sm:text-sm text-white focus:outline-none"
+                          className="w-full min-h-[44px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl px-3 text-xs sm:text-sm text-[#1E2229] focus:outline-none"
                         >
                           {stage2to6List.map((st) => (
                             <option key={st.stage_number} value={st.stage_number}>
@@ -537,9 +508,9 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       <div className="space-y-1.5">
                         <label
                           htmlFor="module-category-select"
-                          className="block text-xs font-semibold text-white/80"
+                          className="block text-xs font-semibold text-[#1E2229]"
                         >
-                          {lang === 'ar' ? 'التصنيف الفرعي (Category):' : 'Module Category:'}
+                          Module Category:
                         </label>
                         <select
                           id="module-category-select"
@@ -547,7 +518,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                           onChange={(e) =>
                             setModuleCategory(e.target.value as ImplantModuleCategory)
                           }
-                          className="w-full min-h-[44px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl px-3 text-xs sm:text-sm text-white focus:outline-none"
+                          className="w-full min-h-[44px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl px-3 text-xs sm:text-sm text-[#1E2229] focus:outline-none"
                         >
                           {IMPLANT_MODULE_CATEGORIES.map((cat) => (
                             <option key={cat.id} value={cat.id}>
@@ -558,14 +529,14 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Title Input (EN) + Arabic Context Summary */}
+                    {/* Title Input (EN) + Clinical Context Note */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label
                           htmlFor="module-title-en"
-                          className="block text-xs font-semibold text-white/80"
+                          className="block text-xs font-semibold text-[#1E2229]"
                         >
-                          {lang === 'ar' ? 'عنوان الدرس بالإنجليزية (title_en):' : 'Lesson Title (title_en):'}
+                          Lesson Title (title_en):
                         </label>
                         <input
                           id="module-title-en"
@@ -574,27 +545,25 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                           value={moduleTitleEn}
                           onChange={(e) => setModuleTitleEn(e.target.value)}
                           placeholder="e.g., Buser 3D Implant Comfort Zones"
-                          className="w-full min-h-[44px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl px-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
+                          className="w-full min-h-[44px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl px-3.5 text-sm text-[#1E2229] placeholder:text-[#1E2229]/45 focus:outline-none"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label
                           htmlFor="module-summary-ar"
-                          className="block text-xs font-semibold text-white/80"
+                          className="block text-xs font-semibold text-[#1E2229]"
                         >
-                          {lang === 'ar'
-                            ? 'توضيح عربي مختصر للدرس (اختياري):'
-                            : 'Arabic Explanatory Context (Optional):'}
+                          Clinical Context Note (Optional):
                         </label>
                         <input
                           id="module-summary-ar"
                           type="text"
-                          dir="rtl"
+                          dir="ltr"
                           value={moduleSummaryAr}
                           onChange={(e) => setModuleSummaryAr(e.target.value)}
-                          placeholder="مثال: خطوات تحديد مقاس الغرسة والمسافات الآمنة..."
-                          className="w-full min-h-[44px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl px-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
+                          placeholder="Optional quick clinical summary note..."
+                          className="w-full min-h-[44px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl px-3.5 text-sm text-[#1E2229] placeholder:text-[#1E2229]/45 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -604,14 +573,12 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="raw-book-text"
-                          className="block text-xs font-semibold text-white/80"
+                          className="block text-xs font-semibold text-[#1E2229]"
                         >
-                          {lang === 'ar'
-                            ? 'الصق نص الكتاب هنا (Raw Textbook Text):'
-                            : 'Paste Raw Textbook Paragraphs:'}
+                          Paste Raw Textbook Paragraphs:
                         </label>
                         {rawBookText.trim() && (
-                          <span className="font-mono-num text-[11px] text-[#FBB836]">
+                          <span className="font-mono-num text-[11px] font-semibold text-[#0F3460]">
                             {parsedPreview.sections.length} sections ·{' '}
                             {parsedPreview.measurements.length} measurements
                           </span>
@@ -624,18 +591,18 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                         value={rawBookText}
                         onChange={(e) => setRawBookText(e.target.value)}
                         placeholder={`Example:\nSafe Inter-Implant & Tooth Clearances:\n- Leave at least 1.5 mm between implant and adjacent natural tooth.\n- Maintain 3.0 mm minimum spacing between two adjacent implants.\n- Keep 2.0 mm buccal bone thickness and stay 2.0 mm above IAN.\nTip: Drilling speed 800 rpm with 35 Ncm final insertion torque.`}
-                        className="w-full bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder:text-white/45 focus:outline-none leading-relaxed"
+                        className="w-full bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl p-3.5 text-xs sm:text-sm text-[#1E2229] placeholder:text-[#1E2229]/45 focus:outline-none leading-relaxed"
                       />
                     </div>
 
                     {/* Detected Measurements Preview */}
                     {parsedPreview.measurements.length > 0 && (
                       <div dir="ltr" className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-white/70 me-1">Auto-detected:</span>
+                        <span className="text-[11px] text-[#1E2229]/70 me-1">Auto-detected:</span>
                         {parsedPreview.measurements.slice(0, 8).map((m) => (
                           <span
                             key={m}
-                            className="px-2 py-0.5 rounded-full bg-[#FBB836]/20 border border-[#FBB836]/50 text-[#FBB836] font-mono-num text-[11px] font-semibold"
+                            className="px-2 py-0.5 rounded-full bg-[#DBEAFE] border border-[#0F3460]/25 text-[#0F3460] font-mono-num text-[11px] font-semibold"
                           >
                             {m}
                           </span>
@@ -644,15 +611,15 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                     )}
 
                     {publishError && (
-                      <div className="rounded-xl bg-rose-500/20 border border-rose-400/60 px-3.5 py-2.5 text-xs text-rose-200">
+                      <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] px-3.5 py-2.5 text-xs text-[#991B1B] font-medium">
                         {publishError}
                       </div>
                     )}
 
                     {publishStatus && (
-                      <div className="rounded-xl bg-[#0A4366] border border-[#FBB836] px-4 py-3 text-xs text-white flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-[#FBB836]">{publishStatus.message}</span>
-                        <span className="font-mono-num">
+                      <div className="rounded-xl bg-[#D1FAE5] border border-[#059669] px-4 py-3 text-xs text-[#065F46] flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold">{publishStatus.message}</span>
+                        <span className="font-mono-num font-semibold">
                           {publishStatus.sectionCount} Sections · {publishStatus.measurementCount} Measurements
                         </span>
                       </div>
@@ -661,41 +628,37 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                     <button
                       type="submit"
                       disabled={publishing}
-                      className="btn-press w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#FBB836] hover:opacity-90 text-[#1D2733] font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                      className="btn-press w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                       <Sparkles className="w-4 h-4 shrink-0" />
                       <span>
                         {publishing
-                          ? lang === 'ar'
-                            ? 'جارٍ التحويل والحفظ...'
-                            : 'Parsing & Publishing...'
-                          : `تحويل وحفظ في المرحلة ${targetStage} (Parse & Publish)`}
+                          ? 'Parsing & Publishing...'
+                          : `Parse & Publish to Stage ${targetStage}`}
                       </span>
                     </button>
                   </form>
 
                   {/* Custom Published Modules List */}
                   {customModules.length > 0 && (
-                    <div className="bg-[#1D2733] border border-white/15 rounded-2xl p-4 space-y-2.5">
-                      <div className="text-xs font-bold text-white">
-                        {lang === 'ar'
-                          ? `الدروس المنشورة من النصوص (${customModules.length})`
-                          : `Published Textbook Lessons (${customModules.length})`}
+                    <div className="bg-white border border-[#0F3460]/20 rounded-2xl p-4 space-y-2.5">
+                      <div className="text-xs font-bold text-[#0F3460]">
+                        Published Textbook Lessons ({customModules.length})
                       </div>
-                      <div className="divide-y divide-white/15 max-h-[220px] overflow-y-auto">
+                      <div className="divide-y divide-[#0F3460]/15 max-h-[220px] overflow-y-auto">
                         {customModules.map((mod) => (
                           <div
                             key={mod.id}
                             className="py-2.5 flex items-center justify-between gap-3 text-xs"
                           >
                             <div dir="ltr" className="min-w-0">
-                              <div className="font-semibold text-white truncate">
-                                <span className="text-[#FBB836] font-mono-num me-2">
+                              <div className="font-semibold text-[#1E2229] truncate">
+                                <span className="text-[#0F3460] font-mono-num me-2">
                                   Stage {mod.stage_number}
                                 </span>
                                 {mod.title_en}
                               </div>
-                              <div className="text-[11px] text-white/70">
+                              <div className="text-[11px] text-[#1E2229]/70">
                                 {mod.category} · {mod.structured_content.length} sections
                               </div>
                             </div>
@@ -703,7 +666,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                               type="button"
                               onClick={() => handleDeleteModule(mod.id)}
                               aria-label={`Delete ${mod.title_en}`}
-                              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-white/80 hover:border-rose-400 hover:text-rose-300"
+                              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg bg-[#FEE2E2] border border-[#DC2626] text-[#991B1B] hover:bg-[#DC2626] hover:text-white"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -716,21 +679,15 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
               ) : (
                 <div className="space-y-5">
                   {/* Visual Coordinate Pin Editor for Stage 1 (anatomy_diagrams) */}
-                  <div className="bg-[#1D2733] border border-white/15 rounded-2xl p-5 space-y-4">
+                  <div className="bg-white border border-[#0F3460]/20 rounded-2xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                          <Crosshair className="w-4 h-4 text-[#FBB836]" />
-                          <span>
-                            {lang === 'ar'
-                              ? 'محرر إحداثيات دبابيس التشريح (Stage 1 Pin Editor)'
-                              : 'Stage 1 Visual Coordinate Pin Editor (anatomy_diagrams)'}
-                          </span>
+                        <h3 className="text-sm sm:text-base font-bold text-[#0F3460] flex items-center gap-2">
+                          <Crosshair className="w-4 h-4 text-[#0F3460]" />
+                          <span>Stage 1 Visual Coordinate Pin Editor (anatomy_diagrams)</span>
                         </h3>
-                        <p className="text-xs text-white/70 mt-0.5">
-                          {lang === 'ar'
-                            ? 'اختر اللوحة والتسمية، ثم اضغط على الصورة لتحديد إحداثيات الصندوق (%).'
-                            : 'Select a plate and pin, then click anywhere on the diagram to place its mask box (%).'}
+                        <p className="text-xs text-[#1E2229]/75 mt-0.5">
+                          Select a plate and pin, then click anywhere on the diagram to place its mask box (%).
                         </p>
                       </div>
 
@@ -739,7 +696,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                         dir="ltr"
                         value={selectedDiagram?.id ?? ''}
                         onChange={(e) => handleSelectDiagramForEdit(e.target.value)}
-                        className="min-h-[40px] bg-[#0A4366] border border-white/15 focus:border-[#FBB836] rounded-xl px-3 text-xs text-white focus:outline-none"
+                        className="min-h-[40px] bg-[#F5EFE6]/70 border border-[#0F3460]/25 focus:border-[#0F3460] rounded-xl px-3 text-xs text-[#1E2229] focus:outline-none"
                       >
                         {anatomyDiagrams.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -752,7 +709,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                     {selectedDiagram && (
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         {/* Interactive Image Click Canvas */}
-                        <div className="lg:col-span-7 bg-[#0A4366] border border-white/15 rounded-xl p-2">
+                        <div className="lg:col-span-7 bg-[#1E2229] border border-[#0F3460]/20 rounded-xl p-2">
                           <div
                             ref={imageCanvasRef}
                             onClick={handleCanvasClickPlacePin}
@@ -782,8 +739,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                   }}
                                   className={`absolute rounded border-2 flex items-center justify-center px-1 text-[10px] font-bold transition-all overflow-hidden ${
                                     isActive
-                                      ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] ring-2 ring-[#FBB836]'
-                                      : 'bg-[#0A4366]/90 border-white/70 text-white'
+                                      ? 'bg-[#0F3460] border-white text-white ring-2 ring-[#DBEAFE]'
+                                      : 'bg-[#1E2229]/85 border-white/80 text-white'
                                   }`}
                                 >
                                   <span className="truncate">
@@ -798,13 +755,13 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                         {/* Pin List & Coordinate Inputs */}
                         <div className="lg:col-span-5 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-white">
+                            <span className="text-xs font-bold text-[#1E2229]">
                               Pins ({editablePins.length})
                             </span>
                             <button
                               type="button"
                               onClick={handleAddPin}
-                              className="btn-press min-h-[34px] px-3 rounded-lg bg-[#0A4366] border border-white/15 hover:border-[#FBB836] text-xs font-semibold text-[#FBB836] inline-flex items-center gap-1"
+                              className="btn-press min-h-[34px] px-3 rounded-lg bg-[#DBEAFE] border border-[#0F3460]/25 hover:bg-[#0F3460] hover:text-white text-xs font-semibold text-[#0F3460] inline-flex items-center gap-1 transition-colors"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Add Pin</span>
@@ -820,12 +777,12 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                   onClick={() => setActivePinIndex(idx)}
                                   className={`rounded-xl border p-2.5 space-y-2 cursor-pointer transition-colors ${
                                     isActive
-                                      ? 'bg-[#0A4366] border-[#FBB836]'
-                                      : 'bg-[#0A4366]/65 border-white/15'
+                                      ? 'bg-[#DBEAFE]/60 border-[#0F3460]'
+                                      : 'bg-[#F5EFE6]/60 border-[#0F3460]/20'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2">
-                                    <span className="font-mono-num text-xs font-bold text-[#FBB836]">
+                                    <span className="font-mono-num text-xs font-bold text-[#0F3460]">
                                       #{idx + 1}
                                     </span>
                                     <input
@@ -835,7 +792,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                       onChange={(e) =>
                                         handleUpdatePinField(idx, 'label_en', e.target.value)
                                       }
-                                      className="flex-1 min-h-[32px] bg-[#1D2733] border border-white/15 rounded-lg px-2 text-xs text-white focus:border-[#FBB836] focus:outline-none"
+                                      className="flex-1 min-h-[32px] bg-white border border-[#0F3460]/25 rounded-lg px-2 text-xs text-[#1E2229] focus:border-[#0F3460] focus:outline-none"
                                     />
                                     <button
                                       type="button"
@@ -844,7 +801,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                         handleDeletePin(idx);
                                       }}
                                       aria-label="Remove pin"
-                                      className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-white/70 hover:text-rose-300"
+                                      className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#991B1B] hover:bg-[#FEE2E2]"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -852,7 +809,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
 
                                   <div dir="ltr" className="grid grid-cols-4 gap-1.5 text-[10px]">
                                     <label className="space-y-0.5">
-                                      <span className="text-white/70">X%</span>
+                                      <span className="text-[#1E2229]/70 font-medium">X%</span>
                                       <input
                                         type="number"
                                         min={0}
@@ -861,11 +818,11 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                         onChange={(e) =>
                                           handleUpdatePinField(idx, 'box_x', Number(e.target.value))
                                         }
-                                        className="w-full bg-[#1D2733] border border-white/15 rounded px-1.5 py-1 text-white font-mono-num"
+                                        className="w-full bg-white border border-[#0F3460]/25 rounded px-1.5 py-1 text-[#1E2229] font-mono-num"
                                       />
                                     </label>
                                     <label className="space-y-0.5">
-                                      <span className="text-white/70">Y%</span>
+                                      <span className="text-[#1E2229]/70 font-medium">Y%</span>
                                       <input
                                         type="number"
                                         min={0}
@@ -874,11 +831,11 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                         onChange={(e) =>
                                           handleUpdatePinField(idx, 'box_y', Number(e.target.value))
                                         }
-                                        className="w-full bg-[#1D2733] border border-white/15 rounded px-1.5 py-1 text-white font-mono-num"
+                                        className="w-full bg-white border border-[#0F3460]/25 rounded px-1.5 py-1 text-[#1E2229] font-mono-num"
                                       />
                                     </label>
                                     <label className="space-y-0.5">
-                                      <span className="text-white/70">W%</span>
+                                      <span className="text-[#1E2229]/70 font-medium">W%</span>
                                       <input
                                         type="number"
                                         min={4}
@@ -887,11 +844,11 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                         onChange={(e) =>
                                           handleUpdatePinField(idx, 'width', Number(e.target.value))
                                         }
-                                        className="w-full bg-[#1D2733] border border-white/15 rounded px-1.5 py-1 text-white font-mono-num"
+                                        className="w-full bg-white border border-[#0F3460]/25 rounded px-1.5 py-1 text-[#1E2229] font-mono-num"
                                       />
                                     </label>
                                     <label className="space-y-0.5">
-                                      <span className="text-white/70">H%</span>
+                                      <span className="text-[#1E2229]/70 font-medium">H%</span>
                                       <input
                                         type="number"
                                         min={3}
@@ -904,7 +861,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                                             Number(e.target.value)
                                           )
                                         }
-                                        className="w-full bg-[#1D2733] border border-white/15 rounded px-1.5 py-1 text-white font-mono-num"
+                                        className="w-full bg-white border border-[#0F3460]/25 rounded px-1.5 py-1 text-[#1E2229] font-mono-num"
                                       />
                                     </label>
                                   </div>
@@ -914,7 +871,7 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                           </div>
 
                           {pinSaveMsg && (
-                            <div className="rounded-xl bg-[#0A4366] border border-[#FBB836] px-3 py-2 text-xs text-white font-semibold">
+                            <div className="rounded-xl bg-[#D1FAE5] border border-[#059669] px-3 py-2 text-xs text-[#065F46] font-semibold">
                               {pinSaveMsg}
                             </div>
                           )}
@@ -923,17 +880,11 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                             type="button"
                             disabled={savingPins}
                             onClick={handleSaveDiagramPins}
-                            className="btn-press w-full min-h-[44px] px-4 rounded-xl bg-[#FBB836] hover:opacity-90 text-[#1D2733] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                            className="btn-press w-full min-h-[44px] px-4 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
                           >
                             <Save className="w-4 h-4" />
                             <span>
-                              {savingPins
-                                ? lang === 'ar'
-                                  ? 'جارٍ الحفظ...'
-                                  : 'Saving...'
-                                : lang === 'ar'
-                                  ? 'حفظ إحداثيات الدبابيس'
-                                  : 'Save Pin Coordinates'}
+                              {savingPins ? 'Saving...' : 'Save Pin Coordinates'}
                             </span>
                           </button>
                         </div>
@@ -942,17 +893,13 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                   </div>
 
                   {/* 1-Click Sync All 20 Anatomy Diagrams */}
-                  <div className="bg-[#1D2733] border border-white/15 rounded-2xl p-5 space-y-4">
+                  <div className="bg-white border border-[#0F3460]/20 rounded-2xl p-5 space-y-4">
                     <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-white">
-                        {lang === 'ar'
-                          ? 'المزامنة السريعة لجميع لوحات التشريح (20)'
-                          : '1-Click Anatomy Diagrams Sync'}
+                      <h3 className="text-sm sm:text-base font-bold text-[#0F3460]">
+                        1-Click Anatomy Diagrams Sync
                       </h3>
-                      <p className="text-xs text-white/70 leading-relaxed">
-                        {lang === 'ar'
-                          ? 'يجلب جميع اللوحات من جدول anatomy_diagrams في Supabase ويتحقق من روابط ImageKit.'
-                          : 'Fetches all records from Supabase anatomy_diagrams and verifies ImageKit URLs.'}
+                      <p className="text-xs text-[#1E2229]/75 leading-relaxed">
+                        Fetches all records from Supabase anatomy_diagrams and verifies ImageKit URLs.
                       </p>
                     </div>
 
@@ -960,28 +907,26 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       type="button"
                       disabled={syncing}
                       onClick={handleSyncAllDiagrams}
-                      className="btn-press w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#FBB836] hover:opacity-90 text-[#1D2733] font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60"
+                      className="btn-press w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60"
                     >
                       <RefreshCw className={`w-5 h-5 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
                       <span>
                         {syncing
-                          ? lang === 'ar'
-                            ? 'جارٍ المزامنة والتحقق...'
-                            : 'Syncing & Verifying...'
-                          : 'مزامنة وتحميل جميع صور التشريح دفعة واحدة (Sync All 20 Anatomy Diagrams)'}
+                          ? 'Syncing & Verifying...'
+                          : 'Sync All 20 Anatomy Diagrams'}
                       </span>
                     </button>
 
                     {syncResult ? (
                       syncResult.success ? (
-                        <div className="bg-[#0A4366] border border-[#FBB836] rounded-xl p-4 space-y-2">
+                        <div className="bg-[#D1FAE5] border border-[#059669] rounded-xl p-4 space-y-2 text-[#065F46]">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-[#FBB836]">
+                            <span className="text-sm font-bold">
                               {syncResult.localMode
-                                ? `وضع الأوفلاين (Local Mode) · ✅ ${syncResult.diagrams.length} Diagrams Ready`
-                                : `✅ ${syncResult.diagrams.length} Diagrams Synced & Ready`}
+                                ? `Local Mode · ${syncResult.diagrams.length} Diagrams Ready`
+                                : `${syncResult.diagrams.length} Diagrams Synced & Ready`}
                             </span>
-                            <span className="font-mono-num text-xs text-white">
+                            <span className="font-mono-num text-xs font-semibold">
                               {syncResult.totalLabels} Labels · ImageKit{' '}
                               {syncResult.verifiedImageKitCount}/{syncResult.diagrams.length} OK
                             </span>
@@ -990,17 +935,17 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                       ) : (
                         <div
                           dir="ltr"
-                          className="bg-rose-500/20 border border-rose-400 rounded-xl p-4 text-xs font-mono-num text-rose-200 break-all"
+                          className="bg-[#FEE2E2] border border-[#DC2626] rounded-xl p-4 text-xs font-mono-num text-[#991B1B] break-all"
                         >
                           Sync failed: {syncResult.error}
                         </div>
                       )
                     ) : (
-                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0A4366] border border-white/15 rounded-xl px-4 py-3 text-xs">
-                        <span className="text-white/80">
-                          {lang === 'ar' ? 'الحالة الحالية في التطبيق:' : 'Currently Loaded:'}
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5EFE6] border border-[#0F3460]/20 rounded-xl px-4 py-3 text-xs">
+                        <span className="text-[#1E2229]/80 font-medium">
+                          Currently Loaded:
                         </span>
-                        <span className="font-mono-num font-bold text-[#FBB836]">
+                        <span className="font-mono-num font-bold text-[#0F3460]">
                           {anatomyDiagrams.length} Diagrams · {totalCurrentLabels} Labels
                         </span>
                       </div>
@@ -1009,17 +954,15 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
 
                   {/* Read-Only Synced Inventory */}
                   {anatomyDiagrams.length > 0 && (
-                    <div className="bg-[#1D2733] border border-white/15 rounded-2xl p-4 space-y-2.5">
-                      <div className="flex items-center justify-between text-xs font-bold text-white">
+                    <div className="bg-white border border-[#0F3460]/20 rounded-2xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-[#0F3460]">
                         <span>
-                          {lang === 'ar'
-                            ? `لوحات التشريح المحملة (${anatomyDiagrams.length})`
-                            : `Loaded Anatomy Diagrams (${anatomyDiagrams.length})`}
+                          Loaded Anatomy Diagrams ({anatomyDiagrams.length})
                         </span>
-                        <span className="font-mono-num text-white/70">ImageKit Verified</span>
+                        <span className="font-mono-num text-[#1E2229]/70">ImageKit Verified</span>
                       </div>
 
-                      <div className="divide-y divide-white/15 max-h-[200px] overflow-y-auto">
+                      <div className="divide-y divide-[#0F3460]/15 max-h-[200px] overflow-y-auto">
                         {anatomyDiagrams.map((diag) => {
                           const thumbUrl = buildAnatomyImageUrl(getDiagramFilename(diag), 'thumb');
                           const isFailed = syncResult?.failedUrls.includes(thumbUrl) ?? false;
@@ -1029,8 +972,8 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                               className="py-2 flex items-center justify-between gap-3 text-xs"
                             >
                               <div dir="ltr" className="min-w-0">
-                                <div className="font-semibold text-white truncate">
-                                  <span className="font-mono-num text-[#FBB836] me-2">
+                                <div className="font-semibold text-[#1E2229] truncate">
+                                  <span className="font-mono-num text-[#0F3460] me-2">
                                     #{diag.order_index}
                                   </span>
                                   {getDiagramTitle(diag)}
@@ -1038,13 +981,13 @@ export const AdminBuilderModal: React.FC<AdminBuilderModalProps> = ({
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0A4366] border border-white/15 font-mono-num text-[11px] text-white">
-                                  <Tag className="w-3 h-3 text-[#FBB836]" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#DBEAFE] border border-[#0F3460]/20 font-mono-num text-[11px] text-[#0F3460] font-semibold">
+                                  <Tag className="w-3 h-3 text-[#0F3460]" />
                                   {diag.labels.length}
                                 </span>
                                 <span
                                   className={`text-[11px] font-mono-num font-semibold ${
-                                    isFailed ? 'text-rose-400' : 'text-[#FBB836]'
+                                    isFailed ? 'text-[#DC2626]' : 'text-[#059669]'
                                   }`}
                                 >
                                   {isFailed ? 'ERR' : 'OK'}

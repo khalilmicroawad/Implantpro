@@ -131,57 +131,50 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
 
   const systemLabel =
     system === 'bones'
-      ? lang === 'ar'
-        ? 'العظام (Bones)'
-        : 'Osteology / Bones'
+      ? 'Osteology / Bones'
       : system === 'muscles'
-        ? lang === 'ar'
-          ? 'العضلات (Muscles)'
-          : 'Myology / Muscles'
+        ? 'Myology / Muscles'
         : system === 'neurovascular'
-          ? lang === 'ar'
-            ? 'الأوعية الدموية والأعصاب (Neurovascular)'
-            : 'Vessels & Nerves'
-          : lang === 'ar'
-            ? 'المعاينة التشريحية عالية الدقة'
-            : 'High-Resolution Anatomy Inspector';
+          ? 'Vessels & Nerves'
+          : 'High-Resolution Anatomy Inspector';
 
   const severityConfig = (severity: LessonHotspot['severity']) => {
     if (severity === 'critical') {
       return {
-        pin: 'bg-rose-500 text-white border-white',
-        text: 'text-rose-300',
-        icon: <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />,
-        label: lang === 'ar' ? 'منطقة حرجة (Critical)' : 'Critical Structure',
+        pin: 'bg-[#DC2626] text-white border-white',
+        text: 'text-[#991B1B]',
+        icon: <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0" />,
+        label: 'Critical Structure',
       };
     }
     if (severity === 'safe') {
       return {
-        pin: 'bg-[#FBB836] text-[#1D2733] border-white',
-        text: 'text-[#FBB836]',
-        icon: <CheckCircle2 className="w-4 h-4 text-[#FBB836] shrink-0" />,
-        label: lang === 'ar' ? 'مرجع آمن (Safe Zone)' : 'Safe Reference',
+        pin: 'bg-[#059669] text-white border-white',
+        text: 'text-[#065F46]',
+        icon: <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0" />,
+        label: 'Safe Reference',
       };
     }
     return {
-      pin: 'bg-[#FBB836] text-[#1D2733] border-white',
-      text: 'text-[#FBB836]',
-      icon: <Info className="w-4 h-4 text-[#FBB836] shrink-0" />,
-      label: lang === 'ar' ? 'انتباه سريري (Caution)' : 'Clinical Caution',
+      pin: 'bg-[#D97706] text-white border-white',
+      text: 'text-[#92400E]',
+      icon: <Info className="w-4 h-4 text-[#D97706] shrink-0" />,
+      label: 'Clinical Caution',
     };
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1D2733] flex flex-col"
+      dir="ltr"
+      className="fixed inset-0 z-50 bg-[#1E2229] flex flex-col text-left"
       role="dialog"
       aria-modal="true"
-      aria-label={pickText(title, lang)}
+      aria-label={pickText(title, 'en')}
     >
       {/* Top Toolbar */}
-      <div className="shrink-0 bg-[#0A4366] border-b border-white/15 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 bg-[#0F3460] border-b border-[#F5EFE6]/15 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-white">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#FBB836] font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#DBEAFE] font-semibold">
             <span>{systemLabel}</span>
             {safetyMetric && (
               <>
@@ -191,7 +184,7 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
             )}
           </div>
           <h2 className="text-sm sm:text-base font-bold text-white truncate">
-            {pickText(title, lang)}
+            {pickText(title, 'en')}
           </h2>
         </div>
 
@@ -200,13 +193,13 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
             type="button"
             onClick={handleZoomOut}
             disabled={zoomIdx === 0}
-            aria-label={lang === 'ar' ? 'تصغير' : 'Zoom Out'}
-            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-white hover:border-[#FBB836] disabled:opacity-40"
+            aria-label="Zoom Out"
+            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-white hover:border-[#F5EFE6]/50 disabled:opacity-40"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
 
-          <span className="font-mono-num text-xs font-bold text-[#FBB836] px-2 min-w-[46px] text-center">
+          <span className="font-mono-num text-xs font-bold text-[#DBEAFE] px-2 min-w-[46px] text-center">
             {zoom}x
           </span>
 
@@ -214,8 +207,8 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
             type="button"
             onClick={handleZoomIn}
             disabled={zoomIdx === ZOOM_LEVELS.length - 1}
-            aria-label={lang === 'ar' ? 'تكبير' : 'Zoom In'}
-            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-white hover:border-[#FBB836] disabled:opacity-40"
+            aria-label="Zoom In"
+            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-white hover:border-[#F5EFE6]/50 disabled:opacity-40"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -223,18 +216,18 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
           <button
             type="button"
             onClick={handleResetView}
-            aria-label={lang === 'ar' ? 'إعادة ضبط العرض' : 'Reset View'}
-            className="btn-press min-h-[38px] px-2.5 flex items-center gap-1 rounded-lg bg-[#1D2733] border border-white/15 text-xs font-medium text-white/85 hover:border-[#FBB836]"
+            aria-label="Reset View"
+            className="btn-press min-h-[38px] px-2.5 flex items-center gap-1 rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-xs font-medium text-white/90 hover:border-[#F5EFE6]/50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{lang === 'ar' ? 'إعادة' : 'Reset'}</span>
+            <span className="hidden sm:inline">Reset</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label={lang === 'ar' ? 'إغلاق' : 'Close Inspector'}
-            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-white hover:border-[#FBB836]"
+            aria-label="Close Inspector"
+            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#1E2229] border border-[#F5EFE6]/15 text-white hover:border-[#F5EFE6]/50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -249,21 +242,17 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`lg:col-span-8 relative bg-[#1D2733] overflow-hidden flex items-center justify-center touch-none select-none min-h-[280px] ${
+          className={`lg:col-span-8 relative bg-[#1E2229] overflow-hidden flex items-center justify-center touch-none select-none min-h-[280px] ${
             zoom > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
           }`}
         >
           {/* Pan hint */}
-          <div className="absolute top-3 start-3 z-10 px-2.5 py-1 rounded-md bg-[#0A4366] border border-white/15 text-[11px] text-white inline-flex items-center gap-1.5 pointer-events-none">
-            <Move className="w-3.5 h-3.5 text-[#FBB836]" />
+          <div className="absolute top-3 start-3 z-10 px-2.5 py-1 rounded-md bg-[#0F3460] border border-[#F5EFE6]/20 text-[11px] text-white inline-flex items-center gap-1.5 pointer-events-none">
+            <Move className="w-3.5 h-3.5 text-[#DBEAFE]" />
             <span>
               {zoom > 1
-                ? lang === 'ar'
-                  ? 'اسحب للتحريك (Pan) · انقر الدبابيس'
-                  : 'Drag to Pan · Tap numbered pins'
-                : lang === 'ar'
-                  ? 'اضغط (+) للتكبير والتحريك · انقر الدبابيس'
-                  : 'Zoom (+) to pan · Tap numbered pins'}
+                ? 'Drag to Pan · Tap numbered pins'
+                : 'Zoom (+) to pan · Tap numbered pins'}
             </span>
           </div>
 
@@ -276,7 +265,7 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
           >
             <img
               src={imageUrl || CLINICAL_ASSETS.cbctMandible}
-              alt={pickText(title, lang)}
+              alt={pickText(title, 'en')}
               draggable={false}
               referrerPolicy="no-referrer"
               className="max-h-[62dvh] lg:max-h-[82dvh] w-auto max-w-full object-contain block select-none"
@@ -298,9 +287,9 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
                     top: `${spot.y_percent}%`,
                     transform: `translate(-50%, -50%) scale(${1 / Math.sqrt(zoom)})`,
                   }}
-                  aria-label={pickText(spot.title, lang)}
+                  aria-label={pickText(spot.title, 'en')}
                   className={`btn-press absolute w-8 h-8 rounded-full border-2 font-mono-num text-xs font-bold flex items-center justify-center shadow-md ${cfg.pin} ${
-                    isSelected ? 'ring-4 ring-[#FBB836]/70' : ''
+                    isSelected ? 'ring-4 ring-[#0F3460]/70' : ''
                   }`}
                 >
                   {idx + 1}
@@ -311,20 +300,18 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
         </div>
 
         {/* Clinical Spec Panel */}
-        <aside className="lg:col-span-4 bg-[#0A4366] border-t lg:border-t-0 lg:border-s border-white/15 p-4 sm:p-5 overflow-y-auto space-y-4">
+        <aside className="lg:col-span-4 bg-[#F5EFE6] border-t lg:border-t-0 lg:border-s border-[#0F3460]/20 p-4 sm:p-5 overflow-y-auto space-y-4 text-[#1E2229]">
           {subtitle && (
-            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-              {pickText(subtitle, lang)}
+            <p className="text-xs sm:text-sm text-[#1E2229]/80 leading-relaxed">
+              {pickText(subtitle, 'en')}
             </p>
           )}
 
           {/* Hotspot Pin Selector List */}
           {hotspots.length > 0 && (
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-white/75">
-                {lang === 'ar'
-                  ? `المعالم التشريحية التفاعلية (${hotspots.length})`
-                  : `Interactive Anatomical Pins (${hotspots.length})`}
+              <div className="text-xs font-bold text-[#0F3460]">
+                {`Interactive Anatomical Pins (${hotspots.length})`}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -335,15 +322,15 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
                       key={spot.id}
                       type="button"
                       onClick={() => setSelectedPinId(spot.id)}
-                      className={`btn-press min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-mono-num font-bold flex items-center gap-1.5 ${
+                      className={`btn-press min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-mono-num font-bold flex items-center gap-1.5 transition-colors ${
                         active
-                          ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                          : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                          ? 'bg-[#0F3460] border-[#0F3460] text-white'
+                          : 'bg-white border-[#0F3460]/20 text-[#1E2229] hover:border-[#0F3460]'
                       }`}
                     >
                       <span>#{idx + 1}</span>
                       <span className="font-sans truncate max-w-[140px]">
-                        {pickText(spot.title, lang)}
+                        {pickText(spot.title, 'en')}
                       </span>
                     </button>
                   );
@@ -351,7 +338,7 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
               </div>
 
               {activePin && (
-                <div className="bg-[#1D2733] border border-white/15 rounded-xl p-4 space-y-2">
+                <div className="bg-white border border-[#0F3460]/20 rounded-xl p-4 space-y-2">
                   <div className="flex items-start gap-2">
                     {severityConfig(activePin.severity).icon}
                     <div className="min-w-0">
@@ -359,16 +346,16 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
                         <span className={`font-semibold ${severityConfig(activePin.severity).text}`}>
                           {severityConfig(activePin.severity).label}
                         </span>
-                        <span aria-hidden="true" className="text-white/40">·</span>
-                        <span className="font-mono-num text-white font-semibold">
+                        <span aria-hidden="true" className="text-[#1E2229]/30">·</span>
+                        <span className="font-mono-num text-[#0F3460] font-semibold">
                           {activePin.measurement}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-white mt-1">
-                        {pickText(activePin.title, lang)}
+                      <h3 className="text-sm font-bold text-[#1E2229] mt-1">
+                        {pickText(activePin.title, 'en')}
                       </h3>
-                      <p className="text-xs sm:text-sm text-white/80 mt-1.5 leading-relaxed">
-                        {pickText(activePin.note, lang)}
+                      <p className="text-xs sm:text-sm text-[#1E2229]/85 mt-1.5 leading-relaxed">
+                        {pickText(activePin.note, 'en')}
                       </p>
                     </div>
                   </div>
@@ -379,24 +366,24 @@ export const AnatomyInspectorModal: React.FC<AnatomyInspectorModalProps> = ({
 
           {/* General Clinical & Surgical Safety Specs */}
           {(irrigationNotes || clinicalNotes) && (
-            <div className="space-y-3 pt-2 border-t border-white/15">
+            <div className="space-y-3 pt-2 border-t border-[#0F3460]/20">
               {irrigationNotes && (
-                <div className="bg-[#1D2733] border border-white/15 rounded-xl p-3.5">
-                  <div className="text-[11px] font-bold text-[#FBB836] mb-1">
-                    {lang === 'ar' ? 'قاعدة الأمان الجراحي' : 'Surgical Safety Rule'}
+                <div className="bg-white border border-[#0F3460]/20 rounded-xl p-3.5">
+                  <div className="text-[11px] font-bold text-[#0F3460] mb-1">
+                    Surgical Safety Rule
                   </div>
-                  <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                    {pickText(irrigationNotes, lang)}
+                  <p className="text-xs sm:text-sm text-[#1E2229]/85 leading-relaxed">
+                    {pickText(irrigationNotes, 'en')}
                   </p>
                 </div>
               )}
               {clinicalNotes && (
-                <div className="bg-[#1D2733] border border-white/15 rounded-xl p-3.5">
-                  <div className="text-[11px] font-bold text-[#FBB836] mb-1">
-                    {lang === 'ar' ? 'التطبيق السريري في الزراعة' : 'Implant Clinical Application'}
+                <div className="bg-white border border-[#0F3460]/20 rounded-xl p-3.5">
+                  <div className="text-[11px] font-bold text-[#0F3460] mb-1">
+                    Implant Clinical Application
                   </div>
-                  <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                    {pickText(clinicalNotes, lang)}
+                  <p className="text-xs sm:text-sm text-[#1E2229]/85 leading-relaxed">
+                    {pickText(clinicalNotes, 'en')}
                   </p>
                 </div>
               )}

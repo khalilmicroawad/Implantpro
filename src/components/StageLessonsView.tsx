@@ -152,9 +152,9 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
           <button
             type="button"
             onClick={onBackToRoadmap}
-            className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#0A4366] border border-white/15 hover:border-[#FBB836] text-xs font-semibold text-white inline-flex items-center gap-1.5"
+            className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#F5EFE6] border border-[#0F3460]/20 hover:border-[#0F3460] text-xs font-semibold text-[#1E2229] inline-flex items-center gap-1.5"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FBB836]" />
+            <ArrowLeft className="w-4 h-4 text-[#0F3460]" />
             <span>Roadmap</span>
           </button>
 
@@ -162,7 +162,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectStage(nextStageMeta.stage_number)}
-              className="btn-press min-h-[38px] px-4 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs font-extrabold inline-flex items-center gap-1.5"
+              className="btn-press min-h-[38px] px-4 rounded-xl bg-[#0F3460] hover:opacity-90 text-white text-xs font-extrabold inline-flex items-center gap-1.5"
             >
               <span>Next: Stage {nextStageMeta.stage_number}</span>
               <ArrowRight className="w-4 h-4" />
@@ -178,19 +178,19 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
   return (
     <section dir="ltr" className="space-y-5 text-left">
       {/* Stage Top Header + Back + Stage Progress Bar */}
-      <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 space-y-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onBackToRoadmap}
-              className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#1D2733] border border-white/15 hover:border-[#FBB836] text-xs font-semibold text-white inline-flex items-center gap-1.5"
+              className="btn-press min-h-[38px] px-3.5 rounded-xl bg-[#1E2229] border border-[#F5EFE6]/15 hover:border-[#F5EFE6]/45 text-xs font-semibold text-white inline-flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4 text-[#FBB836]" />
+              <ArrowLeft className="w-4 h-4 text-[#DBEAFE]" />
               <span>Roadmap</span>
             </button>
 
-            <span className="font-mono-num text-xs font-bold text-[#FBB836]">
+            <span className="font-mono-num text-xs font-bold text-[#DBEAFE]">
               Stage {stageNumber} / 6
             </span>
           </div>
@@ -200,11 +200,11 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
               <span className="text-white/80">
                 {completedInStage} / {stageLessons.length} Completed
               </span>
-              <span className="text-[#FBB836] font-bold">{stagePct}%</span>
+              <span className="text-[#DBEAFE] font-bold">{stagePct}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#1D2733] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[#1E2229] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#FBB836] transition-all duration-300"
+                className="h-full rounded-full bg-[#F5EFE6] transition-all duration-300"
                 style={{ width: `${stagePct}%` }}
               />
             </div>
@@ -236,10 +236,10 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   }}
                   className={`btn-press min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors ${
                     isSelected
-                      ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
+                      ? 'bg-[#F5EFE6] border-[#F5EFE6] text-[#1E2229] font-bold'
                       : isDone
-                        ? 'bg-[#1D2733] border-[#FBB836]/70 text-white hover:border-[#FBB836]'
-                        : 'bg-[#1D2733] border-white/15 text-white/85 hover:border-[#FBB836]'
+                        ? 'bg-[#D1FAE5] border-[#059669] text-[#065F46]'
+                        : 'bg-[#1E2229] border-[#F5EFE6]/15 text-white/90 hover:border-[#F5EFE6]/50'
                   }`}
                 >
                   <span className="font-mono-num font-bold">
@@ -255,22 +255,22 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
       {/* Active Clinical Lesson Workspace */}
       {!activeLesson ? (
-        <div className="bg-[#0A4366] border border-white/15 rounded-2xl p-8 text-center text-sm text-white/80">
+        <div className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-8 text-center text-sm text-[#1E2229]">
           No clinical lessons in this stage yet. Use the Admin Panel to paste and publish textbook lessons for this stage.
         </div>
       ) : (
-        <article className="bg-[#0A4366] border border-white/15 rounded-2xl p-5 sm:p-6 space-y-5">
+        <article className="bg-[#F5EFE6] border border-[#0F3460]/20 rounded-2xl p-5 sm:p-6 space-y-5 text-[#1E2229]">
           {/* Lesson Title + Category + Pronunciation + Simplified English Summary */}
-          <div className="space-y-3 pb-4 border-b border-white/15">
+          <div className="space-y-3 pb-4 border-b border-[#0F3460]/20">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-white/75">
-                <span className="font-mono-num font-bold text-[#FBB836]">
+              <div className="flex items-center gap-2 text-xs text-[#1E2229]/75">
+                <span className="font-mono-num font-bold text-[#0F3460]">
                   Step {safeIndex + 1} of {stageLessons.length}
                 </span>
                 {categoryMeta && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-white/85">{categoryMeta.titleEn}</span>
+                    <span className="font-medium text-[#1E2229]">{categoryMeta.titleEn}</span>
                   </>
                 )}
               </div>
@@ -281,8 +281,8 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   onClick={() => setChecklistMode((prev) => !prev)}
                   className={`btn-press min-h-[36px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                     checklistMode
-                      ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                      : 'bg-[#1D2733] border-white/15 text-white hover:border-[#FBB836]'
+                      ? 'bg-[#0F3460] border-[#0F3460] text-white'
+                      : 'bg-white border-[#0F3460]/20 text-[#1E2229] hover:border-[#0F3460]'
                   }`}
                 >
                   <ListChecks className="w-3.5 h-3.5" />
@@ -293,7 +293,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => resetLessonSteps(activeLesson)}
-                    className="btn-press min-h-[36px] px-2.5 rounded-xl bg-[#1D2733] border border-white/15 text-xs text-white/80 hover:text-white inline-flex items-center gap-1"
+                    className="btn-press min-h-[36px] px-2.5 rounded-xl bg-white border border-[#0F3460]/20 text-xs text-[#1E2229] hover:border-[#0F3460] inline-flex items-center gap-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Reset</span>
@@ -303,7 +303,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
             </div>
 
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
+              <h2 className="text-lg sm:text-xl font-bold text-[#1E2229] leading-snug">
                 {activeLesson.title_en}
               </h2>
               <button
@@ -311,14 +311,14 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                 onClick={() => speakAnatomyTerm(activeLesson.title_en, true, 0.9)}
                 aria-label={`Pronounce ${activeLesson.title_en}`}
                 title={`Pronounce: ${activeLesson.title_en}`}
-                className="btn-press min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl bg-[#1D2733] border border-white/15 text-[#FBB836] hover:border-[#FBB836]"
+                className="btn-press min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl bg-[#0F3460] text-white hover:opacity-90"
               >
                 <Volume2 className="w-4 h-4" />
               </button>
             </div>
 
             {activeLesson.summary_en && (
-              <p className="text-sm text-white/90 leading-relaxed bg-[#1D2733] border border-white/15 rounded-xl px-4 py-3">
+              <p className="text-sm text-[#1E2229] leading-relaxed bg-white border border-[#0F3460]/20 rounded-xl px-4 py-3">
                 {activeLesson.summary_en}
               </p>
             )}
@@ -351,16 +351,16 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
               return (
                 <div
                   key={`${activeLesson.id}-sec-${sIdx}`}
-                  className="bg-[#1D2733] border border-white/15 rounded-2xl p-4 sm:p-5 space-y-4"
+                  className="bg-white border border-[#0F3460]/20 rounded-2xl p-4 sm:p-5 space-y-4"
                 >
                   {/* Section Heading + Instant Pronunciation */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-[#FBB836]">
+                      <h3 className="text-sm sm:text-base font-bold text-[#0F3460]">
                         {sec.heading}
                       </h3>
                       {sec.summary_en && (
-                        <p className="text-xs text-white/80 leading-relaxed">
+                        <p className="text-xs text-[#1E2229]/75 leading-relaxed">
                           {sec.summary_en}
                         </p>
                       )}
@@ -369,7 +369,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                       type="button"
                       onClick={() => speakAnatomyTerm(sec.heading, true, 0.9)}
                       aria-label={`Pronounce ${sec.heading}`}
-                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-[#FBB836] hover:border-[#FBB836]"
+                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-[#F5EFE6] border border-[#0F3460]/20 text-[#0F3460] hover:bg-[#0F3460] hover:text-white transition-colors"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -412,8 +412,8 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                             }}
                             className={`group rounded-xl border p-4 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                               isChecked && checklistMode
-                                ? 'bg-[#0A4366] border-[#FBB836] ring-1 ring-[#FBB836]/40'
-                                : `bg-[#0A4366] border-white/15 ${sevStyle.cardHover}`
+                                ? 'bg-[#D1FAE5]/60 border-[#059669] ring-1 ring-[#059669]/40'
+                                : `bg-[#F5EFE6] border-[#0F3460]/20 ${sevStyle.cardHover}`
                             }`}
                           >
                             <div className="space-y-2.5">
@@ -428,20 +428,20 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                                         toggleStep(stepKey);
                                       }}
                                       aria-label={`Mark ${step.title} complete`}
-                                      className="btn-press mt-0.5 shrink-0 text-white/80 hover:text-[#FBB836]"
+                                      className="btn-press mt-0.5 shrink-0 text-[#0F3460]"
                                     >
                                       {isChecked ? (
-                                        <CheckSquare className="w-4 h-4 text-[#FBB836]" />
+                                        <CheckSquare className="w-4 h-4 text-[#059669]" />
                                       ) : (
-                                        <Square className="w-4 h-4 text-white/70" />
+                                        <Square className="w-4 h-4 text-[#1E2229]/50" />
                                       )}
                                     </button>
                                   )}
                                   <h4
                                     className={`text-sm font-bold leading-snug ${
                                       isChecked && checklistMode
-                                        ? 'line-through text-white/60'
-                                        : 'text-white group-hover:text-[#FBB836]'
+                                        ? 'line-through text-[#1E2229]/55'
+                                        : 'text-[#1E2229] group-hover:text-[#0F3460]'
                                     }`}
                                   >
                                     {step.title}
@@ -456,7 +456,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                                   }}
                                   aria-label={`Pronounce ${step.title}`}
                                   title="Pronounce clinical rule"
-                                  className="btn-press min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg bg-[#1D2733] border border-white/15 text-[#FBB836] hover:border-[#FBB836]"
+                                  className="btn-press min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg bg-white border border-[#0F3460]/20 text-[#0F3460] hover:bg-[#0F3460] hover:text-white transition-colors"
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
@@ -474,7 +474,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                             </div>
 
                             {/* Tap-to-Inspect Footer Affordance */}
-                            <div className="flex items-center justify-between pt-2 border-t border-white/15 text-[11px] font-medium text-white/75 group-hover:text-[#FBB836] transition-colors">
+                            <div className="flex items-center justify-between pt-2 border-t border-[#0F3460]/15 text-[11px] font-medium text-[#1E2229]/70 group-hover:text-[#0F3460] transition-colors">
                               <span className="inline-flex items-center gap-1.5">
                                 <Info className="w-3.5 h-3.5 shrink-0" />
                                 <span>Tap for simplified explanation</span>
@@ -490,14 +490,14 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                   {/* Interactive Key Term Chips */}
                   {terms.length > 0 && (
                     <div className="space-y-2 pt-1">
-                      <div className="text-xs font-semibold text-white/75">
+                      <div className="text-xs font-semibold text-[#1E2229]/75">
                         Key Clinical Terms (Tap term for explanation)
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {terms.map((term) => (
                           <div
                             key={term}
-                            className="inline-flex items-center rounded-xl bg-[#0A4366] border border-white/15 hover:border-[#FBB836] transition-colors"
+                            className="inline-flex items-center rounded-xl bg-[#F5EFE6] border border-[#0F3460]/20 hover:border-[#0F3460] transition-colors"
                           >
                             <button
                               type="button"
@@ -509,16 +509,16 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
                                   })
                                 )
                               }
-                              className="btn-press min-h-[34px] px-3 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                              className="btn-press min-h-[34px] px-3 py-1 text-xs font-semibold text-[#1E2229] inline-flex items-center gap-1.5"
                             >
                               <span>{term}</span>
-                              <Info className="w-3.5 h-3.5 text-[#FBB836] shrink-0" />
+                              <Info className="w-3.5 h-3.5 text-[#0F3460] shrink-0" />
                             </button>
                             <button
                               type="button"
                               onClick={() => speakAnatomyTerm(term, true, 0.9)}
                               aria-label={`Pronounce ${term}`}
-                              className="btn-press min-h-[34px] px-2 border-l border-white/15 text-[#FBB836] hover:text-white flex items-center justify-center"
+                              className="btn-press min-h-[34px] px-2 border-l border-[#0F3460]/20 text-[#0F3460] hover:bg-[#0F3460] hover:text-white rounded-r-xl flex items-center justify-center transition-colors"
                             >
                               <Volume2 className="w-3.5 h-3.5" />
                             </button>
@@ -530,14 +530,14 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
                   {/* Critical Numeric Measurements */}
                   {measurements.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-white/85">
-                      <span className="font-semibold text-white/75">Key Values:</span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#1E2229]">
+                      <span className="font-semibold text-[#1E2229]/75">Key Values:</span>
                       {measurements.map((meas) => (
                         <button
                           key={meas}
                           type="button"
                           onClick={() => speakAnatomyTerm(meas, true, 0.9)}
-                          className="btn-press px-2.5 py-1 rounded-lg bg-[#0A4366] border border-[#FBB836]/55 text-[#FBB836] font-mono-num text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#FBB836] hover:text-[#1D2733]"
+                          className="btn-press px-2.5 py-1 rounded-lg bg-[#DBEAFE] border border-[#0F3460]/30 text-[#0F3460] font-mono-num text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#0F3460] hover:text-white transition-colors"
                         >
                           <span>{meas}</span>
                           <Volume2 className="w-3 h-3 shrink-0" />
@@ -548,16 +548,16 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
 
                   {/* Simplified Clinical Tip Callout */}
                   {sec.clinical_tip && (
-                    <div className="flex items-start justify-between gap-2.5 rounded-xl bg-[#0A4366] border border-[#FBB836]/45 px-3.5 py-3 text-xs text-white leading-relaxed">
+                    <div className="flex items-start justify-between gap-2.5 rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3.5 py-3 text-xs text-[#92400E] leading-relaxed">
                       <div className="flex items-start gap-2">
-                        <Lightbulb className="w-4 h-4 text-[#FBB836] shrink-0 mt-0.5" />
+                        <Lightbulb className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
                         <span>{sec.clinical_tip}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakAnatomyTerm(sec.clinical_tip || '', true, 0.9)}
                         aria-label="Pronounce clinical tip"
-                        className="btn-press min-h-[30px] min-w-[30px] shrink-0 flex items-center justify-center rounded-lg bg-[#1D2733] text-[#FBB836] hover:text-white"
+                        className="btn-press min-h-[30px] min-w-[30px] shrink-0 flex items-center justify-center rounded-lg bg-white text-[#92400E] border border-[#D97706]/30 hover:bg-[#D97706] hover:text-white transition-colors"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                       </button>
@@ -569,14 +569,14 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
           </div>
 
           {/* Bottom Lesson Completion + Next Step Navigation */}
-          <footer className="pt-4 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <footer className="pt-4 border-t border-[#0F3460]/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => onToggleModuleComplete(activeLesson.id)}
               className={`btn-press min-h-[48px] px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                 completedSet.has(activeLesson.id)
-                  ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                  : 'bg-[#1D2733] border-white/20 text-white hover:border-[#FBB836]'
+                  ? 'bg-[#D1FAE5] border-[#059669] text-[#065F46]'
+                  : 'bg-white border-[#0F3460]/25 text-[#1E2229] hover:border-[#0F3460]'
               }`}
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -590,7 +590,7 @@ export const StageLessonsView: React.FC<StageLessonsViewProps> = ({
             <button
               type="button"
               onClick={handleNextStep}
-              className="btn-press min-h-[48px] px-6 py-2.5 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2"
+              className="btn-press min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0F3460] hover:opacity-90 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2"
             >
               <span>
                 {hasNextLessonInStage

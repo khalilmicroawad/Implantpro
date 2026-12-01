@@ -351,13 +351,13 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1D2733] flex flex-col"
+      className="fixed inset-0 z-50 bg-[#1E2229] flex flex-col"
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
     >
       {/* Top Full-Screen Viewer Header — English Anatomy Title */}
-      <header className="shrink-0 bg-[#0A4366] border-b border-white/15 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="shrink-0 bg-[#0F3460] border-b border-[#F5EFE6]/15 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-white">
         <div dir="ltr" className="min-w-0">
           <h2 className="text-sm sm:text-base font-bold text-white truncate">
             {displayTitle}
@@ -371,11 +371,11 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               <div
                 className={`min-h-[38px] px-3 rounded-xl font-mono-num text-xs font-bold inline-flex items-center gap-1.5 border ${
                   gameCompleted
-                    ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                    : 'bg-[#1D2733] border-white/15 text-white'
+                    ? 'bg-[#D1FAE5] border-[#059669] text-[#065F46]'
+                    : 'bg-[#1E2229] border-[#F5EFE6]/15 text-white'
                 }`}
               >
-                <Trophy className={`w-3.5 h-3.5 ${gameCompleted ? 'text-[#1D2733]' : 'text-[#FBB836]'}`} />
+                <Trophy className={`w-3.5 h-3.5 ${gameCompleted ? 'text-[#059669]' : 'text-[#F5EFE6]'}`} />
                 <span>
                   {matchedCount} / {totalLabels}
                 </span>
@@ -385,44 +385,44 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                 <button
                   type="button"
                   onClick={handleHint}
-                  className="btn-press min-h-[38px] px-3 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-xs font-bold text-[#1D2733] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="btn-press min-h-[38px] px-3 rounded-xl bg-[#F5EFE6] hover:bg-white text-xs font-bold text-[#0F3460] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
-                  <span>Hint (تلميح)</span>
+                  <span>Hint</span>
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={() => initGame(labels)}
-                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1D2733] border border-white/15 text-xs font-semibold text-white hover:border-[#FBB836] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1E2229] border border-[#F5EFE6]/15 text-xs font-semibold text-white hover:border-[#F5EFE6]/45 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#FBB836]" />
-                <span>{lang === 'ar' ? 'إعادة' : 'Replay'}</span>
+                <RotateCcw className="w-3.5 h-3.5 text-[#F5EFE6]" />
+                <span>Replay</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExitPlay}
-                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1D2733] border border-white/15 text-xs font-semibold text-white hover:border-[#FBB836] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="btn-press min-h-[38px] px-3 rounded-xl bg-[#1E2229] border border-[#F5EFE6]/15 text-xs font-semibold text-white hover:border-[#F5EFE6]/45 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <span>Study</span>
               </button>
             </>
           )}
 
-          <div className="flex items-center gap-1 bg-[#1D2733] border border-white/15 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-[#1E2229] border border-[#F5EFE6]/15 rounded-xl p-1">
             <button
               type="button"
               onClick={() => applyZoom(zoom - 0.5)}
               disabled={zoom <= MIN_ZOOM}
               aria-label="Zoom Out"
-              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-white hover:bg-[#0A4366] disabled:opacity-40"
+              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-white hover:bg-[#0F3460] disabled:opacity-40"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
 
-            <span className="font-mono-num text-xs font-bold text-[#FBB836] px-1.5 min-w-[38px] text-center">
+            <span className="font-mono-num text-xs font-bold text-[#F5EFE6] px-1.5 min-w-[38px] text-center">
               {zoom.toFixed(1).replace(/\.0$/, '')}x
             </span>
 
@@ -431,7 +431,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               onClick={() => applyZoom(zoom + 0.5)}
               disabled={zoom >= MAX_ZOOM}
               aria-label="Zoom In"
-              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-white hover:bg-[#0A4366] disabled:opacity-40"
+              className="btn-press min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-white hover:bg-[#0F3460] disabled:opacity-40"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -444,8 +444,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             title={soundEnabled ? 'Pronunciation ON' : 'Pronunciation OFF'}
             className={`btn-press min-h-[38px] min-w-[38px] px-2.5 flex items-center justify-center rounded-xl border text-xs font-semibold transition-colors ${
               soundEnabled
-                ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733]'
-                : 'bg-[#1D2733] border-white/15 text-white/60 hover:text-white'
+                ? 'bg-[#F5EFE6] border-[#F5EFE6] text-[#0F3460]'
+                : 'bg-[#1E2229] border-[#F5EFE6]/15 text-[#F5EFE6]/60 hover:text-white'
             }`}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -458,7 +458,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               onClose();
             }}
             aria-label="Close Viewer"
-            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#1D2733] border border-white/15 text-white hover:border-[#FBB836] hover:text-[#FBB836]"
+            className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#1E2229] border border-[#F5EFE6]/15 text-white hover:border-[#F5EFE6]/50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -475,13 +475,13 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onWheel={handleWheel}
-        className={`flex-1 min-h-0 relative bg-[#1D2733] overflow-hidden flex items-center justify-center p-2.5 sm:p-6 touch-none select-none ${
+        className={`flex-1 min-h-0 relative bg-[#1E2229] overflow-hidden flex items-center justify-center p-2.5 sm:p-6 touch-none select-none ${
           zoom > 1 ? (draggingCanvas ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >
         {/* Subtle Helper Text */}
-        <div className="hidden sm:inline-flex absolute top-3 start-3 z-20 px-3 py-1 rounded-lg bg-[#0A4366]/95 border border-white/15 text-[11px] text-white/85 items-center gap-1.5 pointer-events-none">
-          <Move className="w-3.5 h-3.5 text-[#FBB836]" />
+        <div className="hidden sm:inline-flex absolute top-3 start-3 z-20 px-3 py-1 rounded-lg bg-[#0F3460] border border-[#F5EFE6]/15 text-[11px] text-white/90 items-center gap-1.5 pointer-events-none">
+          <Move className="w-3.5 h-3.5 text-[#F5EFE6]" />
           <span>
             {!isPlaying
               ? 'Pinch or zoom to inspect · Tap Play below to start'
@@ -491,7 +491,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
 
         {/* Transformed Image + Smart Text-Mask Drop Zones */}
         <div
-          className="relative inline-block max-w-full max-h-full rounded-2xl border-2 border-[#0A4366] bg-[#0A4366]/25 p-1 transition-transform duration-150 ease-out"
+          className="relative inline-block max-w-full max-h-full rounded-2xl border-2 border-[#0F3460] bg-[#0F3460]/20 p-1 transition-transform duration-150 ease-out"
           style={{
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             transformOrigin: 'center center',
@@ -528,8 +528,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                   }}
                   className={`absolute z-20 rounded-md transition-all cursor-pointer ${
                     isHighlighted
-                      ? 'bg-[#FBB836]/25 border-2 border-[#FBB836] ring-2 ring-[#FBB836]/60'
-                      : 'bg-transparent border border-transparent hover:bg-[#FBB836]/15 hover:border-[#FBB836]/70'
+                      ? 'bg-[#0F3460]/30 border-2 border-[#0F3460] ring-2 ring-[#F5EFE6]'
+                      : 'bg-transparent border border-transparent hover:bg-[#0F3460]/15 hover:border-[#0F3460]'
                   }`}
                 />
               );
@@ -563,7 +563,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                       width: `${boxW}%`,
                       height: `${boxH}%`,
                     }}
-                    className="absolute z-20 rounded-md bg-[#0A4366] border-2 border-[#FBB836] px-1.5 flex items-center justify-center text-center overflow-hidden shadow-md"
+                    className="absolute z-20 rounded-md bg-[#0F3460] border-2 border-[#F5EFE6] px-1.5 flex items-center justify-center text-center overflow-hidden shadow-md"
                   >
                     <span className="text-[10px] sm:text-xs font-bold text-white leading-tight truncate w-full">
                       {pin.label_en}
@@ -604,12 +604,12 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                   }}
                   className={`absolute z-20 rounded-md border-2 border-dashed flex items-center justify-center transition-all shadow-md overflow-hidden ${
                     isWrong
-                      ? 'bg-[#1D2733] border-white text-[#FBB836] ring-2 ring-white/70'
+                      ? 'bg-[#FEE2E2] border-[#DC2626] text-[#991B1B] ring-2 ring-[#DC2626]/60'
                       : isHinted
-                        ? 'bg-[#FBB836] border-white text-[#1D2733] ring-4 ring-[#FBB836]/60 animate-pulse scale-105'
+                        ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E] ring-4 ring-[#D97706]/50 animate-pulse scale-105'
                         : isDragOver || isBoxSelected
-                          ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] ring-2 ring-[#FBB836]/50'
-                          : 'bg-[#0A4366] border-[#FBB836]/85 text-white hover:border-[#FBB836]'
+                          ? 'bg-[#0F3460] border-[#F5EFE6] text-white ring-2 ring-[#F5EFE6]/60'
+                          : 'bg-[#F5EFE6] border-[#0F3460] text-[#1E2229] hover:bg-white'
                   }`}
                 >
                   <span className="font-mono-num text-[10px] sm:text-xs font-bold leading-none select-none">
@@ -622,13 +622,13 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
       </div>
 
       {/* Bottom Bar: Play CTA OR Clean Simplified English Chips Tray */}
-      <footer className="shrink-0 bg-[#0A4366] border-t border-white/15 px-3 sm:px-6 py-2.5 sm:py-3.5">
+      <footer className="shrink-0 bg-[#F5EFE6] border-t border-[#0F3460]/20 text-[#1E2229] px-3 sm:px-6 py-2.5 sm:py-3.5">
         {!isPlaying ? (
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div dir="ltr" className="text-center sm:text-start">
-              <div className="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+              <div className="text-sm font-bold text-[#1E2229] flex items-center justify-center sm:justify-start gap-2">
                 {studyHighlightedPin ? (
-                  <span className="text-[#FBB836] inline-flex items-center gap-1.5">
+                  <span className="text-[#0F3460] inline-flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4 shrink-0" />
                     <span>{studyHighlightedPin.label_en}</span>
                   </span>
@@ -636,7 +636,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                   <span>{displayTitle}</span>
                 )}
               </div>
-              <div className="text-xs text-white/75 font-mono-num mt-0.5">
+              <div className="text-xs text-[#1E2229]/70 font-mono-num mt-0.5">
                 {totalLabels} Labels
               </div>
             </div>
@@ -645,25 +645,23 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               type="button"
               onClick={handleStartPlay}
               disabled={totalLabels === 0}
-              className="btn-press w-full sm:w-auto min-h-[48px] px-7 py-2.5 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn-press w-full sm:w-auto min-h-[48px] px-7 py-2.5 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Gamepad2 className="w-5 h-5" />
               <span>Play</span>
             </button>
           </div>
         ) : gameCompleted ? (
-          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#1D2733] border border-[#FBB836] rounded-2xl px-4 py-3">
+          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 bg-white border border-[#059669] rounded-2xl px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FBB836] text-[#1D2733] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] border border-[#059669] text-[#065F46] flex items-center justify-center shrink-0">
                 <Award className="w-6 h-6" />
               </div>
               <div>
-                <div className="text-sm font-bold text-white">
-                  {lang === 'ar'
-                    ? `أحسنت! أتممت جميع التسميات (${matchedCount}/${totalLabels})`
-                    : `All ${matchedCount}/${totalLabels} Labels Matched`}
+                <div className="text-sm font-bold text-[#1E2229]">
+                  All {matchedCount}/{totalLabels} Labels Matched
                 </div>
-                <div dir="ltr" className="text-xs text-[#FBB836]">
+                <div dir="ltr" className="text-xs text-[#0F3460] font-semibold">
                   {displayTitle}
                 </div>
               </div>
@@ -672,15 +670,15 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
               <button
                 type="button"
                 onClick={() => initGame(labels)}
-                className="btn-press min-h-[44px] px-4 py-2 rounded-xl bg-[#FBB836] hover:bg-[#FBB836]/90 text-[#1D2733] text-xs font-bold inline-flex items-center gap-1.5"
+                className="btn-press min-h-[44px] px-4 py-2 rounded-xl bg-[#0F3460] hover:bg-[#0F3460]/90 text-white text-xs font-bold inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>{lang === 'ar' ? 'إعادة اللعب' : 'Replay'}</span>
+                <span>Replay</span>
               </button>
               <button
                 type="button"
                 onClick={handleExitPlay}
-                className="btn-press min-h-[44px] px-4 py-2 rounded-xl bg-[#0A4366] border border-white/15 text-white text-xs font-bold hover:border-[#FBB836]"
+                className="btn-press min-h-[44px] px-4 py-2 rounded-xl bg-[#F5EFE6] border border-[#0F3460]/25 text-[#1E2229] text-xs font-bold hover:border-[#0F3460]"
               >
                 Study
               </button>
@@ -688,29 +686,23 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
           </div>
         ) : (
           <div className="max-w-6xl mx-auto space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/80">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#1E2229]/80">
               <span>
                 {inspectedMatchedPin ? (
-                  <span dir="ltr" className="text-[#FBB836] font-semibold">
+                  <span dir="ltr" className="text-[#065F46] font-bold">
                     ✓ {inspectedMatchedPin.label_en}
                   </span>
                 ) : selectedPillId ? (
-                  lang === 'ar'
-                    ? 'انقر الآن على الصندوق المطابق في الصورة'
-                    : 'Tap the matching box on the diagram'
+                  'Tap the matching box on the diagram'
                 ) : selectedBoxId ? (
-                  lang === 'ar'
-                    ? 'انقر الآن على التسمية المطابقة من الأسفل'
-                    : 'Tap the matching label chip below'
-                ) : lang === 'ar' ? (
-                  'انقر التسمية ثم الصندوق (أو اسحبها):'
+                  'Tap the matching label chip below'
                 ) : (
                   'Tap a label then tap its box (or drag):'
                 )}
               </span>
 
-              <span className="font-mono-num text-[#FBB836] font-semibold">
-                {remainingTrayPills.length} {lang === 'ar' ? 'متبقية' : 'left'}
+              <span className="font-mono-num text-[#0F3460] font-bold">
+                {remainingTrayPills.length} left
               </span>
             </div>
 
@@ -733,8 +725,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                     onClick={() => handleTrayPillTap(pill.id)}
                     className={`btn-press min-h-[36px] text-xs font-medium px-3 py-1.5 rounded-full border whitespace-nowrap cursor-grab active:cursor-grabbing transition-colors ${
                       isSelected
-                        ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
-                        : 'bg-[#1D2733] border-white/20 text-white hover:border-[#FBB836]'
+                        ? 'bg-[#0F3460] border-[#0F3460] text-white font-bold'
+                        : 'bg-white border-[#0F3460]/25 text-[#1E2229] hover:border-[#0F3460]'
                     }`}
                   >
                     {pill.label_en}
