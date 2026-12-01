@@ -632,21 +632,21 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
     const fItems = branchSet.F_FollowUp ?? [];
 
     return (
-      <div className="relative pl-5 sm:pl-6 ml-2 sm:ml-3 border-l-2 border-teal-500/40 space-y-3 pt-1">
+      <div className="relative pl-2 ml-1 md:pl-6 md:ml-3 border-l-2 border-teal-500/40 space-y-3 pt-1">
         {/* P — Evaluation & Risk (Blue-tinted card) */}
         {pItems.length > 0 && (
           <div className="relative">
             <span
               aria-hidden="true"
-              className="absolute -left-5 sm:-left-6 top-5 w-5 sm:w-6 h-0.5 bg-sky-400/70"
+              className="absolute -left-2 md:-left-6 top-5 w-2 md:w-6 h-0.5 bg-sky-400/70"
             />
-            <div className="rounded-xl bg-sky-50 border border-sky-200 p-3.5 text-slate-900 space-y-2 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-sky-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0">
+            <div className="w-full min-w-0 rounded-xl bg-sky-50 border border-sky-200 p-3.5 text-slate-900 space-y-2.5 shadow-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <span className="w-6 h-6 rounded-lg bg-sky-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                     P
                   </span>
-                  <h5 className="text-xs sm:text-sm font-bold text-sky-950">
+                  <h5 className="text-sm font-bold text-sky-950 whitespace-normal break-words leading-snug">
                     Pre-Op Evaluation &amp; Risk Screening
                   </h5>
                 </div>
@@ -654,14 +654,16 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                   type="button"
                   onClick={() => handleSpeak(`${scopeKey}::P`, pItems.join('. '))}
                   aria-label="Listen to P Evaluation steps"
-                  className="btn-press min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-sky-200 text-sky-700 hover:border-sky-400"
+                  className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-white border border-sky-200 text-sky-700 hover:border-sky-400"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-800 leading-relaxed list-disc pl-4">
+              <ul className="space-y-1.5 text-sm text-slate-800 leading-relaxed whitespace-normal list-disc pl-4">
                 {pItems.map((line, idx) => (
-                  <li key={idx}>{highlightMatch(line, searchQuery)}</li>
+                  <li key={idx} className="break-words">
+                    {highlightMatch(line, searchQuery)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -708,24 +710,24 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
               <div key={branchId} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-5 sm:-left-6 top-5 w-5 sm:w-6 h-0.5 bg-teal-500/50"
+                  className="absolute -left-2 md:-left-6 top-5 w-2 md:w-6 h-0.5 bg-teal-500/50"
                 />
 
-                <div className="rounded-xl bg-white border border-slate-200 overflow-hidden shadow-xs">
+                <div className="w-full min-w-0 rounded-xl bg-white border border-slate-200 overflow-hidden shadow-xs">
                   <button
                     type="button"
                     onClick={() => toggleBranch(branchId)}
                     aria-expanded={isExpanded}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 flex items-start sm:items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
                       {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-teal-600 shrink-0" />
+                        <ChevronDown className="w-4 h-4 text-teal-600 shrink-0 mt-1 sm:mt-0" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1 sm:mt-0" />
                       )}
                       <span
-                        className={`w-6 h-6 rounded-lg font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                        className={`w-6 h-6 rounded-lg font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
                           hasCritical
                             ? 'bg-rose-600 text-white'
                             : hasWarning
@@ -735,15 +737,15 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                       >
                         {meta.code}
                       </span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                      <span className="text-xs sm:text-sm font-bold text-slate-900 whitespace-normal break-words leading-snug">
                         {meta.title}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
                       {actionableEntries.length > 0 ? (
                         <span
-                          className={`px-2 py-0.5 rounded-full font-mono-num text-[11px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full font-mono-num text-[11px] font-bold whitespace-nowrap ${
                             hasCritical
                               ? 'bg-rose-100 text-rose-800'
                               : 'bg-amber-100 text-amber-900'
@@ -753,7 +755,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                           {actionableEntries.length === 1 ? 'Alert' : 'Alerts'}
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium whitespace-nowrap">
                           No issues
                         </span>
                       )}
@@ -761,60 +763,61 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-slate-100 bg-slate-50/70 p-3 space-y-2">
+                    <div className="border-t border-slate-100 bg-slate-50/70 p-2.5 sm:p-3.5 space-y-2.5">
                       {visibleEntries.length === 0 ? (
                         <p className="text-xs text-slate-500 italic px-1 py-1">
                           No modifications required (normal findings hidden).
                         </p>
                       ) : (
-                        <div className="relative pl-4 border-l-2 border-slate-300 space-y-2">
+                        <div className="relative pl-2 md:pl-4 border-l-2 border-slate-300 space-y-2.5">
                           {visibleEntries.map(([leafLabel, item]) => {
                             const leafStyle = getLeafStyle(item.status);
                             const LeafIcon = leafStyle.Icon;
 
                             return (
-                              <div key={leafLabel} className="relative">
+                              <div key={leafLabel} className="relative w-full min-w-0">
                                 <span
                                   aria-hidden="true"
-                                  className="absolute -left-4 top-4 w-4 h-0.5 bg-slate-300"
+                                  className="absolute -left-2 md:-left-4 top-5 w-2 md:w-4 h-0.5 bg-slate-300"
                                 />
                                 <div
-                                  className={`rounded-xl border p-3 flex items-start justify-between gap-2.5 ${leafStyle.cardClass}`}
+                                  className={`w-full min-w-0 rounded-xl border p-3.5 space-y-2 ${leafStyle.cardClass}`}
                                 >
-                                  <div className="flex items-start gap-2.5 min-w-0">
-                                    <LeafIcon
-                                      className={`w-4 h-4 shrink-0 mt-0.5 ${leafStyle.iconClass}`}
-                                    />
-                                    <div className="space-y-0.5 min-w-0">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                  <div className="flex items-start justify-between gap-2 min-w-0">
+                                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                                      <LeafIcon
+                                        className={`w-4 h-4 shrink-0 mt-0.5 ${leafStyle.iconClass}`}
+                                      />
+                                      <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                                        <span className="text-sm font-bold text-slate-900 whitespace-normal break-words leading-snug">
                                           {highlightMatch(leafLabel, searchQuery)}
                                         </span>
                                         <span
-                                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${leafStyle.badgeClass}`}
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ${leafStyle.badgeClass}`}
                                         >
                                           {item.status}
                                         </span>
                                       </div>
-                                      <p className="text-xs sm:text-[13px] text-slate-800 leading-relaxed">
-                                        {highlightMatch(item.text, searchQuery)}
-                                      </p>
                                     </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleSpeak(
+                                          `${branchId}::${leafLabel}`,
+                                          `${leafLabel}. ${item.text}`
+                                        )
+                                      }
+                                      aria-label={`Listen to ${leafLabel}`}
+                                      className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-white/90 border border-slate-200 text-slate-700 hover:text-teal-700 hover:border-teal-400"
+                                    >
+                                      <Volume2 className="w-3.5 h-3.5" />
+                                    </button>
                                   </div>
 
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleSpeak(
-                                        `${branchId}::${leafLabel}`,
-                                        `${leafLabel}. ${item.text}`
-                                      )
-                                    }
-                                    aria-label={`Listen to ${leafLabel}`}
-                                    className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-white/90 border border-slate-200 text-slate-700 hover:text-teal-700 hover:border-teal-400"
-                                  >
-                                    <Volume2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  <p className="w-full min-w-0 text-sm text-slate-800 leading-relaxed whitespace-normal break-words">
+                                    {highlightMatch(item.text, searchQuery)}
+                                  </p>
                                 </div>
                               </div>
                             );
@@ -834,15 +837,15 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
           <div className="relative">
             <span
               aria-hidden="true"
-              className="absolute -left-5 sm:-left-6 top-5 w-5 sm:w-6 h-0.5 bg-teal-400/70"
+              className="absolute -left-2 md:-left-6 top-5 w-2 md:w-6 h-0.5 bg-teal-400/70"
             />
-            <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-slate-900 space-y-2 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-teal-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0">
+            <div className="w-full min-w-0 rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-slate-900 space-y-2.5 shadow-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <span className="w-6 h-6 rounded-lg bg-teal-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                     F
                   </span>
-                  <h5 className="text-xs sm:text-sm font-bold text-teal-950">
+                  <h5 className="text-sm font-bold text-teal-950 whitespace-normal break-words leading-snug">
                     Post-Op Follow-Up &amp; Maintenance
                   </h5>
                 </div>
@@ -850,14 +853,16 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                   type="button"
                   onClick={() => handleSpeak(`${scopeKey}::F`, fItems.join('. '))}
                   aria-label="Listen to F Follow-up steps"
-                  className="btn-press min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-teal-200 text-teal-700 hover:border-teal-400"
+                  className="btn-press min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-lg bg-white border border-teal-200 text-teal-700 hover:border-teal-400"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-800 leading-relaxed list-disc pl-4">
+              <ul className="space-y-1.5 text-sm text-slate-800 leading-relaxed whitespace-normal list-disc pl-4">
                 {fItems.map((line, idx) => (
-                  <li key={idx}>{highlightMatch(line, searchQuery)}</li>
+                  <li key={idx} className="break-words">
+                    {highlightMatch(line, searchQuery)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -1014,15 +1019,15 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
         </div>
       </div>
 
-      {/* Mind Map Tree Viewport (Horizontally Expandable with Connecting Tree Lines) */}
-      <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-4 sm:p-6 overflow-x-auto shadow-md">
+      {/* Mind Map Tree Viewport */}
+      <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 sm:p-5 md:p-6 overflow-x-hidden shadow-md">
         {loading ? (
           <div className="space-y-3 py-4" aria-busy="true">
-            <div className="h-14 w-72 rounded-2xl bg-[#1E293B]" />
-            <div className="pl-8 space-y-2.5">
-              <div className="h-12 w-64 rounded-xl bg-[#1E293B]" />
-              <div className="h-12 w-64 rounded-xl bg-[#1E293B]" />
-              <div className="h-12 w-64 rounded-xl bg-[#1E293B]" />
+            <div className="h-14 w-72 max-w-full rounded-2xl bg-[#1E293B]" />
+            <div className="pl-3 md:pl-8 space-y-2.5">
+              <div className="h-12 w-64 max-w-full rounded-xl bg-[#1E293B]" />
+              <div className="h-12 w-64 max-w-full rounded-xl bg-[#1E293B]" />
+              <div className="h-12 w-64 max-w-full rounded-xl bg-[#1E293B]" />
             </div>
           </div>
         ) : visibleSystems.length === 0 ? (
@@ -1041,7 +1046,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
           </div>
         ) : (
           <div
-            className="min-w-[320px] transition-transform origin-top-left"
+            className="w-full min-w-0 transition-transform origin-top-left"
             style={{
               transform: zoomLevel !== 1 ? `scale(${zoomLevel})` : undefined,
               width: zoomLevel < 1 ? `${Math.round((1 / zoomLevel) * 100)}%` : '100%',
@@ -1086,7 +1091,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
 
               {/* LEVEL 1 — System Category Branches */}
               {(rootExpanded || isSearching) && (
-                <div className="relative pl-5 sm:pl-8 ml-4 sm:ml-6 border-l-2 border-teal-500/45 space-y-4">
+                <div className="relative pl-2 ml-1.5 md:pl-7 md:ml-5 border-l-2 border-teal-500/45 space-y-3.5 md:space-y-4">
                   {visibleSystems.map(({ system, conditions: sysConditions }) => {
                     const SysIcon = resolveSystemIcon(system.icon_name, system.slug);
                     const isSysExpanded = isSearching
@@ -1094,26 +1099,26 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                       : Boolean(expandedSystems[system.id]);
 
                     return (
-                      <div key={system.id} className="relative">
+                      <div key={system.id} className="relative min-w-0">
                         {/* Orthogonal Connector Arm */}
                         <span
                           aria-hidden="true"
-                          className="absolute -left-5 sm:-left-8 top-6 w-5 sm:w-8 h-0.5 bg-teal-500/55"
+                          className="absolute -left-2 md:-left-7 top-6 w-2 md:w-7 h-0.5 bg-teal-500/55"
                         />
 
-                        <div className="space-y-3">
+                        <div className="space-y-3 min-w-0">
                           {/* System Node Card */}
                           <button
                             type="button"
                             onClick={() => toggleSystem(system.id)}
                             aria-expanded={isSysExpanded}
-                            className={`btn-press w-full sm:min-w-[340px] sm:w-auto min-h-[52px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between gap-4 transition-colors ${
+                            className={`btn-press w-full md:min-w-[340px] md:w-auto min-h-[52px] px-3.5 sm:px-4 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors ${
                               isSysExpanded
                                 ? 'bg-[#1E293B] border-[#14B8A6] text-white shadow-md'
                                 : 'bg-[#1E293B]/75 border-slate-700 text-slate-100 hover:border-[#14B8A6]/70'
                             }`}
                           >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                               <span
                                 className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                                   isSysExpanded
@@ -1123,11 +1128,11 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                               >
                                 <SysIcon className="w-4 h-4" />
                               </span>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#14B8A6] font-bold">
                                   System {String(system.display_order).padStart(2, '0')}
                                 </div>
-                                <div className="text-sm sm:text-base font-bold text-white truncate">
+                                <div className="text-sm sm:text-base font-bold text-white whitespace-normal break-words leading-snug">
                                   {highlightMatch(system.name, searchQuery)}
                                 </div>
                               </div>
@@ -1147,7 +1152,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
 
                           {/* LEVEL 2 — Condition Nodes */}
                           {isSysExpanded && (
-                            <div className="relative pl-5 sm:pl-7 ml-3 sm:ml-4 border-l-2 border-slate-600/70 space-y-3">
+                            <div className="relative pl-2 ml-1.5 md:pl-6 md:ml-4 border-l-2 border-slate-600/70 space-y-3">
                               {sysConditions.map((condition) => {
                                 const riskStyle = getRiskBadgeStyle(condition.risk_level);
                                 const isCondExpanded = isSearching
@@ -1157,34 +1162,34 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                                 const emergencyList = extractEmergencyEntries(condition);
 
                                 return (
-                                  <div key={condition.id} className="relative">
+                                  <div key={condition.id} className="relative min-w-0">
                                     <span
                                       aria-hidden="true"
-                                      className="absolute -left-5 sm:-left-7 top-6 w-5 sm:w-7 h-0.5 bg-slate-600/70"
+                                      className="absolute -left-2 md:-left-6 top-6 w-2 md:w-6 h-0.5 bg-slate-600/70"
                                     />
 
-                                    <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden text-[#0F172A]">
+                                    <div className="w-full min-w-0 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden text-[#0F172A]">
                                       {/* Condition Header Row (with Emergency Protocol (E) Quick-Action Button when expanded) */}
-                                      <div className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 bg-[#F8FAFC]">
+                                      <div className="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 bg-[#F8FAFC]">
                                         <button
                                           type="button"
                                           onClick={() => toggleCondition(condition.id)}
                                           aria-expanded={isCondExpanded}
-                                          className="flex-1 min-w-[200px] min-h-[44px] flex items-center gap-2.5 text-left focus:outline-none"
+                                          className="flex-1 min-w-0 min-h-[44px] flex items-start sm:items-center gap-2.5 text-left focus:outline-none"
                                         >
                                           {isCondExpanded ? (
-                                            <ChevronDown className="w-5 h-5 text-[#0D9488] shrink-0" />
+                                            <ChevronDown className="w-5 h-5 text-[#0D9488] shrink-0 mt-0.5 sm:mt-0" />
                                           ) : (
-                                            <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
+                                            <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 mt-0.5 sm:mt-0" />
                                           )}
 
-                                          <div className="space-y-1 min-w-0">
+                                          <div className="space-y-1 min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] leading-snug">
+                                              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] whitespace-normal break-words leading-snug">
                                                 {highlightMatch(condition.name, searchQuery)}
                                               </h3>
                                               <span
-                                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${riskStyle.className}`}
+                                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${riskStyle.className}`}
                                               >
                                                 <span
                                                   className={`w-1.5 h-1.5 rounded-full ${riskStyle.dotClass}`}
@@ -1192,7 +1197,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                                                 <span>{riskStyle.label}</span>
                                               </span>
                                               {condition.has_subtypes && (
-                                                <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold">
+                                                <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">
                                                   Subtypes
                                                 </span>
                                               )}
@@ -1214,25 +1219,25 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
 
                                       {/* LEVEL 3 (Conditional Subtypes) OR LEVEL 4 (P-A-B-C-D-E-F Branches) */}
                                       {isCondExpanded && (
-                                        <div className="border-t border-slate-200 p-3.5 sm:p-4 bg-white space-y-3">
+                                        <div className="border-t border-slate-200 p-2.5 sm:p-4 bg-white space-y-3">
                                           {isTreeWithSubtypes(condition.protocol_tree) ? (
                                             <div className="space-y-3">
                                               {/* Optional Condition-Level P_Evaluation shared across subtypes */}
                                               {condition.protocol_tree.P_Evaluation &&
                                                 condition.protocol_tree.P_Evaluation.length > 0 && (
-                                                  <div className="rounded-xl bg-sky-50 border border-sky-200 p-3.5 space-y-2">
-                                                    <div className="flex items-center gap-2">
-                                                      <span className="w-6 h-6 rounded-lg bg-sky-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center">
+                                                  <div className="w-full min-w-0 rounded-xl bg-sky-50 border border-sky-200 p-3.5 space-y-2">
+                                                    <div className="flex items-start gap-2">
+                                                      <span className="w-6 h-6 rounded-lg bg-sky-600 text-white font-mono-num text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                                                         P
                                                       </span>
-                                                      <h4 className="text-xs sm:text-sm font-bold text-sky-950">
+                                                      <h4 className="text-sm font-bold text-sky-950 whitespace-normal break-words leading-snug">
                                                         General Evaluation Before Subtype Triage
                                                       </h4>
                                                     </div>
-                                                    <ul className="space-y-1 text-xs sm:text-[13px] text-slate-800 list-disc pl-4">
+                                                    <ul className="space-y-1.5 text-sm text-slate-800 leading-relaxed whitespace-normal list-disc pl-4">
                                                       {condition.protocol_tree.P_Evaluation.map(
                                                         (line, idx) => (
-                                                          <li key={idx}>
+                                                          <li key={idx} className="break-words">
                                                             {highlightMatch(line, searchQuery)}
                                                           </li>
                                                         )
@@ -1242,7 +1247,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                                                 )}
 
                                               {/* Subtype Branches (Level 3) */}
-                                              <div className="relative pl-5 sm:pl-6 ml-2 border-l-2 border-amber-400/70 space-y-3">
+                                              <div className="relative pl-2 ml-1 md:pl-6 md:ml-2 border-l-2 border-amber-400/70 space-y-3">
                                                 {Object.entries(condition.protocol_tree.subtypes).map(
                                                   ([subtypeName, subtypeBranchSet], sIdx) => {
                                                     const subtypeKey = `${condition.id}::sub::${subtypeName}`;
@@ -1263,29 +1268,29 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                                                       : expandedSubtypes[subtypeKey] ?? sIdx === 0;
 
                                                     return (
-                                                      <div key={subtypeKey} className="relative">
+                                                      <div key={subtypeKey} className="relative min-w-0">
                                                         <span
                                                           aria-hidden="true"
-                                                          className="absolute -left-5 sm:-left-6 top-5 w-5 sm:w-6 h-0.5 bg-amber-400/70"
+                                                          className="absolute -left-2 md:-left-6 top-5 w-2 md:w-6 h-0.5 bg-amber-400/70"
                                                         />
 
-                                                        <div className="rounded-xl border border-amber-200 bg-amber-50/40 overflow-hidden">
+                                                        <div className="w-full min-w-0 rounded-xl border border-amber-200 bg-amber-50/40 overflow-hidden">
                                                           <button
                                                             type="button"
                                                             onClick={() => toggleSubtype(subtypeKey)}
                                                             aria-expanded={isSubExpanded}
-                                                            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-amber-50 transition-colors"
+                                                            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-start sm:items-center justify-between gap-2 text-left hover:bg-amber-50 transition-colors"
                                                           >
-                                                            <div className="flex items-center gap-2 min-w-0">
+                                                            <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
                                                               {isSubExpanded ? (
-                                                                <ChevronDown className="w-4 h-4 text-amber-600 shrink-0" />
+                                                                <ChevronDown className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                                                               ) : (
-                                                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                                                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-0.5 sm:mt-0" />
                                                               )}
                                                               <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-mono-num text-[10px] font-extrabold uppercase shrink-0">
                                                                 Subtype
                                                               </span>
-                                                              <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
+                                                              <span className="text-sm font-bold text-[#0F172A] whitespace-normal break-words leading-snug">
                                                                 {highlightMatch(
                                                                   subtypeName,
                                                                   searchQuery
@@ -1295,7 +1300,7 @@ export const MedicallyCompromisedMindMap: React.FC = () => {
                                                           </button>
 
                                                           {isSubExpanded && (
-                                                            <div className="border-t border-amber-200/80 bg-white p-3 sm:p-4">
+                                                            <div className="border-t border-amber-200/80 bg-white p-2.5 sm:p-4">
                                                               {renderProtocolBranches(
                                                                 subtypeKey,
                                                                 subtypeBranchSet
