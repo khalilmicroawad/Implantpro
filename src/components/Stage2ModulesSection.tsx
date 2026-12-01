@@ -64,7 +64,7 @@ export interface Stage2ModuleRow {
   content_data?: Stage2ContentData | null;
 }
 
-const FALLBACK_STAGE2_MODULES: Stage2ModuleRow[] = [
+export const FALLBACK_STAGE2_MODULES: Stage2ModuleRow[] = [
   {
     id: '3ca77d47-23c4-4bf6-ad24-01865375e6d2',
     module_order: 1,
@@ -735,7 +735,7 @@ function parseModuleRow(raw: Record<string, unknown>): Stage2ModuleRow {
   };
 }
 
-async function fetchStage2Modules(): Promise<Stage2ModuleRow[]> {
+export async function fetchStage2Modules(): Promise<Stage2ModuleRow[]> {
   try {
     const { data, error } = await supabase
       .from('stage_2_modules')
@@ -776,32 +776,65 @@ async function fetchStage2Modules(): Promise<Stage2ModuleRow[]> {
   return [...FALLBACK_STAGE2_MODULES].sort((a, b) => a.module_order - b.module_order);
 }
 
-export const Stage2ModulesSection: React.FC = () => {
-  const [modules, setModules] = useState<Stage2ModuleRow[]>(() =>
+interface Stage2ModulesSectionProps {
+  modules?: Stage2ModuleRow[];
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  defaultExpandAll?: boolean;
+  hideHeader?: boolean;
+}
+
+export const Stage2ModulesSection: React.FC<Stage2ModulesSectionProps> = ({
+  modules: controlledModules,
+  sectionTitle = 'Stage 2: Pretreatment Evaluation & Patient Selection',
+  sectionSubtitle = 'Step-by-step systemic workup, treatment sequence, and clinical image guides ordered from Module 1 to 7',
+  defaultExpandAll = false,
+  hideHeader = false,
+}) => {
+  const [internalModules, setInternalModules] = useState<Stage2ModuleRow[]>(() =>
     [...FALLBACK_STAGE2_MODULES].sort((a, b) => a.module_order - b.module_order)
   );
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [gaugeValues, setGaugeValues] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!controlledModules);
+
+  const modules = useMemo(() => {
+    const source = controlledModules ?? internalModules;
+    return [...source].sort((a, b) => a.module_order - b.module_order);
+  }, [controlledModules, internalModules]);
 
   useEffect(() => {
+    if (controlledModules) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     fetchStage2Modules().then((rows) => {
       if (!active) return;
-      setModules(rows);
-      if (rows.length > 0) {
-        const firstItemsModule = rows.find((m) => Array.isArray(m.items) && m.items.length > 0);
-        const defaultId = (firstItemsModule ?? rows[0]).id;
-        setExpandedIds((prev) =>
-          Object.keys(prev).length > 0 ? prev : { [defaultId]: true }
-        );
-      }
+      setInternalModules(rows);
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [controlledModules]);
+
+  useEffect(() => {
+    if (modules.length === 0) return;
+    if (defaultExpandAll) {
+      const next: Record<string, boolean> = {};
+      modules.forEach((m) => {
+        next[m.id] = true;
+      });
+      setExpandedIds(next);
+    } else {
+      const firstItemsModule = modules.find((m) => Array.isArray(m.items) && m.items.length > 0);
+      const defaultId = (firstItemsModule ?? modules[0]).id;
+      setExpandedIds((prev) =>
+        Object.keys(prev).length > 0 ? prev : { [defaultId]: true }
+      );
+    }
+  }, [modules, defaultExpandAll]);
 
   const allExpanded = useMemo(
     () => modules.length > 0 && modules.every((m) => Boolean(expandedIds[m.id])),
@@ -834,36 +867,40 @@ export const Stage2ModulesSection: React.FC = () => {
   return (
     <section dir="ltr" className="space-y-4 text-left">
       {/* Stage 2 Pretreatment Modules Header */}
-      <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 text-white">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#F5EFE6] text-[#0F3460] flex items-center justify-center shrink-0">
-              <Layers className="w-5 h-5" />
+      {!hideHeader && (
+        <div className="bg-[#0F3460] border border-[#F5EFE6]/15 rounded-2xl p-4 sm:p-5 text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#F5EFE6] text-[#0F3460] flex items-center justify-center shrink-0">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
+                  {sectionTitle}
+                </h2>
+                <p className="text-xs sm:text-sm text-white/80 mt-0.5 leading-relaxed">
+                  {sectionSubtitle}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
-                Stage 2: Pretreatment Evaluation & Patient Selection
-              </h2>
-              <p className="text-xs sm:text-sm text-white/80 mt-0.5 leading-relaxed">
-                Step-by-step systemic workup, treatment sequence, and clinical image guides ordered from Module 1 to 7
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-2.5 py-1 rounded-lg bg-[#1E2229] border border-[#F5EFE6]/20 text-xs font-mono-num font-bold text-[#DBEAFE]">
-              {modules.length} Modules
-            </span>
-            <button
-              type="button"
-              onClick={toggleExpandAll}
-              className="btn-press min-h-[36px] px-3 rounded-xl bg-[#F5EFE6] text-[#0F3460] text-xs font-bold hover:bg-white transition-colors"
-            >
-              {allExpanded ? 'Collapse All' : 'Expand All'}
-            </button>
+            {modules.length > 1 && (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs font-mono-num font-bold text-[#DBEAFE]">
+                  {modules.length} Modules
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleExpandAll}
+                  className="btn-press min-h-[40px] px-3.5 rounded-xl bg-[#F5EFE6] text-[#0F3460] text-xs font-bold hover:bg-white transition-colors whitespace-nowrap shrink-0"
+                >
+                  {allExpanded ? 'Collapse All' : 'Expand All'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Accordion List of All stage_2_modules Ordered by module_order ASC */}
       {loading && modules.length === 0 ? (
