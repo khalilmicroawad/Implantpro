@@ -55,10 +55,7 @@ const STORAGE_KEYS = {
 };
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.lang);
-    return saved === 'en' ? 'en' : 'ar';
-  });
+  const [lang] = useState<Lang>('en');
 
   const [activeTab, setActiveTab] = useState<TabId>('roadmap');
   const [selectedStage, setSelectedStage] = useState<StageNumber | null>(null);
@@ -273,13 +270,13 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-[#1D2733] text-white flex flex-col">
-      {/* Clean Minimal Top Header */}
-      <header className="sticky top-0 z-30 h-14 bg-[#1D2733] border-b border-white/15">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+      {/* Clean Single-Row Top Header with Implantium Logo & Scrollable Stage 1–6 Switcher */}
+      <header className="sticky top-0 z-30 min-h-[56px] bg-[#1D2733] border-b border-white/15">
+        <div className="max-w-7xl mx-auto h-14 px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-4">
           <button
             type="button"
             onClick={() => handleTabSwitch('roadmap')}
-            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB836] rounded-md"
+            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB836] rounded-lg"
           >
             <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
               <rect width="28" height="28" rx="6" fill="#0A4366" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
@@ -287,10 +284,46 @@ export default function App() {
               <rect x="11" y="11" width="6" height="2" fill="#FBB836" />
               <path d="M11 14H17L15.8 22H12.2L11 14Z" fill="#FBB836" />
             </svg>
-            <span>ImplantPro</span>
+            <span>Implantium</span>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Horizontal Scrollable Stage Switcher (Stage 1 to Stage 6) */}
+          <nav
+            aria-label="Clinical Stages"
+            className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"
+          >
+            {([1, 2, 3, 4, 5, 6] as StageNumber[]).map((stageNum) => {
+              const isStageActive =
+                !selectedLesson &&
+                ((activeTab === 'roadmap' && selectedStage === stageNum) ||
+                  (activeTab === 'anatomy' && stageNum === 1));
+
+              return (
+                <button
+                  key={stageNum}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLesson(null);
+                    setFocusedFlashcardId(null);
+                    setFocusedDiagramId(null);
+                    setFocusedChecklist(null);
+                    setActiveTab('roadmap');
+                    setSelectedStage(stageNum);
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  className={`btn-press min-h-[34px] px-3 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 transition-colors ${
+                    isStageActive
+                      ? 'bg-[#FBB836] border-[#FBB836] text-[#1D2733] font-bold'
+                      : 'bg-[#0A4366] border-white/15 text-white/80 hover:text-white hover:border-[#FBB836]/60 font-medium'
+                  }`}
+                >
+                  Stage {stageNum}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <GlobalSearchBar
               levels={levels}
               flashcards={flashcards}
@@ -326,16 +359,8 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
-              className="btn-press min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A4366] border border-white/15 text-xs font-bold text-white hover:border-[#FBB836] whitespace-nowrap shrink-0"
-            >
-              {lang === 'ar' ? 'EN / عربي' : 'عربي / EN'}
-            </button>
-
-            <button
-              type="button"
               onClick={() => setShowAdminModal(true)}
-              aria-label={lang === 'ar' ? 'منشئ المحتوى الجراحي' : 'Admin Content Builder'}
+              aria-label="Admin Content Builder"
               className="btn-press min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-[#0A4366] border border-white/15 text-white/80 hover:text-[#FBB836] hover:border-[#FBB836] shrink-0"
             >
               <Lock className="w-4 h-4" />

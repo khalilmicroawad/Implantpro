@@ -475,27 +475,23 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onWheel={handleWheel}
-        className={`flex-1 min-h-0 relative bg-[#1D2733] overflow-hidden flex items-center justify-center p-4 sm:p-6 touch-none select-none ${
+        className={`flex-1 min-h-0 relative bg-[#1D2733] overflow-hidden flex items-center justify-center p-2.5 sm:p-6 touch-none select-none ${
           zoom > 1 ? (draggingCanvas ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >
         {/* Subtle Helper Text */}
-        <div className="absolute top-3 start-3 z-20 px-3 py-1 rounded-lg bg-[#0A4366]/95 border border-white/15 text-[11px] text-white/85 inline-flex items-center gap-1.5 pointer-events-none">
+        <div className="hidden sm:inline-flex absolute top-3 start-3 z-20 px-3 py-1 rounded-lg bg-[#0A4366]/95 border border-white/15 text-[11px] text-white/85 items-center gap-1.5 pointer-events-none">
           <Move className="w-3.5 h-3.5 text-[#FBB836]" />
           <span>
             {!isPlaying
-              ? lang === 'ar'
-                ? 'كبّر للتفاصيل أو اضغط Play بالأسفل للاختبار'
-                : 'Pinch or zoom to inspect · Tap Play below to start'
-              : lang === 'ar'
-                ? 'اختر التسمية ثم اضغط الصندوق المطابق'
-                : 'Drag chip or tap chip then tap matching box'}
+              ? 'Pinch or zoom to inspect · Tap Play below to start'
+              : 'Drag chip or tap chip then tap matching box'}
           </span>
         </div>
 
         {/* Transformed Image + Smart Text-Mask Drop Zones */}
         <div
-          className="relative inline-block max-w-full max-h-full transition-transform duration-150 ease-out"
+          className="relative inline-block max-w-full max-h-full rounded-2xl border-2 border-[#0A4366] bg-[#0A4366]/25 p-1 transition-transform duration-150 ease-out"
           style={{
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             transformOrigin: 'center center',
@@ -505,7 +501,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
             diagram={diagram}
             mode="highres"
             alt={displayTitle}
-            className="max-h-[58dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-xl select-none"
+            className="max-h-[62dvh] sm:max-h-[68dvh] w-auto max-w-full object-contain block rounded-xl select-none"
           />
 
           {/* Study Mode Subtle Interactive Transparent Hotspots (Tap to Pronounce) */}
@@ -608,7 +604,7 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
                   }}
                   className={`absolute z-20 rounded-md border-2 border-dashed flex items-center justify-center transition-all shadow-md overflow-hidden ${
                     isWrong
-                      ? 'bg-rose-600 border-rose-200 text-white'
+                      ? 'bg-[#1D2733] border-white text-[#FBB836] ring-2 ring-white/70'
                       : isHinted
                         ? 'bg-[#FBB836] border-white text-[#1D2733] ring-4 ring-[#FBB836]/60 animate-pulse scale-105'
                         : isDragOver || isBoxSelected
@@ -625,8 +621,8 @@ export const PureAnatomyDualViewerModal: React.FC<PureAnatomyDualViewerModalProp
         </div>
       </div>
 
-      {/* Bottom Bar: Play CTA OR Clean Single-Line English Chips Tray */}
-      <footer className="shrink-0 bg-[#0A4366] border-t border-white/15 px-4 sm:px-6 py-3.5">
+      {/* Bottom Bar: Play CTA OR Clean Simplified English Chips Tray */}
+      <footer className="shrink-0 bg-[#0A4366] border-t border-white/15 px-3 sm:px-6 py-2.5 sm:py-3.5">
         {!isPlaying ? (
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div dir="ltr" className="text-center sm:text-start">

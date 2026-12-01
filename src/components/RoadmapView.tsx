@@ -246,9 +246,9 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                           Stage {stage.stage_number}
                         </span>
 
-                        {stage.badge_ar && stage.badge_en && (
+                        {stage.badge_en && (
                           <span className="px-2.5 py-0.5 rounded-full bg-[#FBB836] text-[#1D2733] text-[11px] font-bold">
-                            {stage.badge_ar} / {stage.badge_en}
+                            {lang === 'ar' && stage.badge_ar ? `${stage.badge_ar} / ${stage.badge_en}` : stage.badge_en}
                           </span>
                         )}
 

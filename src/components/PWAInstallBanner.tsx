@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC<{ lang: Lang }> = ({ lang }) => {
             <div className="w-full max-w-sm bg-[#0A4366] border border-white/15 rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white">
-                  {lang === 'ar' ? 'تثبيت ImplantPro على الآيفون' : 'Install ImplantPro on iOS'}
+                  {lang === 'ar' ? 'تثبيت Implantium على الآيفون' : 'Install Implantium on iOS'}
                 </h3>
                 <button
                   type="button"
